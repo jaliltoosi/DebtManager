@@ -230,6 +230,67 @@ public class Db extends SQLiteOpenHelper {
         }
     }
 
+    /** درج بدهی با اقساط مشخص (برای بارگذاری از فایل خروجی) */
+    public long importDebt(Debt d, List<Inst> insts) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues v = new ContentValues();
+            v.put("title", d.title);
+            v.put("category_id", d.categoryId);
+            v.put("total", d.total);
+            v.put("notes", d.notes == null ? "" : d.notes);
+            v.put("kind", d.kind);
+            v.put("interval_months", d.kind == 1 ? Math.max(1, d.interval) : 1);
+            v.put("first_due", d.firstDue);
+            v.put("reminder_at", d.reminderAt);
+            v.put("created_at", d.createdAt > 0 ? d.createdAt : System.currentTimeMillis());
+            v.put("archived", 0);
+            long id = db.insert("debts", null, v);
+            d.id = id;
+            if (insts != null && !insts.isEmpty()) {
+                long now = System.currentTimeMillis();
+                for (Inst i : insts) {
+                    ContentValues iv = new ContentValues();
+                    iv.put("debt_id", id);
+                    iv.put("seq", i.seq);
+                    iv.put("amount", i.amount);
+                    iv.put("due_at", i.dueAt);
+                    iv.put("paid", i.paid ? 1 : 0);
+                    iv.put("paid_at", i.paid ? (i.paidAt > 0 ? i.paidAt : now) : 0);
+                    db.insert("installments", null, iv);
+                }
+            } else {
+                createInstallments(db, d);
+            }
+            db.setTransactionSuccessful();
+            return id;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    /** همه اقساط یک بدهی همراه با زمان پرداخت (برای خروجی گرفتن) */
+    public List<Inst> installmentsForBackup(long debtId) {
+        List<Inst> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id, debt_id, seq, amount, due_at, paid, paid_at FROM installments WHERE debt_id=? ORDER BY seq ASC",
+                new String[]{String.valueOf(debtId)});
+        while (c.moveToNext()) {
+            Inst i = new Inst();
+            i.id = c.getLong(0);
+            i.debtId = c.getLong(1);
+            i.seq = c.getInt(2);
+            i.amount = c.getLong(3);
+            i.dueAt = c.getLong(4);
+            i.paid = c.getInt(5) == 1;
+            i.paidAt = c.getLong(6);
+            out.add(i);
+        }
+        c.close();
+        return out;
+    }
+
     private void createInstallments(SQLiteDatabase db, Debt d) {
         int n = d.kind == 1 ? Math.max(1, d.count) : 1;
         long base = d.total / n;

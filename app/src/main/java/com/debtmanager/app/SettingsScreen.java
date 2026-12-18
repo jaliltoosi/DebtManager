@@ -313,6 +313,34 @@ public class SettingsScreen {
 
         // ---------- داده‌ها ----------
         page.addView(sectionTitle("داده‌ها"));
+
+        // خروجی گرفتن و بارگذاری بدهی‌ها و سرفصل‌ها (JSON)
+        LinearLayout backupCard = Ui.card(a);
+        backupCard.addView(Ui.text(a, "خروجی گرفتن بدهی‌ها و سرفصل‌ها", 13.5f, Col.TEXT, true));
+        backupCard.addView(sub("ذخیره همه سرفصل‌ها، بدهی‌ها و اقساط (با وضعیت پرداخت) در یک فایل JSON و بارگذاری مجدد آن در همین یا هر گوشی دیگر"));
+        TextView expJson = Ui.button(a, "ذخیره فایل خروجی (JSON)", Col.PRIMARY, Color.WHITE);
+        LinearLayout.LayoutParams ejlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ejlp.topMargin = Ui.dp(a, 12);
+        Ui.click(expJson, new Runnable() {
+            @Override
+            public void run() {
+                Export.exportBackup(a, a.db);
+            }
+        });
+        backupCard.addView(expJson, ejlp);
+        TextView impJson = Ui.outlineButton(a, "بارگذاری از فایل خروجی (JSON)", Col.PRIMARY);
+        LinearLayout.LayoutParams ijlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ijlp.topMargin = Ui.dp(a, 8);
+        Ui.click(impJson, new Runnable() {
+            @Override
+            public void run() {
+                a.startImportBackup();
+            }
+        });
+        backupCard.addView(impJson, ijlp);
+        page.addView(backupCard);
+
+        page.addView(Ui.space(a, 12));
         LinearLayout dataCard = Ui.card(a);
         LinearLayout dr = Ui.row(a);
         LinearLayout dc = Ui.col(a);

@@ -9,16 +9,25 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 
+import com.debtmanager.app.Models.Category;
 import com.debtmanager.app.Models.Debt;
 import com.debtmanager.app.Models.Inst;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /** خروجی گرفتن و اشتراک‌گذاری بدهی‌ها (متن و CSV) */
 public final class Export {
@@ -202,15 +211,419 @@ public final class Export {
     }
 
     private static void shareCsvUri(Activity a, Uri uri, String name) {
+        shareFile(a, uri, name, "text/csv");
+    }
+
+    private static void shareFile(Activity a, Uri uri, String name, String mime) {
         try {
             Intent i = new Intent(Intent.ACTION_SEND);
-            i.setType("text/csv");
+            i.setType(mime);
             i.putExtra(Intent.EXTRA_STREAM, uri);
-            i.putExtra(Intent.EXTRA_SUBJECT, "خروجی بدهی‌ها — " + name);
+            i.putExtra(Intent.EXTRA_SUBJECT, "خروجی مدیریت بدهی — " + name);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             a.startActivity(Intent.createChooser(i, "ارسال یا ذخیره فایل خروجی"));
         } catch (Throwable ignored) {
             // فایل ذخیره شده است؛ ارسال فایل اجباری نیست
         }
+    }
+
+    // =====================================================================
+    //  خروجی گرفتن و بارگذاری بدهی‌ها و سرفصل‌ها (فایل JSON با فرمت مشخص)
+    // =====================================================================
+
+    public static final String BACKUP_FORMAT = "debtmanager-backup";
+    public static final int BACKUP_VERSION = 1;
+
+    public static class BackupCat {
+        public String name = "";
+        public int color = Col.PRIMARY;
+    }
+
+    public static class BackupInst {
+        public int seq;
+        public long amount;
+        public long dueAt;
+        public boolean paid;
+        public long paidAt;
+    }
+
+    public static class BackupDebt {
+        public String title = "";
+        public String category = "";
+        public String notes = "";
+        public long total;
+        public int kind;
+        public int count = 1;
+        public int interval = 1;
+        public long firstDue;
+        public long reminderAt;
+        public long createdAt;
+        public List<BackupInst> insts = new ArrayList<>();
+    }
+
+    public static class Backup {
+        public List<BackupCat> cats = new ArrayList<>();
+        public List<BackupDebt> debts = new ArrayList<>();
+    }
+
+    /** نرمال‌سازی نام برای مقایسه تکراری بودن */
+    private static String norm(String s) {
+        if (s == null) return "";
+        return s.trim().replace('ي', 'ی').replace('ك', 'ک').replace('\u200c', ' ')
+                .replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    /** ساخت محتوای فایل خروجی (JSON) شامل سرفصل‌ها، بدهی‌ها و همه اقساط */
+    public static String buildBackupJson(Db db) throws Exception {
+        JSONObject root = new JSONObject();
+        root.put("app", "DebtManager");
+        root.put("format", BACKUP_FORMAT);
+        root.put("version", BACKUP_VERSION);
+        long now = System.currentTimeMillis();
+        root.put("exported_at", now);
+        root.put("exported_at_text", Jalali.formatDateTime(now));
+
+        JSONArray jc = new JSONArray();
+        for (Category c : db.categories()) {
+            JSONObject o = new JSONObject();
+            o.put("name", c.name);
+            o.put("color", c.color);
+            jc.put(o);
+        }
+        root.put("categories", jc);
+
+        JSONArray jd = new JSONArray();
+        for (Debt d : db.debts("", 0)) {
+            JSONObject o = new JSONObject();
+            o.put("title", d.title);
+            o.put("category", d.categoryName);
+            o.put("total", d.total);
+            o.put("notes", d.notes == null ? "" : d.notes);
+            o.put("kind", d.kind);
+            o.put("count", d.count);
+            o.put("interval", d.interval);
+            o.put("first_due", d.firstDue);
+            o.put("reminder_at", d.reminderAt);
+            o.put("created_at", d.createdAt);
+            JSONArray ji = new JSONArray();
+            for (Inst i : db.installmentsForBackup(d.id)) {
+                JSONObject io = new JSONObject();
+                io.put("seq", i.seq);
+                io.put("amount", i.amount);
+                io.put("due_at", i.dueAt);
+                io.put("paid", i.paid);
+                io.put("paid_at", i.paidAt);
+                ji.put(io);
+            }
+            o.put("installments", ji);
+            jd.put(o);
+        }
+        root.put("debts", jd);
+        return root.toString(2);
+    }
+
+    /** ذخیره فایل خروجی JSON در Downloads/DebtManager (اندروید ۱۰+) یا پوشه برنامه */
+    public static void exportBackup(Activity a, Db db) {
+        String name = "debtmanager-backup-" + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date()) + ".json";
+        try {
+            byte[] body = buildBackupJson(db).getBytes(java.nio.charset.Charset.forName("UTF-8"));
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DebtManager");
+                Uri uri = a.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) throw new IllegalStateException("خطا در ساخت فایل");
+                OutputStream os = a.getContentResolver().openOutputStream(uri);
+                if (os == null) throw new IllegalStateException("خطا در باز کردن فایل");
+                os.write(body);
+                os.flush();
+                os.close();
+                Ui.toast(a, "خروجی بدهی‌ها و سرفصل‌ها ذخیره شد: Download/DebtManager/" + name);
+                shareFile(a, uri, name, "application/json");
+            } else {
+                File dir = a.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+                if (dir == null) dir = a.getFilesDir();
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, name);
+                FileOutputStream fos = new FileOutputStream(f);
+                fos.write(body);
+                fos.flush();
+                fos.close();
+                Ui.toast(a, "خروجی بدهی‌ها و سرفصل‌ها ذخیره شد: " + f.getAbsolutePath());
+            }
+        } catch (Throwable t) {
+            Ui.toast(a, "خطا در ذخیره خروجی: " + t.getMessage());
+        }
+    }
+
+    /** خواندن فایل خروجی JSON و تبدیل به مدل داخلی */
+    public static Backup parseBackup(String text) throws Exception {
+        if (text == null) throw new IllegalArgumentException("فایل خالی است");
+        if (text.length() > 0 && text.charAt(0) == '\uFEFF') text = text.substring(1);
+        JSONObject root = new JSONObject(text);
+        if (!BACKUP_FORMAT.equals(root.optString("format", ""))) {
+            throw new IllegalArgumentException("فرمت فایل معتبر نیست؛ فایل خروجی برنامه «مدیریت بدهی» را انتخاب کنید");
+        }
+        if (root.optInt("version", 1) > BACKUP_VERSION) {
+            throw new IllegalArgumentException("این فایل با نسخه جدیدتری از برنامه ساخته شده است");
+        }
+        Backup b = new Backup();
+        JSONArray jc = root.optJSONArray("categories");
+        if (jc != null) {
+            for (int i = 0; i < jc.length(); i++) {
+                JSONObject o = jc.optJSONObject(i);
+                if (o == null) continue;
+                BackupCat bc = new BackupCat();
+                bc.name = o.optString("name", "").trim();
+                bc.color = o.optInt("color", Col.PRIMARY);
+                if (bc.name.length() > 0) b.cats.add(bc);
+            }
+        }
+        JSONArray jd = root.optJSONArray("debts");
+        if (jd != null) {
+            for (int i = 0; i < jd.length(); i++) {
+                JSONObject o = jd.optJSONObject(i);
+                if (o == null) continue;
+                BackupDebt bd = new BackupDebt();
+                bd.title = o.optString("title", "").trim();
+                if (bd.title.length() == 0) continue;
+                bd.category = o.optString("category", "").trim();
+                bd.notes = o.optString("notes", "");
+                bd.total = o.optLong("total", 0);
+                bd.kind = o.optInt("kind", 0) == 1 ? 1 : 0;
+                bd.count = Math.max(1, o.optInt("count", 1));
+                bd.interval = Math.max(1, o.optInt("interval", 1));
+                bd.firstDue = o.optLong("first_due", 0);
+                bd.reminderAt = o.optLong("reminder_at", 0);
+                bd.createdAt = o.optLong("created_at", 0);
+                JSONArray ji = o.optJSONArray("installments");
+                if (ji != null) {
+                    for (int k = 0; k < ji.length(); k++) {
+                        JSONObject io = ji.optJSONObject(k);
+                        if (io == null) continue;
+                        BackupInst bi = new BackupInst();
+                        bi.seq = io.optInt("seq", k + 1);
+                        bi.amount = io.optLong("amount", 0);
+                        bi.dueAt = io.optLong("due_at", 0);
+                        bi.paid = io.optBoolean("paid", false);
+                        bi.paidAt = io.optLong("paid_at", 0);
+                        if (bi.amount > 0 && bi.dueAt > 0) bd.insts.add(bi);
+                    }
+                }
+                if (bd.insts.isEmpty() && bd.total > 0 && bd.kind == 1 && bd.count > 1) {
+                    // فایل بدون اقساط: اقساط هنگام درج به صورت خودکار ساخته می‌شوند
+                    if (bd.count > 360) bd.count = 360;
+                } else if (!bd.insts.isEmpty()) {
+                    bd.count = bd.insts.size();
+                    if (bd.kind == 0 && bd.count > 1) bd.kind = 1;
+                } else {
+                    bd.count = 1;
+                    bd.kind = 0;
+                }
+                if (bd.firstDue <= 0) {
+                    bd.firstDue = !bd.insts.isEmpty() ? bd.insts.get(0).dueAt : Jalali.startOfDay(System.currentTimeMillis());
+                }
+                if (bd.total <= 0 && !bd.insts.isEmpty()) {
+                    long s = 0;
+                    for (BackupInst bi : bd.insts) s += bi.amount;
+                    bd.total = s;
+                }
+                if (bd.total <= 0) continue;
+                b.debts.add(bd);
+            }
+        }
+        if (b.cats.isEmpty() && b.debts.isEmpty()) {
+            throw new IllegalArgumentException("فایل خروجی هیچ سرفصل یا بدهی‌ای ندارد");
+        }
+        return b;
+    }
+
+    private static Category findCategory(Db db, String key) {
+        if (key.length() == 0) return null;
+        for (Category c : db.categories()) if (norm(c.name).equals(key)) return c;
+        return null;
+    }
+
+    private static Debt findDebt(Db db, String key) {
+        if (key.length() == 0) return null;
+        for (Debt d : db.debts("", 0)) if (norm(d.title).equals(key)) return d;
+        return null;
+    }
+
+    /** بررسی موارد تکراری (با داده‌های فعلی برنامه و تکرار درون خود فایل) — null یعنی تکراری نیست */
+    public static String duplicatesReport(Db db, Backup b) {
+        Set<String> catKeys = new HashSet<>();
+        for (Category c : db.categories()) catKeys.add(norm(c.name));
+        List<String> dupCats = new ArrayList<>();
+        Set<String> seenCats = new HashSet<>();
+        for (BackupCat bc : b.cats) {
+            String k = norm(bc.name);
+            if (catKeys.contains(k) || seenCats.contains(k)) {
+                if (!containsNorm(dupCats, k)) dupCats.add(bc.name);
+            }
+            seenCats.add(k);
+        }
+        Set<String> debtKeys = new HashSet<>();
+        for (Debt d : db.debts("", 0)) debtKeys.add(norm(d.title));
+        List<String> dupDebts = new ArrayList<>();
+        Set<String> seenDebts = new HashSet<>();
+        for (BackupDebt bd : b.debts) {
+            String k = norm(bd.title);
+            if (debtKeys.contains(k) || seenDebts.contains(k)) {
+                if (!containsNorm(dupDebts, k)) dupDebts.add(bd.title);
+            }
+            seenDebts.add(k);
+        }
+        if (dupCats.isEmpty() && dupDebts.isEmpty()) return null;
+        StringBuilder s = new StringBuilder();
+        if (!dupCats.isEmpty()) {
+            s.append("• سرفصل‌های تکراری (").append(Jalali.faNum(dupCats.size())).append("): ");
+            s.append(join(dupCats)).append("\n");
+        }
+        if (!dupDebts.isEmpty()) {
+            s.append("• بدهی‌های با عنوان تکراری (").append(Jalali.faNum(dupDebts.size())).append("): ");
+            s.append(join(dupDebts)).append("\n");
+        }
+        return s.toString().trim();
+    }
+
+    private static boolean containsNorm(List<String> list, String key) {
+        for (String s : list) if (norm(s).equals(key)) return true;
+        return false;
+    }
+
+    private static String join(List<String> list) {
+        StringBuilder b = new StringBuilder();
+        int n = 0;
+        for (String s : list) {
+            if (n > 0) b.append(n < list.size() ? "، " : " و ");
+            b.append(s);
+            n++;
+            if (n == 8 && list.size() > 8) {
+                b.append(" و ").append(Jalali.faNum(list.size() - 8)).append(" مورد دیگر");
+                break;
+            }
+        }
+        return b.toString();
+    }
+
+    private static String uniqueName(Db db, String base, boolean category) {
+        Set<String> used = new HashSet<>();
+        if (category) {
+            for (Category c : db.categories()) used.add(norm(c.name));
+        } else {
+            for (Debt d : db.debts("", 0)) used.add(norm(d.title));
+        }
+        String candidate = base + " (تکراری)";
+        int n = 2;
+        while (used.contains(norm(candidate))) {
+            candidate = base + " (تکراری " + Jalali.faNum(n) + ")";
+            n++;
+        }
+        return candidate;
+    }
+
+    private static long resolveCategory(Db db, String catName, Map<String, Long> map) {
+        String k = norm(catName);
+        if (k.length() > 0 && map.containsKey(k)) return map.get(k);
+        Category ex = findCategory(db, k.length() > 0 ? k : "سایر");
+        if (ex != null) return ex.id;
+        List<Category> cats = db.categories();
+        if (!cats.isEmpty()) return cats.get(0).id;
+        return db.addCategory("سایر", Col.GRAY);
+    }
+
+    /**
+     * اعمال فایل خروجی روی پایگاه داده.
+     * replace=true: موارد تکراری (سرفصل یا عنوان بدهی) با نسخه فایل جایگزین می‌شوند.
+     * replace=false: موارد موجود حفظ و نسخه تکراری با پسوند «(تکراری)» اضافه می‌شود.
+     */
+    public static String applyBackup(Db db, Backup b, boolean replace) {
+        int catsAdded = 0, catsReplaced = 0, catsRenamed = 0;
+        int debtsAdded = 0, debtsReplaced = 0, debtsRenamed = 0;
+        int instCount = 0;
+        Map<String, Long> catIds = new HashMap<>();
+
+        // ---------- سرفصل‌ها ----------
+        for (BackupCat bc : b.cats) {
+            String name = bc.name.trim();
+            if (name.length() == 0) continue;
+            String key = norm(name);
+            Category ex = findCategory(db, key);
+            if (ex != null) {
+                if (replace) {
+                    db.updateCategory(ex.id, name, bc.color);
+                    catIds.put(key, ex.id);
+                    catsReplaced++;
+                } else {
+                    String nn = uniqueName(db, name, true);
+                    long id = db.addCategory(nn, bc.color);
+                    catIds.put(key, id);
+                    catsRenamed++;
+                    catsAdded++;
+                }
+            } else {
+                long id = db.addCategory(name, bc.color);
+                catIds.put(key, id);
+                catsAdded++;
+            }
+        }
+
+        // ---------- بدهی‌ها و اقساط ----------
+        for (BackupDebt bd : b.debts) {
+            String title = bd.title.trim();
+            if (title.length() == 0) continue;
+            Debt d = new Debt();
+            d.title = title;
+            d.categoryId = resolveCategory(db, bd.category, catIds);
+            d.total = bd.total;
+            d.notes = bd.notes == null ? "" : bd.notes;
+            d.kind = bd.kind;
+            d.count = Math.max(1, bd.count);
+            d.interval = Math.max(1, bd.interval);
+            d.firstDue = bd.firstDue;
+            d.reminderAt = bd.reminderAt;
+            d.createdAt = bd.createdAt;
+            List<Inst> list = new ArrayList<>();
+            int seq = 1;
+            for (BackupInst bi : bd.insts) {
+                Inst i = new Inst();
+                i.seq = bi.seq > 0 ? bi.seq : seq;
+                i.amount = bi.amount;
+                i.dueAt = bi.dueAt;
+                i.paid = bi.paid;
+                i.paidAt = bi.paidAt;
+                list.add(i);
+                seq++;
+            }
+            Debt ex = findDebt(db, norm(title));
+            if (ex != null) {
+                if (replace) {
+                    db.deleteDebt(ex.id);
+                    db.importDebt(d, list);
+                    debtsReplaced++;
+                } else {
+                    d.title = uniqueName(db, title, false);
+                    db.importDebt(d, list);
+                    debtsRenamed++;
+                    debtsAdded++;
+                }
+            } else {
+                db.importDebt(d, list);
+                debtsAdded++;
+            }
+            instCount += list.isEmpty() ? d.count : list.size();
+        }
+
+        // ---------- خلاصه ----------
+        StringBuilder s = new StringBuilder("بارگذاری انجام شد • ");
+        s.append(Jalali.faNum(catsAdded)).append(" سرفصل افزوده شد");
+        if (catsReplaced > 0) s.append("، ").append(Jalali.faNum(catsReplaced)).append(" سرفصل جایگزین شد");
+        if (catsRenamed > 0) s.append("، ").append(Jalali.faNum(catsRenamed)).append(" سرفصل با نام «تکراری» اضافه شد");
+        s.append(" • ").append(Jalali.faNum(debtsAdded)).append(" بدهی با ").append(Jalali.faNum(instCount)).append(" قسط افزوده شد");
+        if (debtsReplaced > 0) s.append("، ").append(Jalali.faNum(debtsReplaced)).append(" بدهی جایگزین شد");
+        if (debtsRenamed > 0) s.append("، ").append(Jalali.faNum(debtsRenamed)).append(" بدهی با نام «تکراری» اضافه شد");
+        return s.toString();
     }
 }

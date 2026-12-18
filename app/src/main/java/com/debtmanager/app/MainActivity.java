@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     public static final int TAB_HOME = 0, TAB_DEBTS = 1, TAB_REPORTS = 2, TAB_SETTINGS = 3, TAB_ABOUT = 4;
     public static final int REQ_FORM = 1001;
     public static final int REQ_NOTIF = 1002;
+    public static final int REQ_IMPORT = 1003;
 
     private static final int[] NAV_ICONS = {R.drawable.ic_home, R.drawable.ic_list, R.drawable.ic_chart,
             R.drawable.ic_settings, R.drawable.ic_info};
@@ -246,6 +247,107 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_FORM) {
             Reminders.rescheduleAll(this);
             refresh();
+        } else if (requestCode == REQ_IMPORT) {
+            if (resultCode == RESULT_OK && data != null) handleImport(data);
+        }
+    }
+
+    // ---------------- بارگذاری فایل خروجی (JSON) ----------------
+
+    public void startImportBackup() {
+        internalNav = true;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "application/octet-stream"});
+        try {
+            startActivityForResult(i, REQ_IMPORT);
+        } catch (Throwable t) {
+            internalNav = false;
+            Ui.toast(this, "امکان انتخاب فایل در این دستگاه وجود ندارد");
+        }
+    }
+
+    private String readPickedFile(Intent data) throws Exception {
+        android.net.Uri uri = data.getData();
+        if (uri == null) throw new IllegalArgumentException("فایلی انتخاب نشد");
+        java.io.InputStream in = getContentResolver().openInputStream(uri);
+        if (in == null) throw new IllegalArgumentException("امکان خواندن فایل وجود ندارد");
+        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n, total = 0;
+        while ((n = in.read(buf)) > 0) {
+            total += n;
+            if (total > 20 * 1024 * 1024) {
+                in.close();
+                throw new IllegalArgumentException("حجم فایل بیشتر از ۲۰ مگابایت است");
+            }
+            bos.write(buf, 0, n);
+        }
+        in.close();
+        return new String(bos.toByteArray(), "UTF-8");
+    }
+
+    private void handleImport(Intent data) {
+        final Export.Backup backup;
+        try {
+            backup = Export.parseBackup(readPickedFile(data));
+        } catch (Throwable t) {
+            String msg = t.getMessage();
+            if (msg == null || msg.trim().length() == 0) msg = "فایل انتخاب‌شده یک فایل خروجی معتبر نیست";
+            new AlertDialog.Builder(this).setTitle("خطا در بارگذاری").setMessage(msg)
+                    .setPositiveButton("باشه", null).show();
+            return;
+        }
+        String info = "فایل خروجی شامل " + Jalali.faNum(backup.cats.size()) + " سرفصل و " + Jalali.faNum(backup.debts.size()) + " بدهی است.";
+        String dup = Export.duplicatesReport(db, backup);
+        if (dup == null) {
+            new AlertDialog.Builder(this)
+                    .setTitle("بارگذاری بدهی‌ها و سرفصل‌ها")
+                    .setMessage(info + "\n\nهیچ مورد تکراری پیدا نشد. بارگذاری انجام شود؟")
+                    .setPositiveButton("بارگذاری", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            applyImport(backup, false);
+                        }
+                    })
+                    .setNegativeButton("انصراف", null)
+                    .show();
+        } else {
+            String msg = info + "\n\nموارد تکراری پیدا شد:\n" + dup + "\n\n"
+                    + "• «جایگزینی»: سرفصل یا بدهی تکراری موجود، با نسخه داخل فایل جایگزین می‌شود (اقساط قبلی آن حذف می‌شود).\n"
+                    + "• «افزودن با نام جدید»: موارد موجود دست‌نخورده می‌مانند و نسخه تکراری با پسوند «(تکراری)» به فهرست اضافه می‌شود.";
+            new AlertDialog.Builder(this)
+                    .setTitle("موارد تکراری در فایل خروجی")
+                    .setMessage(msg)
+                    .setPositiveButton("جایگزینی", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            applyImport(backup, true);
+                        }
+                    })
+                    .setNeutralButton("افزودن با نام جدید", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            applyImport(backup, false);
+                        }
+                    })
+                    .setNegativeButton("انصراف", null)
+                    .show();
+        }
+    }
+
+    private void applyImport(Export.Backup backup, boolean replace) {
+        try {
+            String summary = Export.applyBackup(db, backup, replace);
+            Reminders.rescheduleAll(this);
+            refresh();
+            new AlertDialog.Builder(this).setTitle("نتیجه بارگذاری").setMessage(summary)
+                    .setPositiveButton("باشه", null).show();
+        } catch (Throwable t) {
+            new AlertDialog.Builder(this).setTitle("خطا در بارگذاری")
+                    .setMessage("بارگذاری کامل نشد: " + t.getMessage())
+                    .setPositiveButton("باشه", null).show();
         }
     }
 

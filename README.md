@@ -81,6 +81,7 @@ DebtManager/
 - [امنیت، رمز عبور و بیومتریک](docs/security.md)
 - [یادآوری‌ها و اعلان‌ها](docs/reminders.md)
 - [گزارش‌ها و نمودار](docs/reports.md)
+- [خروجی گرفتن و بارگذاری بدهی‌ها و سرفصل‌ها (JSON)](docs/backup.md)
 - [بیلد و نصب](docs/build.md)
 
 ---

@@ -104,6 +104,35 @@ public class DebtsScreen {
         exportRow.addView(shareAll);
         exportRow.addView(csvBtn);
         top.addView(exportRow);
+
+        // خروجی و بارگذاری کامل بدهی‌ها و سرفصل‌ها (JSON)
+        LinearLayout backupRow = Ui.row(a);
+        LinearLayout.LayoutParams brlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        brlp.topMargin = Ui.dp(a, 8);
+        backupRow.setLayoutParams(brlp);
+        TextView jsonOut = Ui.outlineButton(a, "خروجی کامل (JSON)", Col.PRIMARY);
+        jsonOut.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        jsonOut.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView jsonIn = Ui.outlineButton(a, "بارگذاری از فایل (JSON)", Col.ORANGE);
+        jsonIn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
+        LinearLayout.LayoutParams jilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        jilp.setMarginStart(Ui.dp(a, 8));
+        jsonIn.setLayoutParams(jilp);
+        Ui.click(jsonOut, new Runnable() {
+            @Override
+            public void run() {
+                Export.exportBackup(a, a.db);
+            }
+        });
+        Ui.click(jsonIn, new Runnable() {
+            @Override
+            public void run() {
+                a.startImportBackup();
+            }
+        });
+        backupRow.addView(jsonOut);
+        backupRow.addView(jsonIn);
+        top.addView(backupRow);
         root.addView(top);
 
         ScrollView scroll = new ScrollView(a);

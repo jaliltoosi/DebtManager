@@ -57,6 +57,7 @@ public final class Models {
         public long amount;
         public long dueAt;
         public boolean paid;
+        public long paidAt;
         public String title = "";
         public String categoryName = "";
         public int color = 0xFF4C6FFF;
