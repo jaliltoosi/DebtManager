@@ -1,15 +1,14 @@
 package com.debtmanager.app;
 
+import android.app.AlertDialog;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import com.debtmanager.app.Models.CatSum;
@@ -34,6 +33,9 @@ public class ReportsScreen {
     private List<Category> cats;
     private LinearLayout body;
     private TextView segMonth, segCum;
+    private TextView tvCat;
+    private View catDot;
+    private AlertDialog pickDialog;
     private boolean init = true;
 
     public ReportsScreen(MainActivity a) {
@@ -57,30 +59,38 @@ public class ReportsScreen {
         seg.addView(segCum);
         page.addView(seg);
 
-        LinearLayout filter = Ui.row(a);
+        // کادر انتخاب سرفصل گزارش: سفید با حاشیه، نقطه رنگی، فلش رو به پایین و راهنمای لمس
+        LinearLayout filter = Ui.col(a);
         Ui.pad(filter, 0, 12, 0, 0);
-        TextView fl = Ui.text(a, "سرفصل:", 12, Col.MUTED, false);
+        TextView fl = Ui.text(a, "سرفصل گزارش", 12, Col.TEXT, true);
+        Ui.pad(fl, 2, 0, 0, 6);
         filter.addView(fl);
-        String[] names = new String[cats.size() + 1];
-        names[0] = "همه سرفصل‌ها";
-        for (int i = 0; i < cats.size(); i++) names[i + 1] = cats.get(i).name;
-        final Spinner sp = Ui.spinner(a, names);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        slp.setMarginStart(Ui.dp(a, 8));
-        sp.setLayoutParams(slp);
-        sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        LinearLayout catBox = Ui.row(a);
+        catBox.setBackground(Ui.roundStroke(a, Col.CARD, 0xFFD3DAE8, 1.2f, 14));
+        Ui.pad(catBox, 14, 10, 12, 10);
+        catDot = new View(a);
+        catDot.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 12), Ui.dp(a, 12)));
+        catBox.addView(catDot);
+        LinearLayout catCol = Ui.col(a);
+        LinearLayout.LayoutParams cclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        cclp.setMarginStart(Ui.dp(a, 10));
+        catCol.setLayoutParams(cclp);
+        tvCat = Ui.text(a, "", 15, Col.TEXT, true);
+        catCol.addView(tvCat);
+        TextView catHint = Ui.text(a, "برای انتخاب سرفصل، این کادر را بزنید", 10.5f, Col.MUTED, false);
+        Ui.pad(catHint, 0, 4, 0, 0);
+        catCol.addView(catHint);
+        catBox.addView(catCol);
+        catBox.addView(Ui.icon(a, R.drawable.ic_expand_more, Col.PRIMARY, 26));
+        Ui.click(catBox, new Runnable() {
             @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                catIndex = position;
-                if (!init) rebuild();
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
+            public void run() {
+                pickCategory();
             }
         });
-        filter.addView(sp);
+        filter.addView(catBox);
         page.addView(filter);
+        syncCat();
 
         body = Ui.col(a);
         Ui.pad(body, 0, 12, 0, 0);
@@ -89,6 +99,67 @@ public class ReportsScreen {
         updateSeg();
         rebuild();
         return Ui.scroll(a, page);
+    }
+
+    private void syncCat() {
+        if (cats == null) cats = a.db.categories();
+        if (catIndex < 0 || catIndex > cats.size()) catIndex = 0;
+        if (catIndex == 0) {
+            tvCat.setText("همه سرفصل‌ها");
+            catDot.setBackground(Ui.round(a, Col.PRIMARY, 6));
+        } else {
+            Category c = cats.get(catIndex - 1);
+            tvCat.setText(c.name);
+            catDot.setBackground(Ui.round(a, c.color, 6));
+        }
+    }
+
+    /** دیالوگ انتخاب سرفصل گزارش با رنگ و علامت انتخاب */
+    private void pickCategory() {
+        if (cats == null) cats = a.db.categories();
+        final int n = cats.size();
+        LinearLayout box = Ui.col(a);
+        Ui.pad(box, 8, 6, 8, 6);
+        for (int i = 0; i <= n; i++) {
+            final int idx = i;
+            final String name = i == 0 ? "همه سرفصل‌ها" : cats.get(i - 1).name;
+            final int color = i == 0 ? Col.PRIMARY : cats.get(i - 1).color;
+            boolean selected = idx == catIndex;
+            LinearLayout r = Ui.row(a);
+            r.setBackground(Ui.round(a, selected ? Ui.alpha(Col.PRIMARY, 0.09f) : Color.TRANSPARENT, 12));
+            Ui.pad(r, 12, 11, 12, 11);
+            View dot = new View(a);
+            dot.setBackground(Ui.round(a, color, 6));
+            dot.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 12), Ui.dp(a, 12)));
+            r.addView(dot);
+            TextView nm = Ui.text(a, name, 14, Col.TEXT, selected);
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            nlp.setMarginStart(Ui.dp(a, 10));
+            nm.setLayoutParams(nlp);
+            r.addView(nm);
+            if (selected) r.addView(Ui.icon(a, R.drawable.ic_check, Col.PRIMARY, 20));
+            Ui.click(r, new Runnable() {
+                @Override
+                public void run() {
+                    catIndex = idx;
+                    syncCat();
+                    if (pickDialog != null) pickDialog.dismiss();
+                    rebuild();
+                }
+            });
+            box.addView(r);
+        }
+        ScrollView sv = new ScrollView(a);
+        sv.setClipToPadding(false);
+        sv.addView(box);
+        final AlertDialog dlg = new AlertDialog.Builder(a)
+                .setTitle("انتخاب سرفصل گزارش")
+                .setView(sv)
+                .setNegativeButton("انصراف", null)
+                .create();
+        pickDialog = dlg;
+        dlg.show();
+        if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     }
 
     private TextView segBtn(String text, final int m) {
