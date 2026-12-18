@@ -554,6 +554,17 @@ public class MainActivity extends Activity {
         Ui.pad(hint, 0, 2, 0, 8);
         box.addView(hint);
 
+        TextView shareBtn = Ui.outlineButton(this, "اشتراک‌گذاری این بدهی", Col.PRIMARY);
+        LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        shlp.bottomMargin = Ui.dp(this, 10);
+        box.addView(shareBtn, shlp);
+        Ui.click(shareBtn, new Runnable() {
+            @Override
+            public void run() {
+                Export.shareText(MainActivity.this, "اشتراک‌گذاری بدهی", Export.debtText(MainActivity.this, d, insts));
+            }
+        });
+
         LinearLayout actions = Ui.row(this);
         TextView edit = Ui.outlineButton(this, "ویرایش", Col.PRIMARY);
         edit.setLayoutParams(weightLp(1f, 0));

@@ -70,6 +70,40 @@ public class DebtsScreen {
         countTv = Ui.text(a, "", 11, Col.MUTED, false);
         Ui.pad(countTv, 2, 10, 0, 0);
         top.addView(countTv);
+
+        // خروجی گرفتن و اشتراک‌گذاری بدهی‌ها
+        LinearLayout exportRow = Ui.row(a);
+        LinearLayout.LayoutParams erlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        erlp.topMargin = Ui.dp(a, 10);
+        exportRow.setLayoutParams(erlp);
+        TextView shareAll = Ui.outlineButton(a, "اشتراک‌گذاری بدهی‌ها", Col.PRIMARY);
+        shareAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        shareAll.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView csvBtn = Ui.outlineButton(a, "خروجی CSV", Col.TEAL);
+        csvBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        LinearLayout.LayoutParams csvlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.62f);
+        csvlp.setMarginStart(Ui.dp(a, 8));
+        csvBtn.setLayoutParams(csvlp);
+        Ui.click(shareAll, new Runnable() {
+            @Override
+            public void run() {
+                List<Debt> current = a.db.debts(query, categoryId);
+                if (current.isEmpty()) {
+                    Ui.toast(a, "بدهی‌ای برای اشتراک‌گذاری وجود ندارد");
+                    return;
+                }
+                Export.shareText(a, "اشتراک‌گذاری بدهی‌ها", Export.allText(a, current));
+            }
+        });
+        Ui.click(csvBtn, new Runnable() {
+            @Override
+            public void run() {
+                Export.exportCsv(a, a.db);
+            }
+        });
+        exportRow.addView(shareAll);
+        exportRow.addView(csvBtn);
+        top.addView(exportRow);
         root.addView(top);
 
         ScrollView scroll = new ScrollView(a);

@@ -5,7 +5,7 @@ param(
     [switch]$Private
 )
 # Push the local repository to GitHub.
-# Token is read from a file OUTSIDE the repository and is never written to disk inside the project.
+# The token is read from a file OUTSIDE the repository and is never written into the project.
 $ErrorActionPreference = 'Stop'
 $git = 'C:\dev\git\cmd\git.exe'
 $root = Split-Path -Parent $PSScriptRoot
@@ -17,7 +17,7 @@ if (-not $token) { throw "Token file is empty" }
 
 $headers = @{ Authorization = "Bearer $token"; 'User-Agent' = 'debtmanager-push'; Accept = 'application/vnd.github+json' }
 
-# 1) make sure repository exists
+# 1) make sure the repository exists
 $exists = $true
 try {
     Invoke-RestMethod -Uri "https://api.github.com/repos/$Owner/$Repo" -Headers $headers -Method Get | Out-Null
@@ -25,7 +25,7 @@ try {
     $exists = $false
 }
 if (-not $exists) {
-    $body = @{ name = $Repo; description = 'اپلیکیشن اندروید مدیریت بدهی و اقساط (فارسی، تقویم شمسی، یادآوری، گزارش، قفل رمز و بیومتریک)'; private = [bool]$Private; has_issues = $true } | ConvertTo-Json
+    $body = @{ name = $Repo; description = 'Debt Manager - Persian RTL Android app for debts and installments'; private = [bool]$Private; has_issues = $true } | ConvertTo-Json
     Invoke-RestMethod -Uri 'https://api.github.com/user/repos' -Headers $headers -Method Post -Body $body -ContentType 'application/json; charset=utf-8' | Out-Null
     Write-Output "created repository $Owner/$Repo"
 } else {
@@ -38,6 +38,7 @@ if (-not $exists) {
 & $git config credential.helper ''
 $env:GIT_ASKPASS = 'echo'
 $env:GIT_TERMINAL_PROMPT = '0'
-# use an Authorization header via git -c (token is not stored in .git/config)
-& $git -c "http.extraHeader=Authorization: Basic $([Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$token")))" push -u origin HEAD:main 2>&1 | ForEach-Object { $_ -replace [regex]::Escape($token), '***' }
+$b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$token"))
+& $git -c "http.extraHeader=Authorization: Basic $b64" push -u origin HEAD:main 2>&1 | ForEach-Object { "$_" -replace [regex]::Escape($token), '***' }
+if ($LASTEXITCODE -ne 0) { throw "git push failed" }
 Write-Output "done: https://github.com/$Owner/$Repo"
