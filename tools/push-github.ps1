@@ -33,8 +33,9 @@ if (-not $exists) {
 }
 
 # 2) configure remote without printing the token
-& $git remote remove origin 2>$null | Out-Null
-& $git remote add origin "https://github.com/$Owner/$Repo.git"
+$remotes = @(& $git remote)
+if ($remotes -contains 'origin') { & $git remote set-url origin "https://github.com/$Owner/$Repo.git" }
+else { & $git remote add origin "https://github.com/$Owner/$Repo.git" }
 & $git config credential.helper ''
 $env:GIT_ASKPASS = 'echo'
 $env:GIT_TERMINAL_PROMPT = '0'
