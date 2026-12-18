@@ -46,13 +46,22 @@ $srcList = Join-Path $build 'sources.txt'
 $sources = @()
 $sources += Get-ChildItem (Join-Path $main 'java') -Recurse -Filter *.java | ForEach-Object { $_.FullName }
 $sources += Get-ChildItem (Join-Path $build 'gen') -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-Set-Content -Path $srcList -Value ($sources -join "`n") -Encoding ASCII
-& $javac -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath $androidJar -d (Join-Path $build 'classes') "@$srcList"
-if ($LASTEXITCODE -ne 0) { throw "javac failed" }
+# هر مسیر باید در argfile داخل گیومه باشد چون مسیر پروژه ممکن است فاصله داشته باشد
+$quoted = $sources | ForEach-Object { '"' + ($_ -replace '\\', '/') + '"' }
+Set-Content -Path $srcList -Value ($quoted -join "`n") -Encoding ASCII
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+& $javac -encoding UTF-8 -source 8 -target 8 -nowarn -Xlint:none -bootclasspath $androidJar -d (Join-Path $build 'classes') "@$srcList" 2>$null
+$javacCode = $LASTEXITCODE
+$ErrorActionPreference = $prevEap
+if ($javacCode -ne 0) { throw "javac failed" }
 
 Write-Output "[3/8] d8: converting bytecode to dex"
-$classes = @(Get-ChildItem (Join-Path $build 'classes') -Recurse -Filter *.class | ForEach-Object { $_.FullName })
-& (Join-Path $bt 'd8.bat') --lib $androidJar --min-api $minSdk --output (Join-Path $build 'dex') @classes
+# بسته‌بندی کلاس‌ها در یک JAR تا خط فرمان d8 کوتاه بماند (مسیر پروژه فاصله دارد)
+$classesJar = Join-Path $build 'classes.jar'
+& (Join-Path $Jdk 'bin\jar.exe') cf $classesJar -C (Join-Path $build 'classes') .
+if ($LASTEXITCODE -ne 0) { throw "jar failed" }
+& (Join-Path $bt 'd8.bat') --lib $androidJar --min-api $minSdk --output (Join-Path $build 'dex') $classesJar
 if ($LASTEXITCODE -ne 0) { throw "d8 failed" }
 
 Write-Output "[4/8] aapt: packaging resources and manifest"
@@ -76,8 +85,13 @@ $signDir = Join-Path $root 'signing'
 New-Item -ItemType Directory -Force $signDir | Out-Null
 $ks = Join-Path $signDir 'release.keystore'
 if (-not (Test-Path $ks)) {
-    & $keytool -genkeypair -keystore $ks -alias debtmanager -keyalg RSA -keysize 2048 -validity 10000 -storepass debtmanager123 -keypass debtmanager123 -dname "CN=DebtManager, OU=Mobile, O=DebtManager, L=Tehran, C=IR" 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "keytool failed" }
+    # keytool روی stderr پیام می‌دهد؛ موقتاً خطای NativeCommand را غیرکشنده می‌کنیم
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    & $keytool -genkeypair -keystore $ks -alias debtmanager -keyalg RSA -keysize 2048 -validity 10000 -storepass debtmanager123 -keypass debtmanager123 -dname "CN=DebtManager, OU=Mobile, O=DebtManager, L=Tehran, C=IR" *> $null
+    $genCode = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    if ($genCode -ne 0 -or -not (Test-Path $ks)) { throw "keytool failed" }
 }
 $apk = Join-Path $build ("DebtManager-" + $versionName + ".apk")
 & (Join-Path $bt 'apksigner.bat') sign --ks $ks --ks-key-alias debtmanager --ks-pass pass:debtmanager123 --key-pass pass:debtmanager123 --out $apk $aligned

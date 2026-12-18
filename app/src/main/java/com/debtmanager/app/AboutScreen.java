@@ -14,7 +14,7 @@ import android.widget.TextView;
 /** صفحه درباره ما */
 public class AboutScreen {
 
-    public static final String SUPPORT_EMAIL = "support@debtmanager.app";
+    public static final String SUPPORT_EMAIL = "sarbazvatan1396@gmail.com";
     private final MainActivity a;
 
     public AboutScreen(MainActivity a) {
@@ -139,11 +139,18 @@ public class AboutScreen {
 
     private void sendFeedback() {
         String subject = "بازخورد برنامه مدیریت بدهی";
-        String body = "\n\n\n— — — — — — — — — —\n"
+        String body = "سلام،\n"
+                + "خوشحال می‌شوم نظر، پیشنهاد یا مشکل خود را درباره برنامه «مدیریت بدهی» با من در میان بگذارید.\n\n"
+                + "متن بازخورد:\n"
+                + "• برنامه را چقدر مفید می‌دانم: خیلی خوب / خوب / متوسط / ضعیف\n"
+                + "• چیزی که بیشتر از همه پسندیدم: \n"
+                + "• پیشنهاد برای بهبود برنامه: \n"
+                + "• مشکلی که مشاهده کردم (در صورت وجود): \n\n"
+                + "— — — — — — — — — —\n"
                 + "نسخه برنامه: " + Jalali.faNum("1.0.0") + "\n"
                 + "دستگاه: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
                 + "نسخه اندروید: " + Jalali.faNum(Build.VERSION.RELEASE) + "\n"
-                + "لطفاً نظر یا پیشنهاد خود را در بالای این خط بنویسید.";
+                + "لطفاً متن بازخورد خود را در بخش بالا بنویسید و ایمیل را ارسال کنید. سپاسگزارم!";
         Uri uri = Uri.parse("mailto:" + SUPPORT_EMAIL + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body));
         Intent i = new Intent(Intent.ACTION_SENDTO, uri);
         try {

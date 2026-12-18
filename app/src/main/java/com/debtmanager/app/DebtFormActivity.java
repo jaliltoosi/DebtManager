@@ -13,13 +13,11 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.TimePicker;
@@ -43,7 +41,9 @@ public class DebtFormActivity extends Activity {
     private Debt editing;
 
     private EditText etTitle, etAmount, etCount, etNotes;
-    private Spinner spCat, spInterval;
+    private TextView tvCat, tvInterval;
+    private View catDot;
+    private int selCat = 0, selInterval = 0;
     private TextView tvKindSingle, tvKindInstall, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave;
     private LinearLayout boxInstall, reminderBox;
     private Switch swRemind;
@@ -124,11 +124,32 @@ public class DebtFormActivity extends Activity {
         etTitle.setFilters(new InputFilter[]{new InputFilter.LengthFilter(80)});
         card.addView(etTitle);
 
-        addField(card, "سرفصل");
-        String[] catNames = new String[cats.size()];
-        for (int i = 0; i < cats.size(); i++) catNames[i] = cats.get(i).name;
-        spCat = Ui.spinner(this, catNames);
-        card.addView(spCat);
+        addField(card, "سرفصل بدهی *");
+        // کادر انتخاب سرفصل: برخلاف EditText، سفید با حاشیه، نقطه رنگی، فلش رو به پایین و راهنمای لمس است
+        LinearLayout catBox = Ui.row(this);
+        catBox.setBackground(selectBg());
+        Ui.pad(catBox, 14, 10, 12, 10);
+        catDot = new View(this);
+        catDot.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 12), Ui.dp(this, 12)));
+        catBox.addView(catDot);
+        LinearLayout catCol = Ui.col(this);
+        LinearLayout.LayoutParams cclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        cclp.setMarginStart(Ui.dp(this, 10));
+        catCol.setLayoutParams(cclp);
+        tvCat = Ui.text(this, "", 15, Col.TEXT, true);
+        catCol.addView(tvCat);
+        TextView catHint = Ui.text(this, "برای انتخاب سرفصل، این کادر را بزنید", 10.5f, Col.MUTED, false);
+        Ui.pad(catHint, 0, 4, 0, 0);
+        catCol.addView(catHint);
+        catBox.addView(catCol);
+        catBox.addView(Ui.icon(this, R.drawable.ic_expand_more, Col.PRIMARY, 26));
+        Ui.click(catBox, new Runnable() {
+            @Override
+            public void run() {
+                pickCategory();
+            }
+        });
+        card.addView(catBox);
 
         addField(card, "نوع بدهی");
         LinearLayout kindRow = Ui.row(this);
@@ -181,8 +202,20 @@ public class DebtFormActivity extends Activity {
         ilp.setMarginStart(Ui.dp(this, 10));
         colInt.setLayoutParams(ilp);
         addField(colInt, "فاصله اقساط");
-        spInterval = Ui.spinner(this, INTERVAL_NAMES);
-        colInt.addView(spInterval);
+        LinearLayout intBox = Ui.row(this);
+        intBox.setBackground(selectBg());
+        Ui.pad(intBox, 12, 12, 8, 12);
+        tvInterval = Ui.text(this, "", 13, Col.TEXT, true);
+        tvInterval.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        intBox.addView(tvInterval);
+        intBox.addView(Ui.icon(this, R.drawable.ic_expand_more, Col.PRIMARY, 22));
+        Ui.click(intBox, new Runnable() {
+            @Override
+            public void run() {
+                pickInterval();
+            }
+        });
+        colInt.addView(intBox);
         rowI.addView(colInt);
         boxInstall.addView(rowI);
         tvSummary = Ui.text(this, "", 12, Col.PRIMARY, true);
@@ -289,7 +322,7 @@ public class DebtFormActivity extends Activity {
         etTitle.setText(editing.title);
         etNotes.setText(editing.notes);
         for (int i = 0; i < cats.size(); i++) {
-            if (cats.get(i).id == editing.categoryId) spCat.setSelection(i);
+            if (cats.get(i).id == editing.categoryId) selCat = i;
         }
         kind = editing.kind == 1 ? 1 : 0;
         dueAt = editing.firstDue;
@@ -299,7 +332,7 @@ public class DebtFormActivity extends Activity {
         etAmount.setText(Fmt.group(editing.total));
         if (editing.count > 1) etCount.setText(String.valueOf(editing.count));
         for (int i = 0; i < INTERVAL_VALUES.length; i++) {
-            if (INTERVAL_VALUES[i] == editing.interval) spInterval.setSelection(i);
+            if (INTERVAL_VALUES[i] == editing.interval) selInterval = i;
         }
         swRemind.setChecked(reminderOn);
         tvSave.setText("ذخیره تغییرات");
@@ -357,16 +390,6 @@ public class DebtFormActivity extends Activity {
                 updateSummary();
             }
         });
-        spInterval.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                updateSummary();
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
         swRemind.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
@@ -389,8 +412,87 @@ public class DebtFormActivity extends Activity {
         boxInstall.setVisibility(single ? View.GONE : View.VISIBLE);
         tvDueLabel.setText(single ? "تاریخ سررسید *" : "تاریخ اولین قسط *");
         tvDue.setText(Jalali.withWeekday(dueAt));
+        syncSelects();
         syncReminder();
         updateSummary();
+    }
+
+    private android.graphics.drawable.GradientDrawable selectBg() {
+        return Ui.roundStroke(this, Col.CARD, 0xFFD3DAE8, 1.2f, 14);
+    }
+
+    private void syncSelects() {
+        if (selCat >= cats.size()) selCat = 0;
+        if (selInterval < 0 || selInterval >= INTERVAL_NAMES.length) selInterval = 0;
+        Category c = cats.get(selCat);
+        tvCat.setText(c.name);
+        catDot.setBackground(Ui.round(this, c.color, 6));
+        tvInterval.setText(INTERVAL_NAMES[selInterval]);
+    }
+
+    /** دیالوگ انتخاب سرفصل با نمایش رنگ و علامت انتخاب */
+    private void pickCategory() {
+        LinearLayout box = Ui.col(this);
+        Ui.pad(box, 8, 6, 8, 6);
+        final int n = cats.size();
+        for (int i = 0; i < n; i++) {
+            final int idx = i;
+            final Category c = cats.get(i);
+            boolean selected = idx == selCat;
+            LinearLayout r = Ui.row(this);
+            r.setBackground(Ui.round(this, selected ? Ui.alpha(Col.PRIMARY, 0.09f) : Color.TRANSPARENT, 12));
+            Ui.pad(r, 12, 11, 12, 11);
+            View dot = new View(this);
+            dot.setBackground(Ui.round(this, c.color, 6));
+            dot.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 12), Ui.dp(this, 12)));
+            r.addView(dot);
+            TextView nm = Ui.text(this, c.name, 14, Col.TEXT, selected);
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            nlp.setMarginStart(Ui.dp(this, 10));
+            nm.setLayoutParams(nlp);
+            r.addView(nm);
+            if (selected) r.addView(Ui.icon(this, R.drawable.ic_check, Col.PRIMARY, 20));
+            Ui.click(r, new Runnable() {
+                @Override
+                public void run() {
+                    selCat = idx;
+                    syncSelects();
+                    lastPickDialog.dismiss();
+                }
+            });
+            box.addView(r);
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.setClipToPadding(false);
+        sv.addView(box);
+        final AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("انتخاب سرفصل بدهی")
+                .setView(sv)
+                .setNegativeButton("انصراف", null)
+                .create();
+        lastPickDialog = dlg;
+        dlg.show();
+        if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+    }
+
+    private AlertDialog lastPickDialog;
+
+    private void pickInterval() {
+        final AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("انتخاب فاصله اقساط")
+                .setSingleChoiceItems(INTERVAL_NAMES, selInterval, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        selInterval = which;
+                        syncSelects();
+                        updateSummary();
+                        d.dismiss();
+                    }
+                })
+                .setNegativeButton("انصراف", null)
+                .create();
+        dlg.show();
+        if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     }
 
     private void syncReminder() {
@@ -416,7 +518,7 @@ public class DebtFormActivity extends Activity {
         tvSummary.setVisibility(View.VISIBLE);
         long total = Fmt.parse(etAmount.getText().toString());
         int count = (int) Fmt.parse(etCount.getText().toString());
-        int pos = spInterval == null ? 0 : Math.max(0, spInterval.getSelectedItemPosition());
+        int pos = Math.max(0, Math.min(selInterval, INTERVAL_VALUES.length - 1));
         int interval = INTERVAL_VALUES[pos];
         if (total <= 0 || count < 2) {
             tvSummary.setText("برای مشاهده مبلغ هر قسط، مبلغ کل و تعداد اقساط را وارد کنید.");
@@ -483,7 +585,7 @@ public class DebtFormActivity extends Activity {
                     etCount.requestFocus();
                     return;
                 }
-                interval = INTERVAL_VALUES[Math.max(0, spInterval.getSelectedItemPosition())];
+                interval = INTERVAL_VALUES[Math.max(0, Math.min(selInterval, INTERVAL_VALUES.length - 1))];
             }
         }
         if (reminderOn && reminderAt <= System.currentTimeMillis()) {
@@ -511,9 +613,9 @@ public class DebtFormActivity extends Activity {
         if (kind == 1) {
             count = (int) Fmt.parse(etCount.getText().toString());
             if (count < 2) count = 1;
-            interval = INTERVAL_VALUES[Math.max(0, spInterval.getSelectedItemPosition())];
+            interval = INTERVAL_VALUES[Math.max(0, Math.min(selInterval, INTERVAL_VALUES.length - 1))];
         }
-        int catPos = Math.max(0, spCat.getSelectedItemPosition());
+        int catPos = Math.max(0, Math.min(selCat, cats.size() - 1));
         long catId = cats.get(catPos).id;
 
         Debt d = editing != null ? editing : new Debt();

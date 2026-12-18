@@ -170,6 +170,7 @@ public class MainActivity extends Activity {
             item.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             ImageView ic = Ui.icon(this, NAV_ICONS[i], Col.MUTED, 23);
             TextView lb = Ui.text(this, NAV_TITLES[i], 10.5f, Col.MUTED, false);
+            lb.setGravity(Gravity.CENTER);
             Ui.pad(lb, 0, 4, 0, 0);
             item.addView(ic);
             item.addView(lb);
