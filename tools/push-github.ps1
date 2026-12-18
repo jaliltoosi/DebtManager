@@ -40,6 +40,11 @@ else { & $git remote add origin "https://github.com/$Owner/$Repo.git" }
 $env:GIT_ASKPASS = 'echo'
 $env:GIT_TERMINAL_PROMPT = '0'
 $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$token"))
+# git progress is written to stderr; keep it non-terminating and check the exit code instead
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 & $git -c "http.extraHeader=Authorization: Basic $b64" push -u origin HEAD:main 2>&1 | ForEach-Object { "$_" -replace [regex]::Escape($token), '***' }
-if ($LASTEXITCODE -ne 0) { throw "git push failed" }
+$pushCode = $LASTEXITCODE
+$ErrorActionPreference = $prevEap
+if ($pushCode -ne 0) { throw "git push failed" }
 Write-Output "done: https://github.com/$Owner/$Repo"
