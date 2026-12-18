@@ -1,0 +1,22 @@
+# خروجی‌های بیلد
+build/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+local.properties
+
+# کلیدهای امضا (نباید در مخزن عمومی قرار گیرند)
+*.keystore
+*.jks
+keystore.properties
+
+# فایل‌های IDE و سیستم
+.idea/
+*.iml
+.gradle/
+.gradle/
+.DS_Store
+Thumbs.db
+*.log

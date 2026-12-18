@@ -1,0 +1,167 @@
+package com.debtmanager.app;
+
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** صفحه درباره ما */
+public class AboutScreen {
+
+    public static final String SUPPORT_EMAIL = "support@debtmanager.app";
+    private final MainActivity a;
+
+    public AboutScreen(MainActivity a) {
+        this.a = a;
+    }
+
+    public View build() {
+        LinearLayout page = Ui.page(a);
+
+        // سربرگ
+        LinearLayout hero = Ui.col(a);
+        hero.setGravity(Gravity.CENTER_HORIZONTAL);
+        Ui.pad(hero, 0, 12, 0, 4);
+        FrameLayout logo = new FrameLayout(a);
+        logo.setBackground(Ui.gradient(a, Col.PRIMARY, Col.PURPLE, 26));
+        logo.setElevation(Ui.dp(a, 4));
+        logo.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 84), Ui.dp(a, 84)));
+        logo.addView(Ui.icon(a, R.drawable.ic_wallet, Color.WHITE, 40), new FrameLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 40), Gravity.CENTER));
+        hero.addView(logo);
+        TextView name = Ui.text(a, "مدیریت بدهی", 20, Col.TEXT, true);
+        Ui.pad(name, 0, 14, 0, 0);
+        hero.addView(name);
+        TextView ver = Ui.text(a, "نسخه " + Jalali.faNum("1.0.0") + " • طراحی شده برای مدیریت آسان اقساط و بدهی‌ها", 11.5f, Col.MUTED, false);
+        ver.setGravity(Gravity.CENTER);
+        Ui.pad(ver, 0, 6, 0, 0);
+        hero.addView(ver);
+        page.addView(hero);
+
+        // درباره برنامه
+        page.addView(Ui.space(a, 16));
+        LinearLayout about = Ui.card(a);
+        about.addView(Ui.text(a, "درباره برنامه", 14, Col.TEXT, true));
+        TextView p = Ui.text(a, "«مدیریت بدهی» یک برنامه ساده، سریع و کاملاً آفلاین برای ثبت، پیگیری و مدیریت بدهی‌ها و اقساط است. با این برنامه می‌توانید همه بدهی‌های خود — از قرض‌های شخصی و اقساط بانکی تا اشتراک سرویس‌های اینترنتی — را در یک جا ثبت کنید، سررسید هر یک را ببینید، پرداخت‌ها را علامت بزنید و با گزارش‌های دقیق ماهانه و تجمعی، برنامه مالی خود را بهتر مدیریت کنید.\n\nتمام اطلاعات به‌صورت محلی روی گوشی شما ذخیره می‌شود و هیچ داده‌ای به اینترنت ارسال نمی‌گردد.", 12.5f, Col.TEXT, false);
+        Ui.pad(p, 0, 10, 0, 0);
+        about.addView(p);
+        page.addView(about);
+
+        // امکانات
+        page.addView(Ui.space(a, 12));
+        LinearLayout feats = Ui.card(a);
+        feats.addView(Ui.text(a, "امکانات برنامه", 14, Col.TEXT, true));
+        Ui.pad(feats, 16, 14, 16, 8);
+        String[] items = {
+                "تعریف انواع سرفصل‌های بدهی (بدهی به اشخاص، اقساط بانکی، سرویس‌های اینترنتی و ...) و امکان افزودن سرفصل دلخواه",
+                "ثبت بدهی یک‌جا یا اقساط ماهانه با عنوان، مبلغ، تاریخ سررسید و توضیحات",
+                "آلارم و یادآوری قبل از سررسید در تاریخ و ساعت انتخابی کاربر",
+                "گزارش ماهانه بدهی‌ها به تفکیک سرفصل، گزارش جمع کل تا تاریخ دلخواه و نمودار روند ۶ ماه اخیر",
+                "قفل برنامه با رمز عبور عددی و امکان ورود با اثر انگشت یا چهره (بیومتریک)",
+                "ثبت پرداخت هر قسط و محاسبه خودکار باقی‌مانده و درصد پیشرفت",
+                "تقویم کامل شمسی (جلالی) در تمام بخش‌های برنامه",
+        };
+        for (String s : items) {
+            LinearLayout r = Ui.row(a);
+            Ui.pad(r, 0, 10, 0, 10);
+            r.setGravity(Gravity.TOP);
+            FrameLayout ck = new FrameLayout(a);
+            ck.setBackground(Ui.round(a, Ui.alpha(Col.GREEN, 0.14f), 10));
+            ck.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 22), Ui.dp(a, 22)));
+            ck.addView(Ui.icon(a, R.drawable.ic_check, Col.GREEN, 14), new FrameLayout.LayoutParams(Ui.dp(a, 14), Ui.dp(a, 14), Gravity.CENTER));
+            r.addView(ck);
+            TextView t = Ui.text(a, s, 12.5f, Col.TEXT, false);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            tlp.setMarginStart(Ui.dp(a, 10));
+            t.setLayoutParams(tlp);
+            r.addView(t);
+            feats.addView(r);
+        }
+        page.addView(feats);
+
+        // بازخورد
+        page.addView(Ui.space(a, 12));
+        LinearLayout fb = Ui.card(a);
+        fb.addView(Ui.text(a, "ارسال بازخورد و پیشنهاد", 14, Col.TEXT, true));
+        TextView ft = Ui.text(a, "نظر، پیشنهاد یا مشکل خود را درباره برنامه از طریق ایمیل برای ما بنویسید. پیام شما مستقیماً به صندوق پشتیبانی ارسال می‌شود و در بهبود برنامه مؤثر است.", 12.5f, Col.TEXT, false);
+        Ui.pad(ft, 0, 9, 0, 12);
+        fb.addView(ft);
+        LinearLayout mailRow = Ui.row(a);
+        mailRow.setBackground(Ui.round(a, Col.SOFT, 13));
+        Ui.pad(mailRow, 12, 11, 12, 11);
+        mailRow.addView(Ui.icon(a, R.drawable.ic_mail, Col.PRIMARY, 19));
+        TextView mail = Ui.text(a, SUPPORT_EMAIL, 13, Col.TEXT, true);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        mlp.setMarginStart(Ui.dp(a, 9));
+        mail.setLayoutParams(mlp);
+        mailRow.addView(mail);
+        fb.addView(mailRow);
+        fb.addView(Ui.space(a, 12));
+        TextView send = Ui.button(a, "ارسال ایمیل به پشتیبانی", Col.PRIMARY, Color.WHITE);
+        Ui.click(send, new Runnable() {
+            @Override
+            public void run() {
+                sendFeedback();
+            }
+        });
+        fb.addView(send, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        page.addView(fb);
+
+        // اشتراک‌گذاری
+        page.addView(Ui.space(a, 12));
+        LinearLayout sh = Ui.card(a);
+        sh.addView(Ui.text(a, "معرفی برنامه به دوستان", 14, Col.TEXT, true));
+        TextView sht = Ui.text(a, "اگر این برنامه برایتان مفید بود، آن را به دوستان و خانواده خود معرفی کنید.", 12.5f, Col.TEXT, false);
+        Ui.pad(sht, 0, 9, 0, 12);
+        sh.addView(sht);
+        TextView shareBtn = Ui.outlineButton(a, "اشتراک‌گذاری برنامه", Col.PRIMARY);
+        Ui.click(shareBtn, new Runnable() {
+            @Override
+            public void run() {
+                shareApp();
+            }
+        });
+        sh.addView(shareBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        page.addView(sh);
+
+        TextView footer = Ui.text(a, "© " + Jalali.faNum("1405") + " • مدیریت بدهی و اقساط • ساخته شده با ❤️", 11, Col.MUTED, false);
+        footer.setGravity(Gravity.CENTER);
+        Ui.pad(footer, 0, 26, 0, 0);
+        page.addView(footer);
+
+        return Ui.scroll(a, page);
+    }
+
+    private void sendFeedback() {
+        String subject = "بازخورد برنامه مدیریت بدهی";
+        String body = "\n\n\n— — — — — — — — — —\n"
+                + "نسخه برنامه: " + Jalali.faNum("1.0.0") + "\n"
+                + "دستگاه: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
+                + "نسخه اندروید: " + Jalali.faNum(Build.VERSION.RELEASE) + "\n"
+                + "لطفاً نظر یا پیشنهاد خود را در بالای این خط بنویسید.";
+        Uri uri = Uri.parse("mailto:" + SUPPORT_EMAIL + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body));
+        Intent i = new Intent(Intent.ACTION_SENDTO, uri);
+        try {
+            a.startActivity(Intent.createChooser(i, "ارسال بازخورد با ایمیل"));
+        } catch (Throwable t) {
+            Ui.toast(a, "هیچ برنامه ایمیلی روی دستگاه پیدا نشد. می‌توانید به " + SUPPORT_EMAIL + " ایمیل بزنید.");
+        }
+    }
+
+    private void shareApp() {
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_SUBJECT, "معرفی برنامه مدیریت بدهی");
+        i.putExtra(Intent.EXTRA_TEXT, "برنامه «مدیریت بدهی و اقساط» را برای ثبت و مدیریت بدهی‌ها، اقساط و یادآوری سررسیدها امتحان کنید.");
+        try {
+            a.startActivity(Intent.createChooser(i, "اشتراک‌گذاری با..."));
+        } catch (Throwable t) {
+            Ui.toast(a, "امکان اشتراک‌گذاری وجود ندارد");
+        }
+    }
+}
