@@ -6,7 +6,7 @@ on:
       track:
         description: 'Play track (internal / alpha / beta / production)'
         required: true
-        default: 'production'
+        default: 'internal'
         type: choice
         options:
           - production
@@ -94,5 +94,5 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.debtmanager.app
           releaseFiles: build-gradle/app/outputs/bundle/release/app-release.aab
-          track: ${{ github.event.inputs.track || 'production' }}
+          track: ${{ github.event.inputs.track || 'internal' }}
           status: ${{ github.event.inputs.status || 'completed' }}

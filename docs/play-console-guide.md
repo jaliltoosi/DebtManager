@@ -129,6 +129,6 @@ Workflow آماده در `.github/workflows/publish-play.yml` وجود دارد 
   git tag v0.1
   git push origin v0.1
   ```
-  Workflow با Track=`production` و Status=`completed` اجرا می‌شود.
+  Workflow با Track=`internal` (برای آزمایش اولیه) و Status=`completed` اجرا می‌شود؛ برای Production پایدار باید Closed testing و تأیید Production access کامل شود و سپس Workflow با Track=`production` اجرا (یا نسخه از Internal به Production ارتقا) یابد.
 
 > بدون Secret `PLAY_SERVICE_ACCOUNT_JSON`، Workflow انتشار با پیام خطای واضح متوقف می‌شود و هیچ تغییری در Play ایجاد نمی‌شود. ساخت حساب Play Console، پذیرش قراردادها، تکمیل App content (Data safety، Content rating، مجوز SMS و...) و تأیید واجد شرایط بودن انتشار Production کارهایی هستند که فقط از داخل حساب Play Console خودتان قابل انجام‌اند.
