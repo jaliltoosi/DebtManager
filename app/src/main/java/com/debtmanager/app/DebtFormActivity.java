@@ -51,12 +51,12 @@ public class DebtFormActivity extends Activity {
     private long editId = 0;
     private Debt editing;
 
-    private EditText etTitle, etAmount, etCount, etRate, etNotes, etReminderText, etReminderPhone;
-    private TextView tvCat, tvCatHint, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvCountLabel, tvTypeHint, tvCountHint, btnCountPlus, btnCountMinus;
+    private EditText etTitle, etAmount, etCount, etRate, etNotes, etReminderText, etReminderPhone, etDay;
+    private TextView tvCat, tvCatHint, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvCountLabel, tvTypeHint, tvCountHint, btnCountPlus, btnCountMinus, tvDayLabel, tvDayHint;
     private View catDot;
     private FrameLayout catBadge;
     private TextView tvTypeTitle;
-    private LinearLayout boxAmount, boxCount, boxBank, boxVary, varyBox, dueBoxOuter;
+    private LinearLayout boxAmount, boxCount, boxBank, boxVary, varyBox, dueBoxOuter, dayBoxOuter;
     private LinearLayout reminderBox, phoneBox;
     private Switch swRemind, swSms;
 
@@ -342,6 +342,43 @@ public class DebtFormActivity extends Activity {
         dueBoxOuter.addView(dueBox);
         card.addView(dueBoxOuter);
 
+        // روز پرداخت قسط (فقط برای نوع ماهانه): دریافت شماره روز ۱ تا ۳۱
+        dayBoxOuter = Ui.col(this);
+        tvDayLabel = addField(dayBoxOuter, "روز پرداخت قسط *");
+        LinearLayout dayRow = Ui.row(this);
+        dayRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        dayRow.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.06f), Ui.alpha(Col.PRIMARY, 0.22f), 1.2f, 16));
+        Ui.pad(dayRow, 12, 9, 12, 9);
+        FrameLayout dayIcon = new FrameLayout(this);
+        dayIcon.setBackground(Ui.round(this, Ui.alpha(Col.PRIMARY, 0.12f), 11));
+        dayIcon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
+        dayIcon.addView(Ui.icon(this, R.drawable.ic_calendar, Col.PRIMARY, 19),
+                new FrameLayout.LayoutParams(Ui.dp(this, 19), Ui.dp(this, 19), Gravity.CENTER));
+        dayRow.addView(dayIcon);
+        etDay = Ui.numberInput(this, "مثلاً: ۵");
+        etDay.setFilters(new InputFilter[]{new InputFilter.LengthFilter(2)});
+        etDay.setGravity(Gravity.CENTER);
+        etDay.setTextDirection(View.TEXT_DIRECTION_LTR);
+        etDay.setTextColor(Col.PRIMARY);
+        etDay.setTypeface(Ui.BOLD);
+        etDay.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17);
+        etDay.setBackground(Ui.round(this, Col.SOFT, 12));
+        Ui.pad(etDay, 8, 10, 8, 10);
+        LinearLayout.LayoutParams edlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        edlp.setMarginStart(Ui.dp(this, 10));
+        edlp.setMarginEnd(Ui.dp(this, 8));
+        dayRow.addView(etDay, edlp);
+        dayRow.addView(Ui.pill(this, "روز", Col.PRIMARY));
+        dayBoxOuter.addView(dayRow);
+        tvDayHint = Ui.text(this, "", 11, Col.MUTED, false);
+        tvDayHint.setGravity(Gravity.RIGHT);
+        tvDayHint.setTextDirection(View.TEXT_DIRECTION_RTL);
+        Ui.pad(tvDayHint, 2, 7, 2, 0);
+        dayBoxOuter.addView(tvDayHint);
+        card.addView(dayBoxOuter);
+        // روز پیش‌فرض: روز تاریخ سررسید پیش‌فرض (امروز + ۷ روز)
+        etDay.setText(String.valueOf(Jalali.of(dueAt)[2]));
+
         tvSummary = Ui.text(this, "", 12, Col.PRIMARY, true);
         Ui.pad(tvSummary, 2, 10, 2, 0);
         card.addView(tvSummary);
@@ -517,6 +554,7 @@ public class DebtFormActivity extends Activity {
         }
         type = Math.max(0, Math.min(3, editing.debtType));
         dueAt = editing.firstDue;
+        etDay.setText(String.valueOf(Jalali.of(dueAt)[2]));
         reminderOn = editing.reminderAt > 0;
         reminderAt = editing.reminderAt;
         reminderTouched = reminderOn;
@@ -635,6 +673,32 @@ public class DebtFormActivity extends Activity {
                 updateSummary();
             }
         });
+        etDay.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (filling) return;
+                if (type != 1) return;
+                int d = dayValue();
+                if (d >= 1 && d <= 31) {
+                    etDay.setError(null);
+                    dueAt = monthlyDueAt(d);
+                    if (!reminderTouched) reminderAt = defaultReminder(dueAt);
+                } else if (d > 31) {
+                    etDay.setError("روز باید بین ۱ تا ۳۱ باشد");
+                }
+                updateDayHint();
+                syncReminder();
+                updateSummary();
+            }
+        });
         swRemind.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
@@ -672,6 +736,71 @@ public class DebtFormActivity extends Activity {
         }
     }
 
+    private int dayValue() {
+        if (etDay == null) return 0;
+        return (int) Fmt.parse(etDay.getText().toString());
+    }
+
+    /**
+     * تاریخ اولین قسط برای نوع ماهانه بر اساس «روز پرداخت قسط» (۱ تا ۳۱).
+     * بدهی جدید: نزدیک‌ترین روز انتخابی از امروز به بعد؛ ویرایش: همان ماه اولین قسط قبلی.
+     */
+    private long monthlyDueAt(int day) {
+        int d = Math.max(1, Math.min(31, day));
+        if (editing != null) {
+            if (editing.paidCount > 0) return editing.firstDue;
+            int[] e = Jalali.of(editing.firstDue);
+            int dd = Math.min(d, Jalali.monthDays(e[0], e[1]));
+            return Jalali.millis(e[0], e[1], dd, 12, 0);
+        }
+        long today = Jalali.startOfDay(System.currentTimeMillis());
+        int[] j = Jalali.of(today);
+        int dd = Math.min(d, Jalali.monthDays(j[0], j[1]));
+        long cand = Jalali.millis(j[0], j[1], dd, 12, 0);
+        if (cand < today) {
+            int[] n = Jalali.addMonth(j[0], j[1], 1);
+            dd = Math.min(d, Jalali.monthDays(n[0], n[1]));
+            cand = Jalali.millis(n[0], n[1], dd, 12, 0);
+        }
+        return cand;
+    }
+
+    /** تاریخ قسط شماره offset از ماه اولین قسط، با حفظ «روز پرداخت» و اصلاح برای ماه‌های کوتاه‌تر */
+    private long monthlyAt(int offset, int day) {
+        int[] j = Jalali.of(dueAt);
+        int[] n = Jalali.addMonth(j[0], j[1], offset);
+        int dd = Math.min(Math.max(1, Math.min(31, day)), Jalali.monthDays(n[0], n[1]));
+        return Jalali.millis(n[0], n[1], dd, 12, 0);
+    }
+
+    private List<Inst> monthlyInsts(long total, int count, int day) {
+        List<Inst> out = new ArrayList<>();
+        long base = total / count;
+        int[] j = Jalali.of(dueAt);
+        for (int i = 0; i < count; i++) {
+            Inst ins = new Inst();
+            ins.seq = i + 1;
+            ins.amount = (i == count - 1) ? (total - base * (count - 1)) : base;
+            int[] n = Jalali.addMonth(j[0], j[1], i);
+            int dd = Math.min(Math.max(1, Math.min(31, day)), Jalali.monthDays(n[0], n[1]));
+            ins.dueAt = Jalali.millis(n[0], n[1], dd, 12, 0);
+            out.add(ins);
+        }
+        return out;
+    }
+
+    private void updateDayHint() {
+        if (tvDayHint == null) return;
+        int d = dayValue();
+        if (d < 1 || d > 31) {
+            tvDayHint.setText("روز پرداخت قسط را به‌صورت عددی بین ۱ تا ۳۱ وارد کنید.");
+            return;
+        }
+        int[] fd = Jalali.of(dueAt);
+        String note = d > Jalali.monthDays(fd[0], fd[1]) ? " • در ماه‌های کوتاه‌تر، آخرین روز ماه محاسبه می‌شود" : "";
+        tvDayHint.setText("روز " + Jalali.faNum(d) + " هر ماه • اولین قسط: " + Jalali.withWeekday(dueAt) + note);
+    }
+
     private void syncUi() {
         boolean single = type == 0, monthly = type == 1, bank = type == 2, vary = type == 3;
         if (tvTypeTitle != null) tvTypeTitle.setText("نوع بدهی: " + Debt.TYPE_NAMES[type]);
@@ -680,7 +809,8 @@ public class DebtFormActivity extends Activity {
         boxCount.setVisibility(single ? View.GONE : View.VISIBLE);
         boxBank.setVisibility(bank ? View.VISIBLE : View.GONE);
         boxVary.setVisibility(vary ? View.VISIBLE : View.GONE);
-        dueBoxOuter.setVisibility(vary ? View.GONE : View.VISIBLE);
+        dueBoxOuter.setVisibility((vary || monthly) ? View.GONE : View.VISIBLE);
+        dayBoxOuter.setVisibility(monthly ? View.VISIBLE : View.GONE);
         tvAmountLabel.setText(single ? "مبلغ (تومان) *" : monthly ? "مبلغ پرداختی هر ماه (تومان) *" : "کل مبلغ وام (تومان) *");
         tvCountLabel.setText((monthly || vary) ? "تعداد ماه *" : "تعداد اقساط *");
         if (vary) {
@@ -695,6 +825,14 @@ public class DebtFormActivity extends Activity {
         tvCountHint.setVisibility(single ? View.GONE : View.VISIBLE);
         tvDueLabel.setText(single ? "تاریخ سررسید *" : "تاریخ سررسید اولین قسط *");
         tvDue.setText(Jalali.withWeekday(dueAt));
+        if (monthly) {
+            int d = dayValue();
+            if (d >= 1 && d <= 31) {
+                dueAt = monthlyDueAt(d);
+                if (!reminderTouched && reminderOn) reminderAt = defaultReminder(dueAt);
+            }
+            updateDayHint();
+        }
         syncSelects();
         if (vary) {
             int n = monthsValue();
@@ -988,8 +1126,10 @@ public class DebtFormActivity extends Activity {
                 return;
             }
             long total = per * months;
-            long last = Jalali.plusMonths(dueAt, months - 1);
-            tvSummary.setText("مبلغ کل: " + Fmt.money(total) + "\nمبلغ هر قسط: " + Fmt.money(per) + "\nآخرین قسط: " + Jalali.format(last));
+            int day = dayValue();
+            long last = (day >= 1 && day <= 31) ? monthlyAt(months - 1, day) : Jalali.plusMonths(dueAt, months - 1);
+            String dayLine = (day >= 1 && day <= 31) ? "روز پرداخت قسط: روز " + Jalali.faNum(day) + " هر ماه" + "\n" : "";
+            tvSummary.setText("مبلغ کل: " + Fmt.money(total) + "\nمبلغ هر قسط: " + Fmt.money(per) + "\n" + dayLine + "آخرین قسط: " + Jalali.format(last));
         } else if (type == 2) {
             long loan = Fmt.parse(etAmount.getText().toString());
             int n = monthsValue();
@@ -1093,6 +1233,12 @@ public class DebtFormActivity extends Activity {
             if (m < 2 || m > 360) {
                 etCount.setError("تعداد ماه باید بین ۲ تا ۳۶۰ باشد");
                 etCount.requestFocus();
+                return false;
+            }
+            int day = dayValue();
+            if (day < 1 || day > 31) {
+                etDay.setError("روز پرداخت قسط باید بین ۱ تا ۳۱ باشد");
+                etDay.requestFocus();
                 return false;
             }
         } else if (type == 2) {
@@ -1230,7 +1376,10 @@ public class DebtFormActivity extends Activity {
             long per = Fmt.parse(etAmount.getText().toString());
             count = monthsValue();
             total = per * count;
-            insts = evenInsts(total, count, 1, dueAt);
+            int day = Math.max(1, Math.min(31, dayValue()));
+            dueAt = monthlyDueAt(day);
+            firstDue = dueAt;
+            insts = monthlyInsts(total, count, day);
         } else if (type == 2) {
             long loan = Fmt.parse(etAmount.getText().toString());
             count = monthsValue();

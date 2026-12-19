@@ -37,7 +37,7 @@ public class AboutScreen {
         TextView name = Ui.text(a, "مدیریت بدهی", 20, Col.TEXT, true);
         Ui.pad(name, 0, 14, 0, 0);
         hero.addView(name);
-        TextView ver = Ui.text(a, "نسخه " + Jalali.faNum("1.3.3") + " • طراحی شده برای مدیریت آسان اقساط و بدهی‌ها", 11.5f, Col.MUTED, false);
+        TextView ver = Ui.text(a, "نسخه " + Jalali.faNum("1.3.4") + " • طراحی شده برای مدیریت آسان اقساط و بدهی‌ها", 11.5f, Col.MUTED, false);
         ver.setGravity(Gravity.CENTER);
         Ui.pad(ver, 0, 6, 0, 0);
         hero.addView(ver);
@@ -160,7 +160,7 @@ public class AboutScreen {
                 + "• پیشنهاد برای بهبود برنامه: \n"
                 + "• مشکلی که مشاهده کردم (در صورت وجود): \n\n"
                 + "— — — — — — — — — —\n"
-                + "نسخه برنامه: " + Jalali.faNum("1.3.3") + "\n"
+                + "نسخه برنامه: " + Jalali.faNum("1.3.4") + "\n"
                 + "دستگاه: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
                 + "نسخه اندروید: " + Jalali.faNum(Build.VERSION.RELEASE) + "\n"
                 + "لطفاً متن بازخورد خود را در بخش بالا بنویسید و ایمیل را ارسال کنید. سپاسگزارم!";

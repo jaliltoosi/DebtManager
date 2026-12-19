@@ -441,7 +441,7 @@ public class SettingsScreen {
         guideCard.addView(tourBtn, tblp);
         page.addView(guideCard);
 
-        TextView ver = Ui.text(a, "مدیریت بدهی • نسخه " + Jalali.faNum("1.3.3"), 11, Col.MUTED, false);
+        TextView ver = Ui.text(a, "مدیریت بدهی • نسخه " + Jalali.faNum("1.3.4"), 11, Col.MUTED, false);
         ver.setGravity(Gravity.CENTER);
         Ui.pad(ver, 0, 24, 0, 0);
         page.addView(ver);
