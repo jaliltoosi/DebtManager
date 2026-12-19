@@ -1,0 +1,10 @@
+{
+  "versionCode": 11,
+  "versionName": "1.4.0",
+  "url": "https://play.google.com/store/apps/details?id=com.debtmanager.app",
+  "notes": {
+    "fa": "• پشتیبانی از سه زبان فارسی، عربی و انگلیسی با انتخاب زبان از تنظیمات\n• انتخاب تقویم شمسی یا میلادی و واحد پولی (تومان، ریال، دلار، یورو، درهم، دینار)\n• نمایش مبلغ بدهی به حروف\n• اصلاح اندازه اعداد انتخابگر تاریخ\n• خروجی و بارگذاری کامل JSON با همه اقساط، تعداد ماه‌ها و جزئیات کامل سرفصل‌ها\n• بررسی به‌روزرسانی و اعلان نسخه جدید",
+    "ar": "• دعم ثلاث لغات: الفارسية والعربية والإنجليزية مع اختيار اللغة من الإعدادات\n• اختيار التقويم الهجري الشمسي أو الميلادي والوحدة النقدية (تومان، ريال، دولار، يورو، درهم، دينار)\n• عرض مبلغ الدين بالكلمات\n• إصلاح حجم أرقام منتقي التاريخ\n• تصدير واستيراد JSON كامل مع جميع الأقساط وعدد الأشهر وتفاصيل التصنيفات\n• التحقق من التحديثات وإشعار الإصدار الجديد",
+    "en": "• Support for Persian, Arabic and English with a language selector in settings\n• Jalali or Gregorian calendar and currency unit selection (Toman, Rial, US Dollar, Euro, Dirham, Dinar)\n• Debt amount shown in words\n• Fixed date picker digit size\n• Complete JSON export/import with all installments, months count and full category details\n• Update check and new-version notification"
+  }
+}

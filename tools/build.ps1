@@ -22,10 +22,10 @@ $androidJar = Join-Path $platDir.FullName 'android.jar'
 $javac = Join-Path $Jdk 'bin\javac.exe'
 $keytool = Join-Path $Jdk 'bin\keytool.exe'
 
-$versionName = '1.3.4'
-$versionCode = '10'
+$versionName = '1.4.0'
+$versionCode = '11'
 $minSdk = '24'
-$targetSdk = '34'
+$targetSdk = '36'
 
 $build = Join-Path $root 'build'
 if (Test-Path $build) { Remove-Item $build -Recurse -Force }
@@ -34,7 +34,14 @@ New-Item -ItemType Directory -Force (Join-Path $build 'gen'), (Join-Path $build 
 $main = Join-Path $root 'app\src\main'
 $res = Join-Path $main 'res'
 $assets = Join-Path $main 'assets'
-$manifest = Join-Path $main 'AndroidManifest.xml'
+# aapt نسخه ۱ وجود package در manifest را لازم دارد؛ کپی موقت manifest با افزودن package ساخته می‌شود
+$manifestSrc = Join-Path $main 'AndroidManifest.xml'
+$manifest = Join-Path $build 'AndroidManifest.xml'
+$manText = [IO.File]::ReadAllText($manifestSrc, [Text.Encoding]::UTF8)
+if ($manText -notmatch '<manifest[^>]*\bpackage=') {
+    $manText = [regex]::Replace($manText, '<manifest\b', '<manifest package="com.debtmanager.app"', 1)
+}
+[IO.File]::WriteAllText($manifest, $manText, (New-Object System.Text.UTF8Encoding($false)))
 $aapt = Join-Path $bt 'aapt.exe'
 
 Write-Output "[1/8] aapt: generating R.java"
