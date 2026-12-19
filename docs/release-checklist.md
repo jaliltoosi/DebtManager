@@ -1,10 +1,10 @@
-# چک‌لیست انتشار Qistly (نسخه ۱.۴.۰ / versionCode 11)
+# چک‌لیست انتشار Qistly (نسخه ۰.۱ / versionCode 12)
 
 ## الف) پیش از بیلد
-- [ ] `app/build.gradle`: `versionCode 11`، `versionName "1.4.0"`، `compileSdk 36`، `targetSdk 36`، `minSdk 24`.
-- [ ] `tools/build.ps1`: `versionName '1.4.0'`، `versionCode '11'`، `targetSdk '36'` (برای بیلد جایگزین بدون Gradle).
-- [ ] `version.json` در ریشه مخزن: `versionCode: 11`، `versionName: "1.4.0"` و یادداشت‌های سه‌زبانه.
-- [ ] نسخه نمایش‌داده‌شده در `AboutScreen` و `SettingsScreen` برابر `1.4.0`.
+- [ ] `app/build.gradle`: `versionCode 12`، `versionName "0.1"`، `compileSdk 36`، `targetSdk 36`، `minSdk 24`.
+- [ ] `tools/build.ps1`: `versionName '0.1'`، `versionCode '12'`، `targetSdk '36'` (برای بیلد جایگزین بدون Gradle).
+- [ ] `version.json` در ریشه مخزن: `versionCode: 12`، `versionName: "0.1"` و یادداشت‌های سه‌زبانه.
+- [ ] نسخه نمایش‌داده‌شده در `AboutScreen` و `SettingsScreen` به‌صورت خودکار از `versionName` بسته خوانده می‌شود (`Updater.currentVersionName`) و نیازی به ویرایش دستی ندارد.
 - [ ] `signing/release.keystore` (alias: `debtmanager`) موجود است و **پشتیبان آن در جای امن** نگهداری می‌شود (در git نیست).
 - [ ] فایل‌های ترجمه: `tools\i18n_build.ps1` اجرا شده و `app/src/main/assets/i18n/{fa,ar,en}.txt` به‌روز است.
 - [ ] هیچ کد دیباگ موقت (`dbg_*`) در سورس باقی نمانده باشد.
@@ -19,7 +19,7 @@ $env:ANDROID_HOME = 'C:\dev\android-sdk'
 - خروجی‌ها:
   - `build-gradle\app\outputs\bundle\release\app-release.aab` → برای Google Play
   - `build-gradle\app\outputs\apk\release\app-release.apk` → نصب مستقیم/تست
-- (اختیاری) بیلد جایگزین بدون Gradle: `powershell -ExecutionPolicy Bypass -File tools\build.ps1 -NoInstall` → `build\DebtManager-1.4.0.apk` (بدون Play Core؛ بررسی به‌روزرسانی از `version.json` کار می‌کند).
+- (اختیاری) بیلد جایگزین بدون Gradle: `powershell -ExecutionPolicy Bypass -File tools\build.ps1 -NoInstall` → `build\DebtManager-0.1.apk` (بدون Play Core؛ بررسی به‌روزرسانی از `version.json` کار می‌کند).
 
 ## ج) تست پیش از انتشار (روی گوشی واقعی)
 - [ ] نصب APK: `adb install -r build-gradle\app\outputs\apk\release\app-release.apk` (یا نصب از Play Internal testing).
@@ -44,12 +44,18 @@ $env:ANDROID_HOME = 'C:\dev\android-sdk'
 
 ## د) انتشار در Google Play
 - [ ] دنبال کردن [play-console-guide.md](play-console-guide.md): تکمیل App content (Privacy policy، Data safety، Content rating، Target audience، Ads، Permissions declaration برای SMS و Exact alarm).
-- [ ] آپلود `app-release.aab` در Internal testing و تست نصب از Play Store.
+- [ ] آپلود `app-release.aab` در Internal testing و تست نصب از Play Store (دستی از Play Console یا با اجرای Workflow «Publish to Google Play» در GitHub Actions).
 - [ ] Closed testing با ۱۲ تستر × ۱۴ روز (حساب شخصی جدید) و درخواست Production access.
 - [ ] انتشار Production با Staged rollout.
 
+### GitHub Actions (CI/CD)
+- [ ] Workflow `Build APK & AAB` (`.github/workflows/build.yml`): با هر push روی `main` اجرا می‌شود و APK/AAB را به‌عنوان Artifact آپلود می‌کند.
+- [ ] Secret مخزن `KEYSTORE_BASE64` = base64 فایل `signing/release.keystore` (برای امضای AAB با همان upload key؛ از قبل تنظیم شده است).
+- [ ] Secret مخزن `PLAY_SERVICE_ACCOUNT_JSON` = کلید JSON حساب سرویس Google Play (برای انتشار خودکار؛ باید در Play Console → Setup → API access ساخته و به برنامه دسترسی Release manager داده شود). تا وقتی این Secret تنظیم نشده، Workflow انتشار با پیام واضح متوقف می‌شود.
+- [ ] اجرای دستی Workflow «Publish to Google Play» (`Actions → Publish to Google Play → Run workflow`) با انتخاب Track (`internal` برای اولین آپلود توصیه می‌شود) یا Push تگ `v0.1`.
+
 ## هـ) پس از انتشار
-- [ ] کامیت و پوش `version.json` با `versionCode`/`versionName` نسخه منتشرشده (همین حالا برای ۱.۴.۰ آماده است).
+- [ ] کامیت و پوش `version.json` با `versionCode`/`versionName` نسخه منتشرشده (همین حالا برای ۰.۱ آماده است).
 - [ ] بررسی لینک صفحه Play و باز شدن آن از دیالوگ «دریافت نسخه جدید».
 - [ ] (اختیاری) فعال‌سازی GitHub Pages برای انتشار `docs/privacy.html` در نشانی `https://jaliltoosi.github.io/DebtManager/privacy.html`.
-- [ ] برچسب (tag) نسخه در گیت: `git tag v1.4.0 && git push origin v1.4.0`.
+- [ ] برچسب (tag) نسخه در گیت: `git tag v0.1 && git push origin v0.1`.

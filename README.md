@@ -3,7 +3,7 @@
 یک اپلیکیشن اندروید بومی (Java) برای ثبت، پیگیری و مدیریت بدهی‌ها و اقساط با تقویم شمسی و میلادی، یادآوری (آلارم/پیامک)، گزارش‌های ماهانه و تجمعی، نمایش مبلغ به حروف، خروجی و بارگذاری کامل JSON، قفل با رمز عبور و ورود بیومتریک.
 
 - **نام برنامه:** Qistly (بسته `com.debtmanager.app` — بدون تغییر نسبت به نسخه‌های قبلی)
-- **نسخه:** `1.4.0` (versionCode 11) — رایگان
+- **نسخه:** `0.1` (versionCode 12) — رایگان
 - **حداقل نسخه اندروید:** 7.0 (API 24) — **هدف:** Android 16 (API 36)
 - **زبان‌ها:** فارسی، عربی، انگلیسی (راست‌به‌چپ برای فارسی/عربی، چپ‌به‌راست برای انگلیسی) با انتخاب زبان از تنظیمات
 - **تقویم:** شمسی (جلالی) یا میلادی (پیش‌فرض بر اساس زبان؛ قابل تغییر از تنظیمات)
@@ -38,7 +38,7 @@ DebtManager/
 ├── settings.gradle / build.gradle / gradle.properties   # Gradle 8.9 + AGP 8.7.3 (مخازن Aliyun)
 ├── version.json                     # اطلاعات آخرین نسخه برای بررسی به‌روزرسانی (خوانده‌شده از GitHub raw)
 ├── app/
-│   ├── build.gradle                 # versionCode 11 / versionName 1.4.0 / targetSdk 36 / Play Core / امضا
+│   ├── build.gradle                 # versionCode 12 / versionName 0.1 / targetSdk 36 / Play Core / امضا
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── assets/
@@ -74,7 +74,7 @@ DebtManager/
 │       │   ├── Dialogs.java / Ui.java / Col.java # دیالوگ‌های سفارشی، ابزارها و پالت رنگ
 │       │   └── BarChartView.java    # نمودار میله‌ای سفارشی
 │       └── res/                     # drawable (آیکون‌های برداری)، mipmap، values
-├── docs/                            # مستندات (به‌روزرسانی‌شده برای ۱.۴.۰ + مستندات Play)
+├── docs/                            # مستندات (به‌روزرسانی‌شده برای ۰.۱ + مستندات Play)
 ├── signing/                         # release.keystore (در git نیست)
 └── tools/
     ├── build.ps1                    # بیلد جایگزین APK بدون Gradle (aapt + javac + d8 + apksigner)
@@ -119,9 +119,18 @@ C:\dev\android-sdk\platform-tools\adb.exe install -r build-gradle\app\outputs\ap
 ```
 - **برای Google Play:** `build-gradle\app\outputs\bundle\release\app-release.aab`
 - **نصب مستقیم:** `build-gradle\app\outputs\apk\release\app-release.apk`
-- **بیلد جایگزین بدون Gradle:** `powershell -ExecutionPolicy Bypass -File tools\build.ps1` → `build\DebtManager-1.4.0.apk`
+- **بیلد جایگزین بدون Gradle:** `powershell -ExecutionPolicy Bypass -File tools\build.ps1` → `build\DebtManager-0.1.apk`
+
+### بیلد و انتشار خودکار در GitHub Actions
+- `.github/workflows/build.yml` — با هر push روی `main` (و PR / اجرای دستی) روی `ubuntu-latest` با JDK 17 و Android SDK 36 اجرا می‌شود، `KEYSTORE_BASE64` را به `signing/release.keystore` بازسازی می‌کند و APK و AAB را می‌سازد و به‌عنوان Artifact آپلود می‌کند (`qistly-apk-<شماره اجرا>` و `qistly-aab-<شماره اجرا>`).
+- `.github/workflows/publish-play.yml` — انتشار در Google Play با اجرای دستی (انتخاب Track و وضعیت Release) یا Push تگ `v*` (مثلاً `git tag v0.1 && git push origin v0.1`). به Secret `KEYSTORE_BASE64` (تنظیم‌شده) و `PLAY_SERVICE_ACCOUNT_JSON` (کلید حساب سرویس Play Console) نیاز دارد. جزئیات در [play-console-guide.md](play-console-guide.md#۹-انتشار-خودکار-از-github-actions).
+- پروژه دارای Gradle Wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/`) است؛ در CI از `./gradlew` استفاده می‌شود. در `settings.gradle` روی GitHub Actions مخازن رسمی `google()`/`mavenCentral()` اولویت دارند و در سیستم محلی مخازن Aliyun.
 
 جزئیات بیشتر در [docs/build.md](docs/build.md) و [docs/release-checklist.md](docs/release-checklist.md).
+
+### GitHub Actions
+- **Build APK & AAB** (`.github/workflows/build.yml`): با هر push روی `main` به‌طور خودکار APK و AAB را می‌سازد و Artifactها را در صفحه Actions قرار می‌دهد.
+- **Publish to Google Play** (`.github/workflows/publish-play.yml`): انتشار خودکار AAB در Play با اجرای دستی (انتخاب Track) یا Push تگ `v0.1`. نیازمند Secret مخزن `PLAY_SERVICE_ACCOUNT_JSON` (کلید حساب سرویس Play Console) است؛ `KEYSTORE_BASE64` از قبل تنظیم شده است. راهنمای ساخت حساب سرویس و تنظیم Secret در [docs/play-console-guide.md](docs/play-console-guide.md) آمده است.
 
 ---
 

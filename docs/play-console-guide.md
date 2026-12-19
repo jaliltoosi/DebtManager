@@ -1,6 +1,6 @@
 # راهنمای انتشار در Google Play Console — Qistly
 
-این سند گام‌به‌گام مسیر انتشار نسخه ۱.۴.۰ (`com.debtmanager.app`، `versionCode 11`) را در Google Play توضیح می‌دهد.
+این سند گام‌به‌گام مسیر انتشار نسخه ۰.۱ (`com.debtmanager.app`، `versionCode 12`) را در Google Play توضیح می‌دهد.
 
 > ⚠️ **نکته مهم درباره ایران:** Google Play برای ثبت‌نام حساب توسعه‌دهنده (Developer) و دریافت/پرداخت وجه، کشور ایران را پشتیبانی نمی‌کند. برای انتشار در Play به یک حساب Google با کشور/نشانی خارج از ایران و کارت بانکی بین‌المللی (برای هزینه ۲۵ دلاری ثبت‌نام) نیاز دارید. اگر این امکان را ندارید، گزینه‌های جایگزین: انتشار در کافه‌بازار/مایکت/بازارهای ایرانی و به‌روزرسانی از طریق `version.json` + اعلان درون‌برنامه (که همین حالا پیاده‌سازی شده است).
 
@@ -65,7 +65,7 @@
 
 ## ۵) آپلود بسته و تست
 1. **Testing → Internal testing → Create new release** و آپلود `app-release.aab`.
-2. Release notes را از [play-store-listing.md](play-store-listing.md) (بخش یادداشت‌های نسخه ۱.۴.۰) وارد کنید.
+2. Release notes را از [play-store-listing.md](play-store-listing.md) (بخش یادداشت‌های نسخه ۰.۱) وارد کنید.
 3. **Review and rollout** → شروع Internal testing و دعوت ایمیل خودتان برای نصب از Play Store.
 4. **Testing → Closed testing** (برای حساب‌های شخصی جدید الزامی):
    - یک Track بسازید (مثلاً `Beta`)، ایمیل ۱۲ تستر واقعی را اضافه کنید (می‌توانید از Tester list یا Google Group استفاده کنید).
@@ -95,3 +95,40 @@
 ## ۸) پشتیبانی از کاربران
 - ایمیل پشتیبانی: `sarbazvatan1396@gmail.com` (در صفحه «درباره ما» و Store listing).
 - سؤالات متداول/توضیح حذف داده: «تنظیمات ← داده‌ها ← حذف همه داده‌ها» یا حذف برنامه.
+
+## ۹) انتشار خودکار از GitHub Actions
+Workflow آماده در `.github/workflows/publish-play.yml` وجود دارد که AAB را می‌سازد و با Google Play Developer API در Play Console بارگذاری می‌کند.
+
+### الف) تنظیم Secretهای مخزن GitHub
+در GitHub → مخزن `jaliltoosi/DebtManager` → Settings → Secrets and variables → Actions:
+| Secret | مقدار |
+|--------|-------|
+| `KEYSTORE_BASE64` | خروجی base64 فایل `signing/release.keystore` (از قبل تنظیم شده است). برای به‌روزرسانی دستی: `[Convert]::ToBase64String([IO.File]::ReadAllBytes('signing\release.keystore'))` |
+| `PLAY_SERVICE_ACCOUNT_JSON` | **باید توسط شما ساخته شود** (مرحله ب) — محتوای کامل فایل JSON حساب سرویس |
+
+### ب) ساخت حساب سرویس Google Play و کلید JSON
+1. پیش‌نیاز: حساب Play Console فعال با برنامه `com.debtmanager.app` ساخته‌شده (مراحل ۱ تا ۳ بالا؛ حداقل یک بار باید در Console اطلاعات برنامه ذخیره شده باشد).
+2. در [Google Cloud Console](https://console.cloud.google.com/) یک پروژه بسازید (یا از همان پروژه‌ای که Play Console پیشنهاد می‌دهد استفاده کنید).
+3. **APIs & Services → Library** → «Google Play Android Developer API» را جستجو و **Enable** کنید.
+4. **IAM & Admin → Service Accounts → Create Service Account** (نام مثلاً `play-publisher`) → Create and continue → نقش‌ها لازم نیست → Done.
+5. روی حساب سرویس → Keys → Add key → Create new key → **JSON** → دانلود فایل.
+6. در [Play Console](https://play.google.com/console) → **Users and permissions** (یا Setup → API access) → حساب سرویس را با ایمیل آن دعوت کنید و دسترسی **Release manager** (و برای بارگذاری در Trackها: Admin/Release permissions) به برنامه بدهید → Invite user.
+7. در Play Console → **Setup → API access** ممکن است لازم باشد تأیید کنید کلید به همان پروژه Cloud متصل است (اگر Play Console پروژه‌ای ساخت، همان را انتخاب کنید).
+8. محتوای فایل JSON را در GitHub به‌عنوان Secret `PLAY_SERVICE_ACCOUNT_JSON` ذخیره کنید:
+   ```powershell
+   Get-Content -Raw 'C:\path\to\play-service-account.json' | gh secret set PLAY_SERVICE_ACCOUNT_JSON --repo jaliltoosi/DebtManager
+   ```
+   (یا از صفحه Settings → Secrets → Actions → New repository secret و چسباندن کل متن JSON.)
+
+### ج) اجرای انتشار
+- **راه اول (پیشنهادی برای اولین بار):** GitHub → Actions → **Publish to Google Play** → Run workflow → Track = `internal` (یا `alpha`/`beta`/`production`) و Status = `completed` → Run.
+  - برای حساب‌های شخصی جدید، ابتدا باید تست ۱۲ نفره × ۱۴ روز انجام شود؛ بنابراین برای اولین آپلود Track را `internal` یا `alpha`/`beta` بگذارید و پس از تأیید Production access، با Track=`production` دوباره اجرا کنید.
+  - می‌توانید Status را `draft` بگذارید تا نسخه در Play Console به‌صورت پیش‌نویس آماده بررسی دستی شما شود.
+- **راه دوم (تگ):**
+  ```powershell
+  git tag v0.1
+  git push origin v0.1
+  ```
+  Workflow با Track=`production` و Status=`completed` اجرا می‌شود.
+
+> بدون Secret `PLAY_SERVICE_ACCOUNT_JSON`، Workflow انتشار با پیام خطای واضح متوقف می‌شود و هیچ تغییری در Play ایجاد نمی‌شود. ساخت حساب Play Console، پذیرش قراردادها، تکمیل App content (Data safety، Content rating، مجوز SMS و...) و تأیید واجد شرایط بودن انتشار Production کارهایی هستند که فقط از داخل حساب Play Console خودتان قابل انجام‌اند.

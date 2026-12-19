@@ -12,7 +12,7 @@ Qistly (بسته `com.debtmanager.app`) یک برنامه مدیریت بدهی 
 - اطلاعات بدهی‌ها و اقساط: عنوان، سرفصل، نوع بدهی، مبلغ کل، مبالغ اقساط، تاریخ‌های سررسید، وضعیت پرداخت، توضیحات و یادآوری‌ها.
 - شماره موبایلی که خودتان برای ارسال پیامک یادآوری وارد می‌کنید (اختیاری).
 - تنظیمات برنامه: زبان، تقویم (شمسی/میلادی)، واحد پولی، روز و ساعت یادآوری، تنظیمات قفل (هش رمز عبور و فعال بودن ورود بیومتریک) و تنظیمات اعلان نسخه جدید.
-- در صورت موافقت شما با «اطلاع‌رسانی نصب نسخه جدید»: نسخه برنامه، مدل دستگاه، نسخه اندروید، زبان، تقویم و زمان نصب/به‌روزرسانی **فقط به‌صورت محلی** ذخیره می‌شود. در نسخه ۱.۴.۰ هیچ‌یک از این اطلاعات به اینترنت ارسال نمی‌شود و ارسال احتمالی در نسخه‌های بعدی فقط با همین اجازه و پس از اطلاع‌رسانی خواهد بود.
+- در صورت موافقت شما با «اطلاع‌رسانی نصب نسخه جدید»: نسخه برنامه، مدل دستگاه، نسخه اندروید، زبان، تقویم و زمان نصب/به‌روزرسانی **فقط به‌صورت محلی** ذخیره می‌شود. در نسخه ۰.۱ هیچ‌یک از این اطلاعات به اینترنت ارسال نمی‌شود و ارسال احتمالی در نسخه‌های بعدی فقط با همین اجازه و پس از اطلاع‌رسانی خواهد بود.
 
 همه این داده‌ها در حافظه داخلی برنامه روی گوشی شما ذخیره می‌شوند و در اختیار ما یا شخص دیگری قرار نمی‌گیرند.
 
@@ -53,7 +53,7 @@ Qistly (بسته `com.debtmanager.app`) یک برنامه مدیریت بدهی 
 - Debt and installment data: title, category, debt type, total amount, installment amounts and due dates, payment status, notes and reminders.
 - The mobile number you enter for reminder SMS (optional).
 - App settings: language, calendar (Jalali/Gregorian), currency unit, reminder days and time, lock settings (password hash and biometric enabled flag) and update notification preference.
-- If you accept "New version install notification": app version, device model, Android version, language, calendar and install/update time are stored **locally only**. Version 1.4.0 sends none of this data to the internet; any future sending would happen only with this consent and after notice.
+- If you accept "New version install notification": app version, device model, Android version, language, calendar and install/update time are stored **locally only**. Version 0.1 sends none of this data to the internet; any future sending would happen only with this consent and after notice.
 
 All of this data is stored in the app's private storage on your phone and is not available to us or anyone else.
 
@@ -94,7 +94,7 @@ For any privacy question or request: `sarbazvatan1396@gmail.com`
 - بيانات الديون والأقساط: العنوان، التصنيف، نوع الدين، المبلغ الإجمالي، مبالغ الأقساط وتواريخ استحقاقها، حالة الدفع، الملاحظات والتذكيرات.
 - رقم الجوال الذي تُدخله لإرسال رسالة التذكير (اختياري).
 - إعدادات التطبيق: اللغة، التقويم (هجري شمسي/ميلادي)، الوحدة النقدية، أيام وساعة التذكير، إعدادات القفل (بصمة كلمة المرور وتفعيل الدخول بالبصمة) وتفضيل إشعار الإصدار الجديد.
-- عند موافقتك على «إشعار تثبيت إصدار جديد»: إصدار التطبيق وطراز الجهاز وإصدار أندرويد واللغة والتقويم ووقت التثبيت/التحديث تُحفظ **محلياً فقط**. الإصدار 1.4.0 لا يرسل أي من هذه البيانات إلى الإنترنت، وأي إرسال مستقبلي لن يتم إلا بهذه الموافقة وبعد الإشعار.
+- عند موافقتك على «إشعار تثبيت إصدار جديد»: إصدار التطبيق وطراز الجهاز وإصدار أندرويد واللغة والتقويم ووقت التثبيت/التحديث تُحفظ **محلياً فقط**. الإصدار 0.1 لا يرسل أي من هذه البيانات إلى الإنترنت، وأي إرسال مستقبلي لن يتم إلا بهذه الموافقة وبعد الإشعار.
 
 تُحفظ كل هذه البيانات في التخزين الخاص بالتطبيق على هاتفك ولا نصل إليها نحن ولا أي طرف آخر.
 

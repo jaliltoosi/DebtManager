@@ -105,33 +105,33 @@ Your privacy matters:
 Try Qistly and make managing your debts and installments easier.
 ```
 
-## یادداشت‌های نسخه ۱.۴.۰ (Release notes)
+## یادداشت‌های نسخه ۰.۱ (Release notes)
 - **فارسی:**
   ```
-  • پشتیبانی از سه زبان فارسی، عربی و انگلیسی با انتخاب زبان از تنظیمات
-  • انتخاب تقویم شمسی یا میلادی و واحد پولی (تومان، ریال، دلار، یورو، درهم، دینار)
-  • نمایش مبلغ بدهی به حروف
-  • اصلاح اندازه اعداد انتخابگر تاریخ
-  • خروجی و بارگذاری کامل JSON با همه اقساط، تعداد ماه‌ها و جزئیات کامل سرفصل‌ها
-  • بررسی به‌روزرسانی و اعلان نسخه جدید
+  نسخه نخست Qistly در Google Play
+  • مدیریت بدهی‌ها و اقساط با چهار نوع بدهی و یادآوری
+  • تقویم شمسی و میلادی و سه زبان فارسی، عربی و انگلیسی
+  • انتخاب واحد پولی و نمایش مبلغ به حروف
+  • گزارش‌های ماهانه و تجمعی، خروجی و بارگذاری کامل JSON و CSV
+  • قفل با رمز عبور و ورود با اثر انگشت یا چهره
   ```
 - **عربی:**
   ```
-  • دعم ثلاث لغات: الفارسية والعربية والإنجليزية مع اختيار اللغة من الإعدادات
-  • اختيار التقويم الهجري الشمسي أو الميلادي والوحدة النقدية
-  • عرض مبلغ الدين بالكلمات
-  • إصلاح حجم أرقام منتقي التاريخ
-  • تصدير واستيراد JSON كامل مع جميع الأقساط وعدد الأشهر وتفاصيل التصنيفات
-  • التحقق من التحديثات وإشعار الإصدار الجديد
+  الإصدار الأول من Qistly على Google Play
+  • إدارة الديون والأقساط بأربعة أنواع مع التذكيرات
+  • تقويم هجري شمسي وميلادي وثلاث لغات: الفارسية والعربية والإنجليزية
+  • اختيار الوحدة النقدية وعرض المبلغ بالكلمات
+  • تقارير شهرية وتراكمية وتصدير واستيراد JSON وCSV
+  • قفل بكلمة مرور ودخول ببصمة الإصبع أو الوجه
   ```
 - **انگلیسی:**
   ```
-  • Support for Persian, Arabic and English with a language selector in settings
-  • Jalali or Gregorian calendar and currency unit selection
-  • Debt amount shown in words
-  • Fixed date picker digit size
-  • Complete JSON export/import with all installments, months count and full category details
-  • Update check and new-version notification
+  First release of Qistly on Google Play
+  • Manage debts and installments with four debt types and reminders
+  • Jalali and Gregorian calendars and three languages: Persian, Arabic and English
+  • Currency selection and amount in words
+  • Monthly and cumulative reports, full JSON and CSV export/import
+  • Password lock and fingerprint or face unlock
   ```
 
 ## دارایی‌های گرافیکی مورد نیاز

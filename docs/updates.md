@@ -8,8 +8,8 @@
 
 ```json
 {
-  "versionCode": 11,
-  "versionName": "1.4.0",
+  "versionCode": 12,
+  "versionName": "0.1",
   "url": "https://play.google.com/store/apps/details?id=com.debtmanager.app",
   "notes": { "fa": "...", "ar": "...", "en": "..." }
 }
