@@ -1,0 +1,43 @@
+481	The password must be 4 to 6 digits
+482	The passwords do not match
+483	Password saved
+484	At least one category must remain
+485	 debts are in this category; deleting it moves them to the first other category. Continue?
+486	Delete category «
+487	"?
+488	Delete category
+489	Welcome to Qistly
+490	In this app you can record all your debts and installments, track due dates and never miss a payment thanks to reminders.\nAll information is stored only on this phone, fully offline.
+491	Home — status summary
+492	On the Home page you see the total remaining debt, the paid amount and the number of remaining installments.\nUpcoming and overdue installments are listed too; tap any of them to open that debt's details.
+493	Debts and installments
+494	In the "Debts" section you see all debts with search and category filters.\nUse the + button at the top to add a new debt. In a debt's details window, tap any installment to mark it paid or unpaid.
+495	Four debt types
+496	When adding a debt, the type is set from the selected category and its description is shown:\n
+497	• One-time: a single installment with the total amount and due date\n
+498	• Monthly: a fixed monthly amount × number of months\n
+499	• Bank loan (monthly): total loan, interest rate, number and interval of installments (installment amount calculated automatically)\n
+500	• Variable installments: a separate amount and date for each installment\n
+501	You choose each category's type when adding or editing it in "Settings → Debt categories".
+502	Reminders, alarms and SMS
+503	For each debt you can set the reminder date and time, a custom text and sending an SMS to a given number.\nThe default installment reminder and the notification hour are changed in settings. On Android 13+ enable the notification permission to receive notifications.
+504	Reports
+505	In the "Reports" section you see a monthly report by category, the total debt up to any date, the total at the end of each month and a 6-month trend chart.
+506	Settings and backup
+507	In settings you can manage categories, enable a password and fingerprint, take a full JSON export or a single-debt export, take a CSV export, share all debts or specific categories, and import debts from a file.
+508	About us and help
+509	In every section the question mark (?) icon shows that section's help.\nIn "About us" you can send us your comments and feedback by email.
+510	Skip tour
+511	Back
+512	Next
+513	Step 
+514	Get started
+515	Today
+516	Tomorrow
+517	Yesterday
+518	 days from now
+519	 days ago
+520	 Toman
+521	 billion
+522	 million
+523	 thousand

@@ -2,31 +2,36 @@ package com.debtmanager.app;
 
 import java.util.Locale;
 
-/** قالب‌بندی مبلغ و اعداد */
+/** قالب‌بندی مبلغ و اعداد بر اساس زبان انتخابی */
 public final class Fmt {
 
     private Fmt() {
     }
 
     public static String num(long v) {
-        return Jalali.faNum(String.format(Locale.US, "%,d", v)).replace(',', '٬');
+        String s = String.format(Locale.US, "%,d", v);
+        s = Jalali.faNum(s);
+        if (T.EN.equals(T.lang())) return s;
+        return s.replace(',', '٬');
     }
 
     public static String money(long v) {
-        return num(v) + " تومان";
+        return num(v) + " " + T.currencyName();
     }
 
     public static String moneyShort(long v) {
-        if (v >= 1000000000L) return trim(v / 1000000000.0) + " میلیارد";
-        if (v >= 1000000L) return trim(v / 1000000.0) + " میلیون";
-        if (v >= 1000L) return trim(v / 1000.0) + " هزار";
+        if (v >= 1000000000L) return trim(v / 1000000000.0) + T.t(" میلیارد");
+        if (v >= 1000000L) return trim(v / 1000000.0) + T.t(" میلیون");
+        if (v >= 1000L) return trim(v / 1000.0) + T.t(" هزار");
         return num(v);
     }
 
     private static String trim(double d) {
         String s = String.format(Locale.US, "%.1f", d);
         if (s.endsWith(".0")) s = s.substring(0, s.length() - 2);
-        return Jalali.faNum(s).replace('.', '٫');
+        s = Jalali.faNum(s);
+        if (T.EN.equals(T.lang())) return s;
+        return s.replace('.', '٫');
     }
 
     public static long parse(String s) {

@@ -24,11 +24,11 @@ public final class Models {
         }
 
         public String typeName() {
-            return Debt.TYPE_NAMES[Math.max(0, Math.min(3, debtType))];
+            return T.t(Debt.TYPE_NAMES[Math.max(0, Math.min(3, debtType))]);
         }
 
         public String typeDescription() {
-            return Debt.TYPE_DESCRIPTIONS[Math.max(0, Math.min(3, debtType))];
+            return T.t(Debt.TYPE_DESCRIPTIONS[Math.max(0, Math.min(3, debtType))]);
         }
     }
 
@@ -66,13 +66,18 @@ public final class Models {
         /** پیشنهاد نوع بدهی بر اساس نام سرفصل (برای سرفصل‌های قدیمی یا بدون نوع) */
         public static int suggestTypeForCategory(String name) {
             String n = name == null ? "" : name;
-            if (n.contains("بانک") || n.contains("وام") || n.contains("تسهیلات")) return 2;
-            if (n.contains("اینترنت") || n.contains("سرویس") || n.contains("قبض") || n.contains("اجاره")) return 1;
+            String low = n.toLowerCase(java.util.Locale.US);
+            if (n.contains("بانک") || n.contains("وام") || n.contains("تسهیلات")
+                    || low.contains("bank") || low.contains("loan") || low.contains("finance")
+                    || n.contains("بنك") || n.contains("قرض") || n.contains("تمويل")) return 2;
+            if (n.contains("اینترنت") || n.contains("سرویس") || n.contains("قبض") || n.contains("اجاره")
+                    || low.contains("internet") || low.contains("service") || low.contains("bill") || low.contains("rent")
+                    || n.contains("إنترنت") || n.contains("انترنت") || n.contains("خدمة") || n.contains("فاتورة") || n.contains("إيجار")) return 1;
             return 0;
         }
 
         public String typeName() {
-            return TYPE_NAMES[Math.max(0, Math.min(3, debtType))];
+            return T.t(TYPE_NAMES[Math.max(0, Math.min(3, debtType))]);
         }
 
         public long remaining() {

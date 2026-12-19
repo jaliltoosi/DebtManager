@@ -178,7 +178,7 @@ public final class Ui {
         e.setBackground(round(c, Col.SOFT, 14));
         e.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
         e.setSingleLine(true);
-        e.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+        e.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         return e;
     }
 

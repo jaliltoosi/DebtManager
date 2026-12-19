@@ -49,8 +49,113 @@ public class SettingsScreen {
         final boolean hasPin = LockManager.hasPin(a);
         final boolean bioAvail = LockManager.isBiometricAvailable(a);
 
+        // ---------- زبان، تقویم و واحد پولی ----------
+        page.addView(sectionTitle(T.t("زبان، تقویم و واحد پولی"), Help.SETTINGS_GENERAL));
+        LinearLayout gen = Ui.card(a);
+
+        LinearLayout gl = Ui.row(a);
+        gl.addView(iconBox(R.drawable.ic_info, Col.PRIMARY));
+        LinearLayout glc = Ui.col(a);
+        LinearLayout.LayoutParams gllp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        gllp.setMarginStart(Ui.dp(a, 11));
+        glc.setLayoutParams(gllp);
+        glc.addView(Ui.text(a, T.t("زبان برنامه"), 13.5f, Col.TEXT, true));
+        int langIdx = 0;
+        for (int i = 0; i < T.LANG_CODES.length; i++) if (T.LANG_CODES[i].equals(T.lang())) langIdx = i;
+        glc.addView(sub(T.LANG_NAMES[langIdx] + " • " + (T.isRtl() ? T.t("راست‌به‌چپ") : T.t("چپ‌به‌راست"))));
+        gl.addView(glc);
+        TextView langBtn = Ui.outlineButton(a, T.t("تغییر"), Col.PRIMARY);
+        Ui.click(langBtn, new Runnable() {
+            @Override
+            public void run() {
+                int cur = 0;
+                for (int i = 0; i < T.LANG_CODES.length; i++) if (T.LANG_CODES[i].equals(T.lang())) cur = i;
+                Dialogs.list(a, R.drawable.ic_info, Col.PRIMARY, T.t("زبان برنامه"),
+                        T.t("زبان و جهت رابط کاربری را انتخاب کنید"), T.LANG_NAMES, cur, new Dialogs.OnPick() {
+                            @Override
+                            public void onPick(int index) {
+                                final String code = T.LANG_CODES[index];
+                                if (code.equals(T.lang())) return;
+                                T.setLanguage(a, code);
+                                T.localizeDefaultCategories(a.db, code);
+                                Reminders.rescheduleAll(a);
+                                a.recreate();
+                            }
+                        });
+            }
+        });
+        gl.addView(langBtn);
+        gen.addView(gl);
+
+        gen.addView(Ui.space(a, 12));
+        gen.addView(Ui.divider(a));
+        gen.addView(Ui.space(a, 12));
+
+        LinearLayout gc = Ui.row(a);
+        gc.addView(iconBox(R.drawable.ic_calendar, Col.TEAL));
+        LinearLayout gcc = Ui.col(a);
+        LinearLayout.LayoutParams gclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        gclp.setMarginStart(Ui.dp(a, 11));
+        gcc.setLayoutParams(gclp);
+        gcc.addView(Ui.text(a, T.t("تقویم"), 13.5f, Col.TEXT, true));
+        gcc.addView(sub(T.isJalali() ? T.t("شمسی (جلالی)") : T.t("میلادی")));
+        gc.addView(gcc);
+        TextView calBtn = Ui.outlineButton(a, T.t("تغییر"), Col.TEAL);
+        Ui.click(calBtn, new Runnable() {
+            @Override
+            public void run() {
+                int cur = T.isJalali() ? 0 : 1;
+                Dialogs.list(a, R.drawable.ic_calendar, Col.TEAL, T.t("تقویم"),
+                        T.t("تقویم نمایش تاریخ‌ها را انتخاب کنید"),
+                        new String[]{T.t("شمسی (جلالی)"), T.t("میلادی")}, cur, new Dialogs.OnPick() {
+                            @Override
+                            public void onPick(int index) {
+                                T.setCalendar(a, index == 0 ? "jalali" : "gregorian");
+                                Reminders.rescheduleAll(a);
+                                a.recreate();
+                            }
+                        });
+            }
+        });
+        gc.addView(calBtn);
+        gen.addView(gc);
+
+        gen.addView(Ui.space(a, 12));
+        gen.addView(Ui.divider(a));
+        gen.addView(Ui.space(a, 12));
+
+        LinearLayout gcu = Ui.row(a);
+        gcu.addView(iconBox(R.drawable.ic_wallet, Col.VIOLET));
+        LinearLayout gcuc = Ui.col(a);
+        LinearLayout.LayoutParams gculp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        gculp.setMarginStart(Ui.dp(a, 11));
+        gcuc.setLayoutParams(gculp);
+        gcuc.addView(Ui.text(a, T.t("واحد پولی"), 13.5f, Col.TEXT, true));
+        gcuc.addView(sub(T.currencyName()));
+        gcu.addView(gcuc);
+        TextView curBtn = Ui.outlineButton(a, T.t("تغییر"), Col.VIOLET);
+        Ui.click(curBtn, new Runnable() {
+            @Override
+            public void run() {
+                int cur = 0;
+                for (int i = 0; i < T.CUR_CODES.length; i++) if (T.CUR_CODES[i].equals(T.currencyCode())) cur = i;
+                Dialogs.list(a, R.drawable.ic_wallet, Col.VIOLET, T.t("واحد پولی"),
+                        T.t("واحد پولی نمایش مبالغ را انتخاب کنید (فقط برچسب مبالغ تغییر می‌کند و مبالغ تبدیل نمی‌شوند)"),
+                        T.currencyNames(), cur, new Dialogs.OnPick() {
+                            @Override
+                            public void onPick(int index) {
+                                T.setCurrency(a, T.CUR_CODES[index]);
+                                a.recreate();
+                            }
+                        });
+            }
+        });
+        gcu.addView(curBtn);
+        gen.addView(gcu);
+        page.addView(gen);
+
         // ---------- امنیت ----------
-        page.addView(sectionTitle("امنیت", Help.SETTINGS_SECURITY));
+        page.addView(sectionTitle(T.t("امنیت"), Help.SETTINGS_SECURITY));
         LinearLayout sec = Ui.card(a);
 
         // رمز عبور
@@ -60,10 +165,10 @@ public class SettingsScreen {
         LinearLayout.LayoutParams c1lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         c1lp.setMarginStart(Ui.dp(a, 11));
         c1.setLayoutParams(c1lp);
-        c1.addView(Ui.text(a, "رمز عبور", 13.5f, Col.TEXT, true));
-        c1.addView(sub(hasPin ? "رمز عبور فعال است" : "برای محافظت از اطلاعات، رمز تعیین کنید"));
+        c1.addView(Ui.text(a, T.t("رمز عبور"), 13.5f, Col.TEXT, true));
+        c1.addView(sub(hasPin ? T.t("رمز عبور فعال است") : T.t("برای محافظت از اطلاعات، رمز تعیین کنید")));
         r1.addView(c1);
-        TextView pinBtn = Ui.outlineButton(a, hasPin ? "تغییر" : "تعیین", Col.PRIMARY);
+        TextView pinBtn = Ui.outlineButton(a, hasPin ? T.t("تغییر") : T.t("تعیین"), Col.PRIMARY);
         Ui.click(pinBtn, new Runnable() {
             @Override
             public void run() {
@@ -84,8 +189,8 @@ public class SettingsScreen {
         LinearLayout.LayoutParams c2lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         c2lp.setMarginStart(Ui.dp(a, 11));
         c2.setLayoutParams(c2lp);
-        c2.addView(Ui.text(a, "ورود با اثر انگشت / چهره", 13.5f, Col.TEXT, true));
-        c2.addView(sub(!bioAvail ? "این دستگاه از ورود بیومتریک پشتیبانی نمی‌کند" : !hasPin ? "ابتدا رمز عبور تعیین کنید" : "می‌توانید به‌جای رمز، با اثر انگشت وارد شوید"));
+        c2.addView(Ui.text(a, T.t("ورود با اثر انگشت / چهره"), 13.5f, Col.TEXT, true));
+        c2.addView(sub(!bioAvail ? T.t("این دستگاه از ورود بیومتریک پشتیبانی نمی‌کند") : !hasPin ? T.t("ابتدا رمز عبور تعیین کنید") : T.t("می‌توانید به‌جای رمز، با اثر انگشت وارد شوید")));
         r2.addView(c2);
         final Switch swBio = new Switch(a);
         swBio.setChecked(bioAvail && hasPin && LockManager.isBiometricEnabled(a));
@@ -96,10 +201,10 @@ public class SettingsScreen {
                 if (suppress) return;
                 if (isChecked) {
                     LockManager.setBiometricEnabled(a, true);
-                    Ui.toast(a, "ورود بیومتریک فعال شد");
+                    Ui.toast(a, T.t("ورود بیومتریک فعال شد"));
                 } else {
                     LockManager.setBiometricEnabled(a, false);
-                    Ui.toast(a, "ورود بیومتریک غیرفعال شد");
+                    Ui.toast(a, T.t("ورود بیومتریک غیرفعال شد"));
                 }
             }
         });
@@ -117,8 +222,8 @@ public class SettingsScreen {
         LinearLayout.LayoutParams c3lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         c3lp.setMarginStart(Ui.dp(a, 11));
         c3.setLayoutParams(c3lp);
-        c3.addView(Ui.text(a, "قفل خودکار هنگام خروج", 13.5f, Col.TEXT, true));
-        c3.addView(sub(!hasPin ? "پس از تعیین رمز فعال می‌شود" : "با رفتن برنامه به پس‌زمینه، دوباره قفل شود"));
+        c3.addView(Ui.text(a, T.t("قفل خودکار هنگام خروج"), 13.5f, Col.TEXT, true));
+        c3.addView(sub(!hasPin ? T.t("پس از تعیین رمز فعال می‌شود") : T.t("با رفتن برنامه به پس‌زمینه، دوباره قفل شود")));
         r3.addView(c3);
         final Switch swLock = new Switch(a);
         swLock.setChecked(hasPin && LockManager.isLockOnBg(a));
@@ -136,22 +241,22 @@ public class SettingsScreen {
             sec.addView(Ui.space(a, 12));
             sec.addView(Ui.divider(a));
             sec.addView(Ui.space(a, 12));
-            TextView remove = Ui.text(a, "حذف رمز عبور", 13.5f, Col.RED, true);
+            TextView remove = Ui.text(a, T.t("حذف رمز عبور"), 13.5f, Col.RED, true);
             remove.setGravity(Gravity.CENTER);
             Ui.pad(remove, 0, 4, 0, 4);
             Ui.click(remove, new Runnable() {
                 @Override
                 public void run() {
-                    Dialogs.confirm(a, R.drawable.ic_lock, Col.RED, "حذف رمز عبور",
-                            "با حذف رمز، برنامه دیگر با رمز عبور یا اثر انگشت قفل نمی‌شود. ادامه می‌دهید؟",
-                            "حذف رمز", Col.RED, new Runnable() {
+                    Dialogs.confirm(a, R.drawable.ic_lock, Col.RED, T.t("حذف رمز عبور"),
+                            T.t("با حذف رمز، برنامه دیگر با رمز عبور یا اثر انگشت قفل نمی‌شود. ادامه می‌دهید؟"),
+                            T.t("حذف رمز"), Col.RED, new Runnable() {
                                 @Override
                                 public void run() {
                                     LockManager.clearPin(a);
-                                    Ui.toast(a, "رمز عبور حذف شد");
+                                    Ui.toast(a, T.t("رمز عبور حذف شد"));
                                     a.refresh();
                                 }
-                            }, "انصراف");
+                            }, T.t("انصراف"));
                 }
             });
             sec.addView(remove);
@@ -159,7 +264,7 @@ public class SettingsScreen {
         page.addView(sec);
 
         // ---------- یادآوری ----------
-        page.addView(sectionTitle("یادآوری و اعلان‌ها", Help.SETTINGS_REMINDERS));
+        page.addView(sectionTitle(T.t("یادآوری و اعلان‌ها"), Help.SETTINGS_REMINDERS));
         LinearLayout rem = Ui.card(a);
 
         LinearLayout rr1 = Ui.row(a);
@@ -168,11 +273,11 @@ public class SettingsScreen {
         LinearLayout.LayoutParams rc1lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         rc1lp.setMarginStart(Ui.dp(a, 11));
         rc1.setLayoutParams(rc1lp);
-        rc1.addView(Ui.text(a, "یادآوری پیش‌فرض", 13.5f, Col.TEXT, true));
-        rc1.addView(sub("چند روز قبل از سررسید هر قسط اعلان داده شود"));
+        rc1.addView(Ui.text(a, T.t("یادآوری پیش‌فرض"), 13.5f, Col.TEXT, true));
+        rc1.addView(sub(T.t("چند روز قبل از سررسید هر قسط اعلان داده شود")));
         rr1.addView(rc1);
         final int[] daysOpt = {0, 1, 2, 3, 5, 7, 10, 14, 30};
-        final String[] daysNames = {"روز سررسید", "۱ روز قبل", "۲ روز قبل", "۳ روز قبل", "۵ روز قبل", "۷ روز قبل", "۱۰ روز قبل", "۱۴ روز قبل", "۳۰ روز قبل"};
+        final String[] daysNames = {T.t("روز سررسید"), T.t("۱ روز قبل"), T.t("۲ روز قبل"), T.t("۳ روز قبل"), T.t("۵ روز قبل"), T.t("۷ روز قبل"), T.t("۱۰ روز قبل"), T.t("۱۴ روز قبل"), T.t("۳۰ روز قبل")};
         final Spinner spDays = Ui.spinner(a, daysNames);
         int cur = Reminders.defaultDays(a);
         int curIdx = 2;
@@ -211,8 +316,8 @@ public class SettingsScreen {
         LinearLayout.LayoutParams rc2lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         rc2lp.setMarginStart(Ui.dp(a, 11));
         rc2.setLayoutParams(rc2lp);
-        rc2.addView(Ui.text(a, "ساعت اعلان", 13.5f, Col.TEXT, true));
-        rc2.addView(sub("اعلان‌ها در این ساعت ارسال می‌شوند"));
+        rc2.addView(Ui.text(a, T.t("ساعت اعلان"), 13.5f, Col.TEXT, true));
+        rc2.addView(sub(T.t("اعلان‌ها در این ساعت ارسال می‌شوند")));
         rr2.addView(rc2);
         String timeTxt = Jalali.faNum(String.format(java.util.Locale.US, "%02d:%02d", Reminders.defaultHour(a), Reminders.defaultMinute(a)));
         TextView timeBtn = Ui.outlineButton(a, timeTxt, Col.PRIMARY);
@@ -243,10 +348,10 @@ public class SettingsScreen {
         rc3lp.setMarginStart(Ui.dp(a, 11));
         rc3.setLayoutParams(rc3lp);
         final boolean notifOk = notifGranted();
-        rc3.addView(Ui.text(a, "اعلان‌های برنامه", 13.5f, Col.TEXT, true));
-        rc3.addView(sub(notifOk ? "اعلان‌ها فعال است" : "برای دریافت یادآوری‌ها، اعلان‌ها را فعال کنید"));
+        rc3.addView(Ui.text(a, T.t("اعلان‌های برنامه"), 13.5f, Col.TEXT, true));
+        rc3.addView(sub(notifOk ? T.t("اعلان‌ها فعال است") : T.t("برای دریافت یادآوری‌ها، اعلان‌ها را فعال کنید")));
         rr3.addView(rc3);
-        TextView notifBtn = Ui.outlineButton(a, notifOk ? "تنظیمات" : "فعال‌سازی", notifOk ? Col.GRAY : Col.PRIMARY);
+        TextView notifBtn = Ui.outlineButton(a, notifOk ? T.t("تنظیمات") : T.t("فعال‌سازی"), notifOk ? Col.GRAY : Col.PRIMARY);
         Ui.click(notifBtn, new Runnable() {
             @Override
             public void run() {
@@ -261,8 +366,86 @@ public class SettingsScreen {
         rem.addView(rr3);
         page.addView(rem);
 
+        // ---------- به‌روزرسانی و اطلاع‌رسانی ----------
+        page.addView(sectionTitle(T.t("به‌روزرسانی و اطلاع‌رسانی"), Help.SETTINGS_UPDATE));
+        LinearLayout upd = Ui.card(a);
+
+        LinearLayout ur1 = Ui.row(a);
+        ur1.addView(iconBox(R.drawable.ic_info, Col.PRIMARY));
+        LinearLayout uc1 = Ui.col(a);
+        LinearLayout.LayoutParams uc1lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        uc1lp.setMarginStart(Ui.dp(a, 11));
+        uc1.setLayoutParams(uc1lp);
+        uc1.addView(Ui.text(a, T.t("بررسی به‌روزرسانی"), 13.5f, Col.TEXT, true));
+        uc1.addView(sub(T.t("نسخه فعلی: ") + Jalali.faNum(Updater.currentVersionName(a))));
+        ur1.addView(uc1);
+        TextView checkBtn = Ui.outlineButton(a, T.t("بررسی"), Col.PRIMARY);
+        Ui.click(checkBtn, new Runnable() {
+            @Override
+            public void run() {
+                Updater.check(a, true);
+            }
+        });
+        ur1.addView(checkBtn);
+        upd.addView(ur1);
+
+        upd.addView(Ui.space(a, 12));
+        upd.addView(Ui.divider(a));
+        upd.addView(Ui.space(a, 12));
+
+        LinearLayout ur2 = Ui.row(a);
+        ur2.addView(iconBox(R.drawable.ic_bell, Col.ORANGE));
+        LinearLayout uc2 = Ui.col(a);
+        LinearLayout.LayoutParams uc2lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        uc2lp.setMarginStart(Ui.dp(a, 11));
+        uc2.setLayoutParams(uc2lp);
+        uc2.addView(Ui.text(a, T.t("اعلان نسخه جدید"), 13.5f, Col.TEXT, true));
+        uc2.addView(sub(T.t("در صورت وجود نسخه جدید، اعلان نمایش داده می‌شود")));
+        ur2.addView(uc2);
+        final Switch swUpd = new Switch(a);
+        swUpd.setChecked(Updater.notifyEnabled(a));
+        swUpd.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                Updater.setNotifyEnabled(a, isChecked);
+            }
+        });
+        ur2.addView(swUpd);
+        upd.addView(ur2);
+
+        upd.addView(Ui.space(a, 12));
+        upd.addView(Ui.divider(a));
+        upd.addView(Ui.space(a, 12));
+
+        LinearLayout ur3 = Ui.row(a);
+        ur3.addView(iconBox(R.drawable.ic_mail, Col.TEAL));
+        LinearLayout uc3 = Ui.col(a);
+        LinearLayout.LayoutParams uc3lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        uc3lp.setMarginStart(Ui.dp(a, 11));
+        uc3.setLayoutParams(uc3lp);
+        uc3.addView(Ui.text(a, T.t("اطلاع‌رسانی نصب نسخه جدید"), 13.5f, Col.TEXT, true));
+        final boolean consent = InstallReport.hasConsent(a);
+        int qn = InstallReport.queueCount(a);
+        uc3.addView(sub(consent
+                ? T.t("فعال است • ") + Jalali.faNum(qn) + T.t(" مورد ذخیره محلی (ارسال در نسخه‌های بعدی)")
+                : T.t("غیرفعال • در این نسخه هیچ اطلاعاتی ارسال نمی‌شود")));
+        ur3.addView(uc3);
+        final Switch swMail = new Switch(a);
+        swMail.setChecked(consent);
+        swMail.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                InstallReport.setConsent(a, isChecked);
+                Ui.toast(a, isChecked ? T.t("رضایت شما ذخیره شد") : T.t("اطلاع‌رسانی غیرفعال شد"));
+                a.refresh();
+            }
+        });
+        ur3.addView(swMail);
+        upd.addView(ur3);
+        page.addView(upd);
+
         // ---------- سرفصل‌ها ----------
-        page.addView(sectionTitle("سرفصل‌های بدهی", Help.SETTINGS_CATEGORIES));
+        page.addView(sectionTitle(T.t("سرفصل‌های بدهی"), Help.SETTINGS_CATEGORIES));
         final List<Category> cats = a.db.categories();
         LinearLayout catCard = Ui.card(a);
         for (int i = 0; i < cats.size(); i++) {
@@ -283,7 +466,7 @@ public class SettingsScreen {
             mid.setLayoutParams(mlp);
             mid.addView(Ui.text(a, c.name, 13.5f, Col.TEXT, true));
             int cnt = a.db.countDebtsInCategory(c.id);
-            mid.addView(sub("نوع: " + c.typeName() + " • " + (cnt > 0 ? Jalali.faNum(cnt) + " بدهی" : "بدون بدهی")));
+            mid.addView(sub(T.t("نوع: ") + c.typeName() + " • " + (cnt > 0 ? Jalali.faNum(cnt) + T.t(" بدهی") : T.t("بدون بدهی"))));
             r.addView(mid);
             FrameLayout edit = miniBtn(R.drawable.ic_edit, Col.PRIMARY);
             Ui.click(edit, new Runnable() {
@@ -304,7 +487,7 @@ public class SettingsScreen {
             catCard.addView(r);
         }
         catCard.addView(Ui.space(a, 12));
-        TextView addCat = Ui.button(a, "+ افزودن سرفصل جدید", Ui.alpha(Col.PRIMARY, 0.1f), Col.PRIMARY);
+        TextView addCat = Ui.button(a, T.t("+ افزودن سرفصل جدید"), Ui.alpha(Col.PRIMARY, 0.1f), Col.PRIMARY);
         Ui.click(addCat, new Runnable() {
             @Override
             public void run() {
@@ -315,15 +498,15 @@ public class SettingsScreen {
         page.addView(catCard);
 
         // ---------- داده‌ها ----------
-        page.addView(sectionTitle("داده‌ها", Help.SETTINGS_DATA));
+        page.addView(sectionTitle(T.t("داده‌ها"), Help.SETTINGS_DATA));
 
         // خروجی گرفتن، اشتراک‌گذاری و بارگذاری
         LinearLayout backupCard = Ui.card(a);
-        backupCard.addView(cardHeader("خروجی، اشتراک‌گذاری و بارگذاری بدهی‌ها",
-                "راهنمای خروجی و بارگذاری", Help.SETTINGS_DATA));
-        backupCard.addView(sub("ذخیره یا اشتراک‌گذاری بدهی‌ها و سرفصل‌ها و بارگذاری مجدد فایل خروجی در همین یا هر گوشی دیگر"));
+        backupCard.addView(cardHeader(T.t("خروجی، اشتراک‌گذاری و بارگذاری بدهی‌ها"),
+                T.t("راهنمای خروجی و بارگذاری"), Help.SETTINGS_DATA));
+        backupCard.addView(sub(T.t("ذخیره یا اشتراک‌گذاری بدهی‌ها و سرفصل‌ها و بارگذاری مجدد فایل خروجی در همین یا هر گوشی دیگر")));
 
-        TextView expJson = Ui.button(a, "خروجی کامل همه بدهی‌ها و سرفصل‌ها (JSON)", Col.PRIMARY, Color.WHITE);
+        TextView expJson = Ui.button(a, T.t("خروجی کامل همه بدهی‌ها و سرفصل‌ها (JSON)"), Col.PRIMARY, Color.WHITE);
         LinearLayout.LayoutParams ejlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ejlp.topMargin = Ui.dp(a, 12);
         Ui.click(expJson, new Runnable() {
@@ -334,7 +517,7 @@ public class SettingsScreen {
         });
         backupCard.addView(expJson, ejlp);
 
-        TextView expOne = Ui.outlineButton(a, "خروجی یک بدهی (JSON)", Col.PRIMARY);
+        TextView expOne = Ui.outlineButton(a, T.t("خروجی یک بدهی (JSON)"), Col.PRIMARY);
         LinearLayout.LayoutParams eolp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         eolp.topMargin = Ui.dp(a, 8);
         Ui.click(expOne, new Runnable() {
@@ -345,7 +528,7 @@ public class SettingsScreen {
         });
         backupCard.addView(expOne, eolp);
 
-        TextView expCsv = Ui.outlineButton(a, "خروجی CSV همه اقساط", Col.TEAL);
+        TextView expCsv = Ui.outlineButton(a, T.t("خروجی CSV همه اقساط"), Col.TEAL);
         LinearLayout.LayoutParams eclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         eclp.topMargin = Ui.dp(a, 8);
         Ui.click(expCsv, new Runnable() {
@@ -356,7 +539,7 @@ public class SettingsScreen {
         });
         backupCard.addView(expCsv, eclp);
 
-        TextView shareAll = Ui.outlineButton(a, "اشتراک‌گذاری کل بدهی‌ها (متن)", Col.PRIMARY);
+        TextView shareAll = Ui.outlineButton(a, T.t("اشتراک‌گذاری کل بدهی‌ها (متن)"), Col.PRIMARY);
         LinearLayout.LayoutParams salp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         salp.topMargin = Ui.dp(a, 8);
         Ui.click(shareAll, new Runnable() {
@@ -364,15 +547,15 @@ public class SettingsScreen {
             public void run() {
                 List<Debt> all = a.db.debts("", 0);
                 if (all.isEmpty()) {
-                    Ui.toast(a, "بدهی‌ای برای اشتراک‌گذاری وجود ندارد");
+                    Ui.toast(a, T.t("بدهی‌ای برای اشتراک‌گذاری وجود ندارد"));
                     return;
                 }
-                Export.shareText(a, "اشتراک‌گذاری کل بدهی‌ها", Export.allText(a, all));
+                Export.shareText(a, T.t("اشتراک‌گذاری کل بدهی‌ها"), Export.allText(a, all));
             }
         });
         backupCard.addView(shareAll, salp);
 
-        TextView shareCat = Ui.outlineButton(a, "اشتراک‌گذاری بدهی‌های سرفصل‌های خاص (متن)", Col.VIOLET);
+        TextView shareCat = Ui.outlineButton(a, T.t("اشتراک‌گذاری بدهی‌های سرفصل‌های خاص (متن)"), Col.VIOLET);
         LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sclp.topMargin = Ui.dp(a, 8);
         Ui.click(shareCat, new Runnable() {
@@ -383,7 +566,7 @@ public class SettingsScreen {
         });
         backupCard.addView(shareCat, sclp);
 
-        TextView impJson = Ui.outlineButton(a, "بارگذاری بدهی از فایل خروجی (JSON)", Col.ORANGE);
+        TextView impJson = Ui.outlineButton(a, T.t("بارگذاری بدهی از فایل خروجی (JSON)"), Col.ORANGE);
         LinearLayout.LayoutParams ijlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ijlp.topMargin = Ui.dp(a, 8);
         Ui.click(impJson, new Runnable() {
@@ -401,23 +584,23 @@ public class SettingsScreen {
         LinearLayout dc = Ui.col(a);
         LinearLayout.LayoutParams dclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         dc.setLayoutParams(dclp);
-        dc.addView(Ui.text(a, "حذف همه داده‌ها", 13.5f, Col.RED, true));
-        dc.addView(sub("همه بدهی‌ها، اقساط، سرفصل‌ها، رمز و تنظیمات پاک می‌شوند"));
+        dc.addView(Ui.text(a, T.t("حذف همه داده‌ها"), 13.5f, Col.RED, true));
+        dc.addView(sub(T.t("همه بدهی‌ها، اقساط، سرفصل‌ها، رمز و تنظیمات پاک می‌شوند")));
         dr.addView(dc);
-        TextView wipeBtn = Ui.outlineButton(a, "پاکسازی", Col.RED);
+        TextView wipeBtn = Ui.outlineButton(a, T.t("پاکسازی"), Col.RED);
         Ui.click(wipeBtn, new Runnable() {
             @Override
             public void run() {
-                Dialogs.confirm(a, R.drawable.ic_trash, Col.RED, "حذف همه داده‌ها",
-                        "تمام بدهی‌ها، اقساط، سرفصل‌ها، رمز عبور و تنظیمات حذف می‌شوند و قابل بازیابی نیستند. ادامه می‌دهید؟",
-                        "بله، همه را حذف کن", Col.RED, new Runnable() {
+                Dialogs.confirm(a, R.drawable.ic_trash, Col.RED, T.t("حذف همه داده‌ها"),
+                        T.t("تمام بدهی‌ها، اقساط، سرفصل‌ها، رمز عبور و تنظیمات حذف می‌شوند و قابل بازیابی نیستند. ادامه می‌دهید؟"),
+                        T.t("بله، همه را حذف کن"), Col.RED, new Runnable() {
                             @Override
                             public void run() {
                                 LockManager.wipeAll(a);
                                 Reminders.rescheduleAll(a);
                                 a.recreate();
                             }
-                        }, "انصراف");
+                        }, T.t("انصراف"));
             }
         });
         dr.addView(wipeBtn);
@@ -425,11 +608,11 @@ public class SettingsScreen {
         page.addView(dataCard);
 
         // ---------- راهنما و آموزش ----------
-        page.addView(sectionTitle("راهنما و آموزش", Help.SETTINGS_TOUR));
+        page.addView(sectionTitle(T.t("راهنما و آموزش"), Help.SETTINGS_TOUR));
         LinearLayout guideCard = Ui.card(a);
-        guideCard.addView(cardHeader("تور معرفی برنامه", "راهنمای تور معرفی", Help.SETTINGS_TOUR));
-        guideCard.addView(sub("در اولین اجرا، بخش‌های مختلف برنامه در قالب یک تور کوتاه معرفی می‌شود. می‌توانید هر زمان آن را دوباره ببینید."));
-        TextView tourBtn = Ui.button(a, "نمایش دوباره تور معرفی برنامه", Ui.alpha(Col.PRIMARY, 0.1f), Col.PRIMARY);
+        guideCard.addView(cardHeader(T.t("تور معرفی برنامه"), T.t("راهنمای تور معرفی"), Help.SETTINGS_TOUR));
+        guideCard.addView(sub(T.t("در اولین اجرا، بخش‌های مختلف برنامه در قالب یک تور کوتاه معرفی می‌شود. می‌توانید هر زمان آن را دوباره ببینید.")));
+        TextView tourBtn = Ui.button(a, T.t("نمایش دوباره تور معرفی برنامه"), Ui.alpha(Col.PRIMARY, 0.1f), Col.PRIMARY);
         LinearLayout.LayoutParams tblp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tblp.topMargin = Ui.dp(a, 12);
         Ui.click(tourBtn, new Runnable() {
@@ -441,7 +624,7 @@ public class SettingsScreen {
         guideCard.addView(tourBtn, tblp);
         page.addView(guideCard);
 
-        TextView ver = Ui.text(a, "مدیریت بدهی • نسخه " + Jalali.faNum("1.3.4"), 11, Col.MUTED, false);
+        TextView ver = Ui.text(a, T.t("مدیریت بدهی • نسخه ") + Jalali.faNum("1.4.0"), 11, Col.MUTED, false);
         ver.setGravity(Gravity.CENTER);
         Ui.pad(ver, 0, 24, 0, 0);
         page.addView(ver);
@@ -454,7 +637,7 @@ public class SettingsScreen {
     private void pickDebtForExport() {
         final List<Debt> debts = a.db.debts("", 0);
         if (debts.isEmpty()) {
-            Ui.toast(a, "بدهی‌ای برای خروجی گرفتن وجود ندارد");
+            Ui.toast(a, T.t("بدهی‌ای برای خروجی گرفتن وجود ندارد"));
             return;
         }
         String[] items = new String[debts.size()];
@@ -462,8 +645,8 @@ public class SettingsScreen {
             Debt d = debts.get(i);
             items[i] = d.title + "\n" + d.categoryName + " • " + Fmt.money(d.total);
         }
-        Dialogs.list(a, R.drawable.ic_share, Col.PRIMARY, "انتخاب بدهی برای خروجی JSON",
-                "فایل JSON فقط برای بدهی انتخاب‌شده ساخته می‌شود", items, -1, new Dialogs.OnPick() {
+        Dialogs.list(a, R.drawable.ic_share, Col.PRIMARY, T.t("انتخاب بدهی برای خروجی JSON"),
+                T.t("فایل JSON فقط برای بدهی انتخاب‌شده ساخته می‌شود"), items, -1, new Dialogs.OnPick() {
                     @Override
                     public void onPick(int index) {
                         Export.exportBackup(a, a.db, debts.get(index).id);
@@ -478,7 +661,7 @@ public class SettingsScreen {
     private void pickCategoryForShare() {
         final List<Category> cats = a.db.categories();
         if (cats.isEmpty()) {
-            Ui.toast(a, "سرفصلی وجود ندارد");
+            Ui.toast(a, T.t("سرفصلی وجود ندارد"));
             return;
         }
         final int n = cats.size();
@@ -490,13 +673,13 @@ public class SettingsScreen {
             if (counts[i] > 0) withDebt++;
         }
         if (withDebt == 0) {
-            Ui.toast(a, "هنوز بدهی‌ای ثبت نشده است؛ ابتدا بدهی ثبت کنید");
+            Ui.toast(a, T.t("هنوز بدهی‌ای ثبت نشده است؛ ابتدا بدهی ثبت کنید"));
             return;
         }
 
         // ---------- قاب اصلی دیالوگ (کارت سفید گردگوشه، راست‌چین) ----------
         final LinearLayout box = Ui.col(a);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(T.dir());
         box.setBackground(Ui.round(a, Color.WHITE, 24));
         Ui.pad(box, 18, 16, 18, 14);
 
@@ -513,13 +696,13 @@ public class SettingsScreen {
         LinearLayout.LayoutParams hclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         hclp.setMarginStart(Ui.dp(a, 12));
         hcol.setLayoutParams(hclp);
-        TextView title = Ui.text(a, "انتخاب سرفصل برای اشتراک‌گذاری", 15.5f, Col.TEXT, true);
-        title.setGravity(Gravity.RIGHT);
-        title.setTextDirection(View.TEXT_DIRECTION_RTL);
+        TextView title = Ui.text(a, T.t("انتخاب سرفصل برای اشتراک‌گذاری"), 15.5f, Col.TEXT, true);
+        title.setGravity(Gravity.START);
+        title.setTextDirection(T.textDir());
         hcol.addView(title);
-        TextView subtitle = Ui.text(a, "می‌توانید یک یا چند سرفصل را انتخاب کنید؛ گزارش متنی بدهی‌های آن‌ها یکجا به اشتراک گذاشته می‌شود.", 11, Col.MUTED, false);
-        subtitle.setGravity(Gravity.RIGHT);
-        subtitle.setTextDirection(View.TEXT_DIRECTION_RTL);
+        TextView subtitle = Ui.text(a, T.t("می‌توانید یک یا چند سرفصل را انتخاب کنید؛ گزارش متنی بدهی‌های آن‌ها یکجا به اشتراک گذاشته می‌شود."), 11, Col.MUTED, false);
+        subtitle.setGravity(Gravity.START);
+        subtitle.setTextDirection(T.textDir());
         Ui.pad(subtitle, 0, 5, 0, 0);
         hcol.addView(subtitle);
         header.addView(hcol);
@@ -530,15 +713,15 @@ public class SettingsScreen {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.topMargin = Ui.dp(a, 14);
         final TextView countTv = Ui.text(a, "", 11.5f, Col.MUTED, false);
-        countTv.setGravity(Gravity.RIGHT);
-        countTv.setTextDirection(View.TEXT_DIRECTION_RTL);
+        countTv.setGravity(Gravity.START);
+        countTv.setTextDirection(T.textDir());
         countTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         tools.addView(countTv);
-        final TextView selAll = Ui.text(a, "انتخاب همه", 11.5f, Col.PRIMARY, true);
+        final TextView selAll = Ui.text(a, T.t("انتخاب همه"), 11.5f, Col.PRIMARY, true);
         selAll.setGravity(Gravity.CENTER);
         selAll.setBackground(Ui.round(a, Ui.alpha(Col.PRIMARY, 0.10f), 12));
         Ui.pad(selAll, 12, 7, 12, 7);
-        selAll.setTextDirection(View.TEXT_DIRECTION_RTL);
+        selAll.setTextDirection(T.textDir());
         tools.addView(selAll);
         box.addView(tools, tlp);
 
@@ -589,13 +772,13 @@ public class SettingsScreen {
                     mlp.setMarginStart(Ui.dp(a, 10));
                     mid.setLayoutParams(mlp);
                     TextView nm = Ui.text(a, c.name, 13.5f, has ? Col.TEXT : Col.MUTED, sel);
-                    nm.setGravity(Gravity.RIGHT);
-                    nm.setTextDirection(View.TEXT_DIRECTION_RTL);
+                    nm.setGravity(Gravity.START);
+                    nm.setTextDirection(T.textDir());
                     mid.addView(nm);
-                    TextView st = Ui.text(a, "نوع: " + c.typeName() + " • " + (has ? Jalali.faNum(counts[i]) + " بدهی" : "بدون بدهی"),
+                    TextView st = Ui.text(a, T.t("نوع: ") + c.typeName() + " • " + (has ? Jalali.faNum(counts[i]) + T.t(" بدهی") : T.t("بدون بدهی")),
                             10.5f, has ? Col.MUTED : 0xFFA9B2C3, false);
-                    st.setGravity(Gravity.RIGHT);
-                    st.setTextDirection(View.TEXT_DIRECTION_RTL);
+                    st.setGravity(Gravity.START);
+                    st.setTextDirection(T.textDir());
                     Ui.pad(st, 0, 4, 0, 0);
                     mid.addView(st);
                     r.addView(mid);
@@ -625,11 +808,11 @@ public class SettingsScreen {
                 }
 
                 if (selCats == 0) {
-                    countTv.setText("هیچ سرفصلی انتخاب نشده است");
+                    countTv.setText(T.t("هیچ سرفصلی انتخاب نشده است"));
                 } else {
-                    countTv.setText(Jalali.faNum(selCats) + " سرفصل • " + Jalali.faNum(selDebts) + " بدهی انتخاب شده");
+                    countTv.setText(Jalali.faNum(selCats) + T.t(" سرفصل • ") + Jalali.faNum(selDebts) + T.t(" بدهی انتخاب شده"));
                 }
-                selAll.setText(allSelected ? "لغو انتخاب همه" : "انتخاب همه");
+                selAll.setText(allSelected ? T.t("لغو انتخاب همه") : T.t("انتخاب همه"));
             }
         };
         Ui.click(selAll, new Runnable() {
@@ -646,9 +829,9 @@ public class SettingsScreen {
         LinearLayout actions = Ui.row(a);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         alp.topMargin = Ui.dp(a, 12);
-        final TextView shareBtn = Ui.button(a, "اشتراک‌گذاری", Col.PRIMARY, Color.WHITE);
+        final TextView shareBtn = Ui.button(a, T.t("اشتراک‌گذاری"), Col.PRIMARY, Color.WHITE);
         shareBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.5f));
-        final TextView cancelBtn = Ui.outlineButton(a, "انصراف", Col.GRAY);
+        final TextView cancelBtn = Ui.outlineButton(a, T.t("انصراف"), Col.GRAY);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         clp.setMarginStart(Ui.dp(a, 8));
         cancelBtn.setLayoutParams(clp);
@@ -675,29 +858,29 @@ public class SettingsScreen {
                     }
                 }
                 if (ids.isEmpty()) {
-                    Ui.toast(a, "حداقل یک سرفصل را انتخاب کنید");
+                    Ui.toast(a, T.t("حداقل یک سرفصل را انتخاب کنید"));
                     return;
                 }
                 List<Debt> merged = new ArrayList<>();
                 for (long id : ids) merged.addAll(a.db.debts("", id));
                 if (merged.isEmpty()) {
-                    Ui.toast(a, "در سرفصل‌های انتخاب‌شده بدهی‌ای وجود ندارد");
+                    Ui.toast(a, T.t("در سرفصل‌های انتخاب‌شده بدهی‌ای وجود ندارد"));
                     return;
                 }
                 dlg.dismiss();
                 String heading;
                 String shareTitle;
                 if (names.size() == 1) {
-                    heading = "سرفصل «" + names.get(0) + "»";
-                    shareTitle = "اشتراک‌گذاری بدهی‌های سرفصل «" + names.get(0) + "»";
+                    heading = T.t("سرفصل «") + names.get(0) + "»";
+                    shareTitle = T.t("اشتراک‌گذاری بدهی‌های سرفصل «") + names.get(0) + "»";
                 } else {
                     StringBuilder nb = new StringBuilder();
                     for (int k = 0; k < names.size(); k++) {
-                        if (k > 0) nb.append("، ");
+                        if (k > 0) nb.append(T.t("، "));
                         nb.append("«").append(names.get(k)).append("»");
                     }
-                    heading = "سرفصل‌های " + nb;
-                    shareTitle = "اشتراک‌گذاری بدهی‌های " + Jalali.faNum(names.size()) + " سرفصل";
+                    heading = T.t("سرفصل‌های ") + nb;
+                    shareTitle = T.t("اشتراک‌گذاری بدهی‌های ") + Jalali.faNum(names.size()) + T.t(" سرفصل");
                 }
                 Export.shareText(a, shareTitle, Export.allText(a, merged, heading));
             }
@@ -709,7 +892,7 @@ public class SettingsScreen {
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92f), WindowManager.LayoutParams.WRAP_CONTENT);
-            w.getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            w.getDecorView().setLayoutDirection(T.dir());
         }
         box.post(new Runnable() {
             @Override
@@ -749,7 +932,7 @@ public class SettingsScreen {
         TextView t = Ui.text(a, s, 13.5f, Col.TEXT, true);
         t.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         r.addView(t);
-        r.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, s + " — راهنما", helpBody));
+        r.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, s + T.t(" — راهنما"), helpBody));
         return r;
     }
 
@@ -794,12 +977,12 @@ public class SettingsScreen {
             newPinDialog(false);
             return;
         }
-        final EditText et = Ui.input(a, "رمز فعلی");
+        final EditText et = Ui.input(a, T.t("رمز فعلی"));
         et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         et.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12)});
         final AlertDialog[] holder = new AlertDialog[1];
-        holder[0] = Dialogs.form(a, R.drawable.ic_lock, Col.PRIMARY, "تغییر رمز عبور",
-                "ابتدا رمز فعلی را وارد کنید", et, 0.40f, "ادامه", Col.PRIMARY,
+        holder[0] = Dialogs.form(a, R.drawable.ic_lock, Col.PRIMARY, T.t("تغییر رمز عبور"),
+                T.t("ابتدا رمز فعلی را وارد کنید"), et, 0.40f, T.t("ادامه"), Col.PRIMARY,
                 new Dialogs.OnOk() {
                     @Override
                     public boolean run() {
@@ -807,20 +990,20 @@ public class SettingsScreen {
                             holder[0].dismiss();
                             newPinDialog(false);
                         } else {
-                            et.setError("رمز فعلی نادرست است");
+                            et.setError(T.t("رمز فعلی نادرست است"));
                             et.setText("");
                         }
                         return false;
                     }
-                }, "انصراف");
+                }, T.t("انصراف"));
     }
 
     private void newPinDialog(final boolean enableBio) {
         LinearLayout box = Ui.col(a);
-        final EditText p1 = Ui.input(a, "رمز جدید (۴ تا ۶ رقم)");
+        final EditText p1 = Ui.input(a, T.t("رمز جدید (۴ تا ۶ رقم)"));
         p1.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         p1.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
-        final EditText p2 = Ui.input(a, "تکرار رمز جدید");
+        final EditText p2 = Ui.input(a, T.t("تکرار رمز جدید"));
         p2.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         p2.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
         box.addView(p1);
@@ -828,28 +1011,28 @@ public class SettingsScreen {
         lp.topMargin = Ui.dp(a, 10);
         box.addView(p2, lp);
         Dialogs.form(a, R.drawable.ic_lock, Col.PRIMARY,
-                LockManager.hasPin(a) ? "تغییر رمز عبور" : "تعیین رمز عبور",
-                "رمز عبور باید عددی و بین ۴ تا ۶ رقم باشد", box, 0.45f, "ذخیره", Col.PRIMARY,
+                LockManager.hasPin(a) ? T.t("تغییر رمز عبور") : T.t("تعیین رمز عبور"),
+                T.t("رمز عبور باید عددی و بین ۴ تا ۶ رقم باشد"), box, 0.45f, T.t("ذخیره"), Col.PRIMARY,
                 new Dialogs.OnOk() {
                     @Override
                     public boolean run() {
                         String s1 = p1.getText().toString().trim();
                         String s2 = p2.getText().toString().trim();
                         if (s1.length() < 4 || s1.length() > 6) {
-                            p1.setError("رمز باید بین ۴ تا ۶ رقم باشد");
+                            p1.setError(T.t("رمز باید بین ۴ تا ۶ رقم باشد"));
                             return false;
                         }
                         if (!s1.equals(s2)) {
-                            p2.setError("تکرار رمز مطابقت ندارد");
+                            p2.setError(T.t("تکرار رمز مطابقت ندارد"));
                             return false;
                         }
                         LockManager.setPin(a, s1);
                         if (enableBio) LockManager.setBiometricEnabled(a, true);
-                        Ui.toast(a, "رمز عبور ذخیره شد");
+                        Ui.toast(a, T.t("رمز عبور ذخیره شد"));
                         a.refresh();
                         return true;
                     }
-                }, "انصراف");
+                }, T.t("انصراف"));
     }
 
     // ---------------- سرفصل‌ها ----------------
@@ -857,21 +1040,21 @@ public class SettingsScreen {
     private void deleteCategory(final Category c) {
         List<Category> cats = a.db.categories();
         if (cats.size() <= 1) {
-            Ui.toast(a, "حداقل یک سرفصل باید باقی بماند");
+            Ui.toast(a, T.t("حداقل یک سرفصل باید باقی بماند"));
             return;
         }
         int cnt = a.db.countDebtsInCategory(c.id);
         String msg = cnt > 0
-                ? Jalali.faNum(cnt) + " بدهی در این سرفصل وجود دارد؛ با حذف آن، این بدهی‌ها به اولین سرفصل دیگر منتقل می‌شوند. ادامه می‌دهید؟"
-                : "آیا سرفصل «" + c.name + "» حذف شود؟";
-        Dialogs.confirm(a, R.drawable.ic_trash, Col.RED, "حذف سرفصل", msg,
-                "حذف", Col.RED, new Runnable() {
+                ? Jalali.faNum(cnt) + T.t(" بدهی در این سرفصل وجود دارد؛ با حذف آن، این بدهی‌ها به اولین سرفصل دیگر منتقل می‌شوند. ادامه می‌دهید؟")
+                : T.t("آیا سرفصل «") + c.name + T.t("» حذف شود؟");
+        Dialogs.confirm(a, R.drawable.ic_trash, Col.RED, T.t("حذف سرفصل"), msg,
+                T.t("حذف"), Col.RED, new Runnable() {
                     @Override
                     public void run() {
                         a.db.deleteCategory(c.id);
                         a.refresh();
                     }
-                }, "انصراف");
+                }, T.t("انصراف"));
     }
 
     private void categoryDialog(final Category cat) {

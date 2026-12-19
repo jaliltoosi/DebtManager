@@ -1,0 +1,120 @@
+241	   Reminder text: 
+242	   Reminder SMS to: 
+243	   Notes: 
+244	Number of debts: 
+245	 (settled: 
+246	Total: 
+247	Total paid: 
+248	Total remaining: 
+249	Sharing is not available on this device
+250	Debt title,Category,Type,Installment no.,Installments count,Installment amount,Due date,Status,Total amount,Paid,Remaining,Reminder,Reminder text,Reminder SMS number,Notes\n
+251	Error creating the file
+252	Error opening the file
+253	CSV export saved: Download/DebtManager/
+254	CSV export saved: 
+255	Error saving the export: 
+256	Debt Manager export — 
+257	Send or save the export file
+258	Debt export
+259	Export debts and categories
+260	 saved: Download/DebtManager/
+261	 saved: 
+262	The file is empty
+263	Invalid file format; choose an export file created by Qistly
+264	This file was created by a newer version of the app
+265	The export file contains no categories or debts
+266	• Duplicate categories (
+267	• Debts with duplicate titles (
+268	, 
+269	 and 
+270	 more
+271	 (duplicate)
+272	 (duplicate 
+273	Other
+274	Import completed • 
+275	 categories added
+276	 categories replaced
+277	 categories added with a duplicate name
+278	 debts with 
+279	 installments added
+280	 debts replaced
+281	 debts added with a duplicate name
+282	Total remaining debt
+283	Summary help
+284	Remaining installments
+285	 installments
+286	This month
+287	Active debts
+288	 items
+289	Upcoming installments
+290	Upcoming installments help
+291	All debts
+292	Add your first debt or installment so we can track its due date and reminders.
+293	You have no remaining installments; all debts are settled. 🎉
+294	Year
+295	Month
+296	Choose year, month and day
+297	Confirm
+298	 — Help
+299	File selection is not available on this device
+300	No file selected
+301	Unable to read the file
+302	The file is larger than 20 MB
+303	The selected file is not a valid export file
+304	Import error
+305	The export file contains 
+306	 categories and 
+307	 debts.
+308	Import debts and categories
+309	\n\nNo duplicates found. Start the import?
+310	Import
+311	\n\nDuplicates found:\n
+312	• "Replace": the existing duplicate category or debt is replaced with the version in the file (its previous installments are deleted).\n
+313	• "Add with a new name": existing items stay unchanged and the duplicate version is added with the "(duplicate)" suffix.\n
+314	Duplicates in the export file
+315	Replace
+316	Add with a new name
+317	Import result
+318	Import did not complete: 
+319	Notifications enabled
+320	Notification permission was not granted; you can enable it in settings
+321	Unlock app
+322	Enter your password to see your data
+323	Password
+324	Enter the password
+325	Incorrect password
+326	 failed attempts
+327	Unlock
+328	Unlock with fingerprint
+329	I forgot my password
+330	Place your finger on the sensor
+331	Use password
+332	Biometric unlock failed; use your password
+333	Recover password
+334	If you forget your password, the only way to recover is to erase all app data. Continue?
+335	Erase data and continue
+336	Type: 
+337	 • created on 
+338	Notes
+339	  Reminder: 
+340	\n  Text: 
+341	\n  SMS to: 
+342	Installments
+343	Installments help
+344	 • paid
+345	Tap any installment to mark it paid or unpaid.
+346	Share this debt
+347	Share debt
+348	Edit
+349	Close
+350	Remaining amount: 
+351	Debt reminder: 
+352	Reminder for debt «
+353	\nDebt «
+354	Due date of «
+355	 is due
+356	» is due today
+357	Installment «
+358	 is overdue
+359	\nDue date: 
+360	Reminder for installment «

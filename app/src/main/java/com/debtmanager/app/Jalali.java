@@ -3,17 +3,11 @@ package com.debtmanager.app;
 import java.util.Calendar;
 import java.util.Locale;
 
-/** تبدیل و قالب‌بندی تاریخ شمسی (جلالی) */
+/** تبدیل و قالب‌بندی تاریخ شمسی (جلالی) و میلادی بر اساس تقویم و زبان انتخابی کاربر */
 public final class Jalali {
 
-    public static final String[] MONTHS = {
-            "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
-            "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
-    };
-
-    public static final String[] WEEKDAYS = {
-            "شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"
-    };
+    public static final String[] MONTHS = T.JALALI_FA_KEYS;
+    public static final String[] WEEKDAYS = T.WEEKDAY_KEYS;
 
     private static final long DAY = 86400000L;
 
@@ -74,17 +68,26 @@ public final class Jalali {
         return new int[]{gy, gm, gd};
     }
 
+    /** سال، ماه و روز تاریخ میلادی در تقویم فعال (شمسی یا میلادی) */
     public static int[] of(long millis) {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(millis);
-        return toJalali(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
+        if (T.isJalali()) {
+            return toJalali(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
+        }
+        return new int[]{c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)};
     }
 
+    /** تبدیل تاریخ تقویم فعال به میلی‌ثانیه */
     public static long millis(int jy, int jm, int jd, int hour, int minute) {
-        int[] g = toGregorian(jy, jm, jd);
         Calendar c = Calendar.getInstance();
         c.clear();
-        c.set(g[0], g[1] - 1, g[2], hour, minute, 0);
+        if (T.isJalali()) {
+            int[] g = toGregorian(jy, jm, jd);
+            c.set(g[0], g[1] - 1, g[2], hour, minute, 0);
+        } else {
+            c.set(jy, jm - 1, jd, hour, minute, 0);
+        }
         return c.getTimeInMillis();
     }
 
@@ -148,21 +151,16 @@ public final class Jalali {
     }
 
     public static String faNum(String s) {
-        if (s == null) return "";
-        char[] a = s.toCharArray();
-        for (int i = 0; i < a.length; i++) {
-            if (a[i] >= '0' && a[i] <= '9') a[i] = (char) ('۰' + (a[i] - '0'));
-        }
-        return new String(a);
+        return T.num(s);
     }
 
     public static String faNum(long v) {
-        return faNum(String.valueOf(v));
+        return T.num(v);
     }
 
     public static String monthName(int m) {
         if (m < 1 || m > 12) return "";
-        return MONTHS[m - 1];
+        return T.monthNames()[m - 1];
     }
 
     public static String monthTitle(int jy, int jm) {
@@ -178,6 +176,10 @@ public final class Jalali {
     /** ۱۴۰۵/۰۹/۲۷ */
     public static String formatShort(long ms) {
         int[] j = of(ms);
+        if (!T.usePersianDigits()) {
+            if (T.EN.equals(T.lang())) return pad(j[1]) + "/" + pad(j[2]) + "/" + faNum(j[0]);
+            return faNum(j[0]) + "/" + pad(j[1]) + "/" + pad(j[2]);
+        }
         return faNum(j[0]) + "/" + pad(j[1]) + "/" + pad(j[2]);
     }
 
@@ -192,18 +194,19 @@ public final class Jalali {
     }
 
     public static String withWeekday(long ms) {
-        return WEEKDAYS[weekdayIndex(ms)] + " " + format(ms);
+        return T.weekdayName(weekdayIndex(ms)) + " " + format(ms);
     }
 
     private static String pad(int v) {
-        return v < 10 ? "۰" + faNum(v) : faNum(v);
+        String p = v < 10 ? "0" + v : String.valueOf(v);
+        return faNum(p);
     }
 
     public static String relative(int days) {
-        if (days == 0) return "امروز";
-        if (days == 1) return "فردا";
-        if (days == -1) return "دیروز";
-        if (days > 1) return faNum(days) + " روز دیگر";
-        return faNum(-days) + " روز گذشته";
+        if (days == 0) return T.t("امروز");
+        if (days == 1) return T.t("فردا");
+        if (days == -1) return T.t("دیروز");
+        if (days > 1) return faNum(days) + T.t(" روز دیگر");
+        return faNum(-days) + T.t(" روز گذشته");
     }
 }

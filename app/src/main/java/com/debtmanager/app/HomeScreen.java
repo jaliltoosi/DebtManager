@@ -43,10 +43,10 @@ public class HomeScreen {
         hero.setElevation(Ui.dp(a, 4));
         Ui.pad(hero, 18, 18, 18, 18);
         LinearLayout heroTop = Ui.row(a);
-        TextView heroLabel = Ui.text(a, "کل بدهی باقی‌مانده", 12, 0xCCFFFFFF, false);
+        TextView heroLabel = Ui.text(a, T.t("کل بدهی باقی‌مانده"), 12, 0xCCFFFFFF, false);
         heroLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         heroTop.addView(heroLabel);
-        heroTop.addView(Help.iconButton(a, Color.WHITE, 0x33FFFFFF, 30, "راهنمای خلاصه وضعیت", Help.HOME_SUMMARY));
+        heroTop.addView(Help.iconButton(a, Color.WHITE, 0x33FFFFFF, 30, T.t("راهنمای خلاصه وضعیت"), Help.HOME_SUMMARY));
         hero.addView(heroTop);
         TextView big = Ui.text(a, Fmt.money(all.remaining()), 25, Color.WHITE, true);
         Ui.pad(big, 0, 8, 0, 0);
@@ -56,15 +56,15 @@ public class HomeScreen {
         Ui.pad(hrow, 0, 16, 0, 0);
         LinearLayout hc1 = Ui.col(a);
         hc1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        hc1.addView(Ui.text(a, "پرداخت‌شده", 11, 0xCCFFFFFF, false));
+        hc1.addView(Ui.text(a, T.t("پرداخت‌شده"), 11, 0xCCFFFFFF, false));
         TextView tvPaid = Ui.text(a, Fmt.money(all.paid), 13, Color.WHITE, true);
         Ui.pad(tvPaid, 0, 4, 0, 0);
         hc1.addView(tvPaid);
         hrow.addView(hc1);
         LinearLayout hc2 = Ui.col(a);
         hc2.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        hc2.addView(Ui.text(a, "اقساط باقی‌مانده", 11, 0xCCFFFFFF, false));
-        TextView tvCnt = Ui.text(a, Jalali.faNum(unpaid) + " قسط", 13, Color.WHITE, true);
+        hc2.addView(Ui.text(a, T.t("اقساط باقی‌مانده"), 11, 0xCCFFFFFF, false));
+        TextView tvCnt = Ui.text(a, Jalali.faNum(unpaid) + T.t(" قسط"), 13, Color.WHITE, true);
         Ui.pad(tvCnt, 0, 4, 0, 0);
         hc2.addView(tvCnt);
         hrow.addView(hc2);
@@ -74,23 +74,23 @@ public class HomeScreen {
         // آمار کوچک
         LinearLayout stats = Ui.row(a);
         Ui.pad(stats, 0, 12, 0, 0);
-        stats.addView(statCard("این ماه", Fmt.moneyShort(month.total), Col.PRIMARY, 0));
-        stats.addView(statCard("معوق", Fmt.moneyShort(overdue.remaining()), Col.RED, 8));
-        stats.addView(statCard("بدهی فعال", Jalali.faNum(activeDebts) + " مورد", Col.TEAL, 8));
+        stats.addView(statCard(T.t("این ماه"), Fmt.moneyShort(month.total), Col.PRIMARY, 0));
+        stats.addView(statCard(T.t("معوق"), Fmt.moneyShort(overdue.remaining()), Col.RED, 8));
+        stats.addView(statCard(T.t("بدهی فعال"), Jalali.faNum(activeDebts) + T.t(" مورد"), Col.TEAL, 8));
         page.addView(stats);
 
         // اقساط پیش رو
         LinearLayout sec = Ui.row(a);
         Ui.pad(sec, 0, 22, 0, 10);
-        TextView st = Ui.text(a, "اقساط پیش رو", 15, Col.TEXT, true);
+        TextView st = Ui.text(a, T.t("اقساط پیش رو"), 15, Col.TEXT, true);
         st.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         sec.addView(st);
-        View upHelp = Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, "راهنمای اقساط پیش رو", Help.HOME_UPCOMING);
+        View upHelp = Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, T.t("راهنمای اقساط پیش رو"), Help.HOME_UPCOMING);
         LinearLayout.LayoutParams uhlp = new LinearLayout.LayoutParams(Ui.dp(a, 30), Ui.dp(a, 30));
         uhlp.setMarginEnd(Ui.dp(a, 10));
         upHelp.setLayoutParams(uhlp);
         sec.addView(upHelp);
-        TextView more = Ui.text(a, "همه بدهی‌ها", 12, Col.PRIMARY, true);
+        TextView more = Ui.text(a, T.t("همه بدهی‌ها"), 12, Col.PRIMARY, true);
         Ui.click(more, new Runnable() {
             @Override
             public void run() {
@@ -110,15 +110,15 @@ public class HomeScreen {
             empty.setGravity(Gravity.CENTER);
             Ui.pad(empty, 16, 26, 16, 26);
             empty.addView(Ui.icon(a, R.drawable.ic_wallet, Col.PRIMARY, 40));
-            TextView t = Ui.text(a, "هنوز بدهی‌ای ثبت نشده است", 14, Col.TEXT, true);
+            TextView t = Ui.text(a, T.t("هنوز بدهی‌ای ثبت نشده است"), 14, Col.TEXT, true);
             t.setGravity(Gravity.CENTER);
             Ui.pad(t, 0, 12, 0, 0);
             empty.addView(t);
-            TextView s = Ui.text(a, "اولین بدهی یا قسط خود را ثبت کنید تا سررسید و یادآوری آن را مدیریت کنیم.", 12, Col.MUTED, false);
+            TextView s = Ui.text(a, T.t("اولین بدهی یا قسط خود را ثبت کنید تا سررسید و یادآوری آن را مدیریت کنیم."), 12, Col.MUTED, false);
             s.setGravity(Gravity.CENTER);
             Ui.pad(s, 0, 6, 0, 14);
             empty.addView(s);
-            TextView b = Ui.button(a, "ثبت بدهی جدید", Col.PRIMARY, Color.WHITE);
+            TextView b = Ui.button(a, T.t("ثبت بدهی جدید"), Col.PRIMARY, Color.WHITE);
             Ui.click(b, new Runnable() {
                 @Override
                 public void run() {
@@ -129,7 +129,7 @@ public class HomeScreen {
             page.addView(empty);
         } else if (items.isEmpty()) {
             LinearLayout c = Ui.card(a);
-            TextView t = Ui.text(a, "هیچ قسط باقی‌مانده‌ای ندارید؛ همه بدهی‌ها تسویه شده‌اند. 🎉", 13, Col.GREEN, true);
+            TextView t = Ui.text(a, T.t("هیچ قسط باقی‌مانده‌ای ندارید؛ همه بدهی‌ها تسویه شده‌اند. 🎉"), 13, Col.GREEN, true);
             t.setGravity(Gravity.CENTER);
             c.addView(t);
             page.addView(c);

@@ -20,3 +20,5 @@ keystore.properties
 .DS_Store
 Thumbs.db
 *.log
+
+build-gradle/

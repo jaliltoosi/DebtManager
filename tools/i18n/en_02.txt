@@ -1,0 +1,120 @@
+121	Save debt
+122	Delete debt
+123	Save changes
+124	Maximum 120 months
+125	Day must be between 1 and 31
+126	Enter the installment payment day as a number between 1 and 31.
+127	 • In shorter months the last day of the month is used
+128	Day 
+129	 of each month • First installment: 
+130	Debt type: 
+131	Monthly payment amount (Toman) *
+132	Total loan amount (Toman) *
+133	Number of installments *
+134	You can type the number of months or change it with the + and − buttons; installment rows are added or removed automatically.
+135	You can type the number of months or change it with the + and − buttons (2 to 360 months).
+136	You can type the number of installments or change it with the + and − buttons (2 to 360 installments).
+137	First installment due date *
+138	No category defined • tap to add
+139	Type of this category: 
+140	 • tap to change category
+141	 • time 
+142	+ Add a new category with a debt type
+143	Choose debt category
+144	The debt type of the new debt is set from the selected category
+145	Choose installment interval
+146	Choose the time interval between installments
+147	Installment 
+148	Amount
+149	Installment due date 
+150	Enter the monthly amount and number of months to see the total and the last installment.
+151	Installment payment day: day 
+152	 of each month
+153	Total: 
+154	\nAmount per installment: 
+155	Last installment: 
+156	Enter the total loan amount, number of installments and interest rate to calculate the installment amount automatically.
+157	Amount per installment: 
+158	  |  Last installment: 
+159	\nTotal repayment: 
+160	  |  Interest rate: 
+161	%
+162	\nLast installment: 
+163	Enter the number of months to show a row for each installment.
+164	Number of installments: 
+165	  •  Sum of entered amounts: 
+166	 of 
+167	Choose due date
+168	Reminder date
+169	Enter the debt amount
+170	Enter the monthly payment amount
+171	Number of months must be between 2 and 360
+172	Installment payment day must be between 1 and 31
+173	Enter the total loan amount
+174	Number of installments must be between 2 and 360
+175	Interest rate must be between 0 and 300
+176	Number of months must be between 2 and 120
+177	Installment amount 
+178	 is required
+179	 is required
+180	Enter the debt title
+181	First define a debt category
+182	Enter a valid mobile number (e.g. 09121234567)
+183	The reminder SMS number is not valid
+184	The reminder time has passed
+185	The selected reminder date and time is before now, so no notification or SMS will be sent. Save the debt anyway?
+186	Change reminder
+187	SMS permission was not granted; no reminder SMS will be sent
+188	Debt updated
+189	Information updated; paid installments were kept
+190	Debt saved successfully
+191	Delete "
+192	" and all its installments? This cannot be undone.
+193	Delete
+194	Debt deleted
+195	Search title or notes...
+196	Debts help
+197	All
+198	 debts
+199	 debts of 
+200	No debts recorded yet
+201	No debt matched this search
+202	Settled
+203	Overdue
+204	Active
+205	Next due: 
+206	All installments paid
+207	Total amount
+208	Remaining
+209	Paid 
+210	 installments (
+211	%)
+212	Details
+213	OK
+214	Settled ✅
+215	Overdue ⚠️
+216	Category: 
+217	 • Type: 
+218	Status: 
+219	Paid: 
+220	%)\n
+221	Remaining: 
+222	All installments are paid ✅\n
+223	Reminder: 
+224	Reminder text: 
+225	Reminder SMS to: 
+226	Notes: 
+227	\nInstallments (
+228	 paid):\n
+229	• Installment 
+230	Paid
+231	Unpaid
+232	📋 Debts report
+233	   Category: 
+234	 • Status: 
+235	   Total: 
+236	   Paid: 
+237	   Remaining: 
+238	   Next due: 
+239	   All installments paid ✅\n
+240	   Reminder: 

@@ -43,41 +43,41 @@ public final class CategoryEditor {
         final int[] selType = {cat != null ? cat.debtType : -1};
 
         LinearLayout box = Ui.col(a);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(T.dir());
         Ui.pad(box, 0, 2, 0, 2);
 
-        final EditText name = Ui.input(a, "نام سرفصل (مثلاً: قسط خودرو)");
-        name.setTextDirection(View.TEXT_DIRECTION_RTL);
+        final EditText name = Ui.input(a, T.t("نام سرفصل (مثلاً: قسط خودرو)"));
+        name.setTextDirection(T.textDir());
         if (cat != null) name.setText(cat.name);
         box.addView(name);
 
         // ---------- نوع بدهی این سرفصل (انتخاب کاربر) ----------
         LinearLayout tlRow = Ui.row(a);
-        tlRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        tlRow.setLayoutDirection(T.dir());
         Ui.pad(tlRow, 0, 14, 0, 0);
-        TextView tl = Ui.text(a, "نوع بدهی این سرفصل *", 12, Col.MUTED, false);
-        tl.setGravity(Gravity.RIGHT);
-        tl.setTextDirection(View.TEXT_DIRECTION_RTL);
+        TextView tl = Ui.text(a, T.t("نوع بدهی این سرفصل *"), 12, Col.MUTED, false);
+        tl.setGravity(Gravity.START);
+        tl.setTextDirection(T.textDir());
         tl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         tlRow.addView(tl);
-        tlRow.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 26, "راهنمای نوع بدهی سرفصل", Help.SETTINGS_CATEGORIES));
+        tlRow.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 26, T.t("راهنمای نوع بدهی سرفصل"), Help.SETTINGS_CATEGORIES));
         box.addView(tlRow);
 
-        TextView th = Ui.text(a, "نوعی را که برای بدهی‌های این سرفصل پیش‌فرض است انتخاب کنید؛ توضیح آن در فرم ثبت بدهی نمایش داده می‌شود.", 10.5f, Col.MUTED, false);
-        th.setGravity(Gravity.RIGHT);
-        th.setTextDirection(View.TEXT_DIRECTION_RTL);
+        TextView th = Ui.text(a, T.t("نوعی را که برای بدهی‌های این سرفصل پیش‌فرض است انتخاب کنید؛ توضیح آن در فرم ثبت بدهی نمایش داده می‌شود."), 10.5f, Col.MUTED, false);
+        th.setGravity(Gravity.START);
+        th.setTextDirection(T.textDir());
         Ui.pad(th, 0, 4, 0, 8);
         box.addView(th);
 
         final TextView typeDesc = Ui.text(a, "", 11.5f, Col.TEXT, false);
-        typeDesc.setGravity(Gravity.RIGHT);
-        typeDesc.setTextDirection(View.TEXT_DIRECTION_RTL);
+        typeDesc.setGravity(Gravity.START);
+        typeDesc.setTextDirection(T.textDir());
         typeDesc.setBackground(Ui.roundStroke(a, Ui.alpha(Col.PRIMARY, 0.06f), Ui.alpha(Col.PRIMARY, 0.20f), 1.2f, 12));
         Ui.pad(typeDesc, 12, 10, 12, 10);
 
-        final TextView typeErr = Ui.text(a, "نوع بدهی را انتخاب کنید", 11, Col.RED, true);
-        typeErr.setGravity(Gravity.RIGHT);
-        typeErr.setTextDirection(View.TEXT_DIRECTION_RTL);
+        final TextView typeErr = Ui.text(a, T.t("نوع بدهی را انتخاب کنید"), 11, Col.RED, true);
+        typeErr.setGravity(Gravity.START);
+        typeErr.setTextDirection(T.textDir());
         Ui.pad(typeErr, 2, 6, 2, 0);
         typeErr.setVisibility(View.GONE);
 
@@ -89,7 +89,7 @@ public final class CategoryEditor {
                 typeGrid.removeAllViews();
                 for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
                     LinearLayout row = Ui.row(a);
-                    row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                    row.setLayoutDirection(T.dir());
                     if (rowIdx > 0) {
                         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                         rlp.topMargin = Ui.dp(a, 8);
@@ -98,9 +98,9 @@ public final class CategoryEditor {
                     for (int colIdx = 0; colIdx < 2; colIdx++) {
                         final int idx = rowIdx * 2 + colIdx;
                         boolean sel = selType[0] == idx;
-                        TextView btn = Ui.text(a, Debt.TYPE_NAMES[idx], 12.5f, sel ? Color.WHITE : Col.TEXT, true);
+                        TextView btn = Ui.text(a, T.t(Debt.TYPE_NAMES[idx]), 12.5f, sel ? Color.WHITE : Col.TEXT, true);
                         btn.setGravity(Gravity.CENTER);
-                        btn.setTextDirection(View.TEXT_DIRECTION_RTL);
+                        btn.setTextDirection(T.textDir());
                         btn.setBackground(sel ? Ui.round(a, Col.PRIMARY, 12) : Ui.round(a, Col.SOFT, 12));
                         Ui.pad(btn, 8, 11, 8, 11);
                         Ui.click(btn, new Runnable() {
@@ -116,10 +116,10 @@ public final class CategoryEditor {
                     typeGrid.addView(row);
                 }
                 if (selType[0] >= 0 && selType[0] < 4) {
-                    typeDesc.setText(Debt.TYPE_DESCRIPTIONS[selType[0]]);
+                    typeDesc.setText(T.t(Debt.TYPE_DESCRIPTIONS[selType[0]]));
                     typeDesc.setTextColor(Col.TEXT);
                 } else {
-                    typeDesc.setText("یکی از چهار نوع بدهی بالا را انتخاب کنید تا توضیح و نحوه کار آن نمایش داده شود.");
+                    typeDesc.setText(T.t("یکی از چهار نوع بدهی بالا را انتخاب کنید تا توضیح و نحوه کار آن نمایش داده شود."));
                     typeDesc.setTextColor(Col.MUTED);
                 }
             }
@@ -133,13 +133,13 @@ public final class CategoryEditor {
         box.addView(typeErr);
 
         // ---------- رنگ سرفصل ----------
-        TextView cl = Ui.text(a, "رنگ سرفصل:", 12, Col.MUTED, false);
-        cl.setGravity(Gravity.RIGHT);
-        cl.setTextDirection(View.TEXT_DIRECTION_RTL);
+        TextView cl = Ui.text(a, T.t("رنگ سرفصل:"), 12, Col.MUTED, false);
+        cl.setGravity(Gravity.START);
+        cl.setTextDirection(T.textDir());
         Ui.pad(cl, 0, 14, 0, 0);
         box.addView(cl);
         final LinearLayout colorRow = Ui.row(a);
-        colorRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        colorRow.setLayoutDirection(T.dir());
         Ui.pad(colorRow, 0, 10, 0, 0);
         final Runnable[] buildColors = new Runnable[1];
         buildColors[0] = new Runnable() {
@@ -174,14 +174,14 @@ public final class CategoryEditor {
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(box, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Dialogs.form(a, R.drawable.ic_label, Col.PRIMARY,
-                cat == null ? "افزودن سرفصل" : "ویرایش سرفصل",
-                "نام، نوع بدهی و رنگ این سرفصل را تعیین کنید",
-                sv, 0.60f, "ذخیره", Col.PRIMARY, new Dialogs.OnOk() {
+                cat == null ? T.t("افزودن سرفصل") : T.t("ویرایش سرفصل"),
+                T.t("نام، نوع بدهی و رنگ این سرفصل را تعیین کنید"),
+                sv, 0.60f, T.t("ذخیره"), Col.PRIMARY, new Dialogs.OnOk() {
                     @Override
                     public boolean run() {
                         String n = name.getText().toString().trim();
                         if (n.length() == 0) {
-                            name.setError("نام سرفصل را وارد کنید");
+                            name.setError(T.t("نام سرفصل را وارد کنید"));
                             name.requestFocus();
                             return false;
                         }
@@ -196,11 +196,11 @@ public final class CategoryEditor {
                             id = cat.id;
                             db.updateCategory(cat.id, n, selColor[0], selType[0]);
                         }
-                        Ui.toast(a, "سرفصل ذخیره شد");
+                        Ui.toast(a, T.t("سرفصل ذخیره شد"));
                         Category saved = db.category(id);
                         if (onSaved != null && saved != null) onSaved.onSaved(saved);
                         return true;
                     }
-                }, "انصراف");
+                }, T.t("انصراف"));
     }
 }

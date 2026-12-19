@@ -1,0 +1,45 @@
+1	In this section you can read about the app and how to contact us:\n\n• Introduction to the app and its features.\n• Sending feedback to support by email (subject and body are pre-filled).\n• Sharing the app with others.\n\nAll your data is stored only on this phone; the app uses the internet only to check for new versions.
+2	Language and calendar help:\n\n• "App language": Persian, Arabic or English. Changing the language changes the interface direction (RTL/LTR), the digits and the default category names.\n• "Calendar": Jalali (Persian) or Gregorian. The default calendar follows the language and you can change it manually.
+3	Updates and notifications help:\n\n• "Check for updates": checks Google Play first and then the app's official server for a new version.\n• "New version notification": if a new version exists, a notification with the download link is shown.\n• "New version install notification": with your consent, only the version and device information is stored locally when a new version is installed. This version sends nothing to the internet.
+4	Qistly is a simple, fast and offline app for recording, tracking and managing debts and installments. With it you can record all your debts — from personal loans and bank installments to internet service subscriptions — in one place, see each due date, mark payments and manage your finances better with accurate monthly and cumulative reports.\n\nAll debt data is stored locally on your phone and none of your debt or account data is sent anywhere. The app only makes a general internet request to check for new versions.
+5	Jalali (Persian) and Gregorian calendars in all sections of the app
+6	To track installation of new versions, only the app version, device model and Android version are stored locally.
+7	This version sends nothing to the internet; your consent is stored and sending (if a server is set up) will happen only with this permission in later versions.
+8	Do you agree to storing this information locally?
+9	New version install notification
+10	I agree
+11	Your consent was saved
+12	Not now
+13	Update downloaded successfully; the app restarts to complete the update
+14	Update cancelled
+15	Language and calendar
+16	App language
+17	Right-to-left
+18	Left-to-right
+19	Choose the language and direction of the interface
+20	Calendar
+21	Jalali (Persian)
+22	Gregorian
+23	Choose the calendar used to show dates
+24	Updates and notifications
+25	Check for updates
+26	Current version: 
+27	Check
+28	New version notification
+29	Show a notification when a new version is available
+30	Enabled • 
+31	 local records (sent in later versions)
+32	Disabled • nothing is sent in this version
+33	Notifications disabled
+34	Could not check for updates; check your internet connection.
+35	You have the latest version of the app.
+36	A new version of the app is available.
+37	Update Qistly
+38	Get the new version
+39	Later
+40	No browser or store is available on this device
+41	App update
+42	Qistly new version notification
+43	A new version of Qistly is available
+44	Tap to get version 
+45	

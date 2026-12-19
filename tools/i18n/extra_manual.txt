@@ -1,0 +1,31 @@
+خانه	Home	الرئيسية	
+بدهی‌ها	Debts	الديون	
+گزارش‌ها	Reports	التقارير	
+درباره	About	حول	
+مدیریت بدهی	Debt Manager	مدير الديون	Qistly
+بدهی‌ها و اقساط	Debts and installments	الديون والأقساط	
+درباره ما	About us	عن التطبيق	
+خلاصه وضعیت بدهی‌های شما	Summary of your debts	ملخص ديونك	
+فهرست تمام بدهی‌ها و اقساط	List of all debts and installments	قائمة كل الديون والأقساط	
+گزارش ماهانه و تجمعی بدهی‌ها	Monthly and cumulative debt reports	تقارير الديون الشهرية والتراكمية	
+امنیت، یادآوری و سرفصل‌ها	Security, reminders and categories	الأمان والتذكير والتصنيفات	
+درباره برنامه و ارسال بازخورد	About the app and sending feedback	عن التطبيق وإرسال الملاحظات	
+ماهانه (هر ۱ ماه)	Monthly (every 1 month)	شهري (كل شهر)	
+هر ۲ ماه	Every 2 months	كل شهرين	
+هر ۳ ماه	Every 3 months	كل 3 أشهر	
+هر ۶ ماه	Every 6 months	كل 6 أشهر	
+سالانه (هر ۱۲ ماه)	Yearly (every 12 months)	سنوي (كل 12 شهراً)	
+یک‌جا	One-time	مرة واحدة	
+ماهانه	Monthly	شهري	
+بانکی ماهانه	Bank monthly	بنكي شهري	
+اقساط متفاوت	Variable installments	أقساط متغيرة	
+بدهی با یک قسط: مبلغ کل، تاریخ سررسید و توضیحات را وارد می‌کنید. مناسب بدهی‌هایی که یک‌باره پرداخت می‌شوند.	A single-installment debt: enter the total amount, due date and notes. Good for debts paid once.	دين بقسط واحد: تُدخل المبلغ الإجمالي وتاريخ الاستحقاق والملاحظات. مناسب للديون التي تُدفع مرة واحدة.	
+مبلغ ثابتی که هر ماه پرداخت می‌کنید، تعداد ماه‌ها و تاریخ اولین سررسید را وارد می‌کنید؛ اقساط مساوی ماهانه به‌صورت خودکار ساخته می‌شوند.	Enter the fixed monthly amount, the number of months and the first due date; equal monthly installments are created automatically.	تُدخل المبلغ الثابت الذي تدفعه كل شهر وعدد الأشهر وتاريخ أول استحقاق؛ وتُنشأ أقساط شهرية متساوية تلقائياً.	
+کل مبلغ وام، درصد وام (اختیاری)، تعداد اقساط و فاصله آن‌ها و تاریخ اولین قسط را وارد می‌کنید؛ مبلغ هر قسط به‌صورت خودکار محاسبه می‌شود.	Enter the total loan amount, the interest rate (optional), the number and interval of installments and the first due date; the installment amount is calculated automatically.	تُدخل إجمالي مبلغ القرض ونسبته (اختياري) وعدد الأقساط والفاصل بينها وتاريخ أول قسط؛ ويُحسب مبلغ كل قسط تلقائياً.	
+تعداد ماه‌ها را وارد می‌کنید و برای هر قسط، مبلغ و تاریخ سررسید آن را جداگانه تعیین می‌کنید؛ مناسب اقساطی که مبلغ یا تاریخشان متفاوت است.	Enter the number of months and set the amount and due date of each installment separately; good for installments with different amounts or dates.	تُدخل عدد الأشهر وتحدد مبلغ وتاريخ استحقاق كل قسط على حدة؛ مناسب للأقساط المختلفة في مبلغها أو تاريخها.	
+\n\n— ارسال‌شده از برنامه «مدیریت بدهی»	\n\n— Sent from the Qistly app	\n\n— أُرسل من تطبيق Qistly	\n\n— ارسال‌شده از برنامه Qistly
+به حروف: 	In words: 	بالكلمات: 	
+زبان، تقویم و واحد پولی	Language, calendar and currency	اللغة والتقويم والوحدة النقدية	
+واحد پولی	Currency	الوحدة النقدية	
+واحد پولی نمایش مبالغ را انتخاب کنید (فقط برچسب مبالغ تغییر می‌کند و مبالغ تبدیل نمی‌شوند)	Choose the currency used to show amounts (only the label changes; amounts are not converted)	اختر وحدة العملة لعرض المبالغ (يتغير الاسم فقط ولا تُحوَّل المبالغ)	
+راهنمای زبان، تقویم و واحد پولی:\n\n• «زبان برنامه»: فارسی، عربی یا انگلیسی. با تغییر زبان، جهت رابط کاربری (راست‌به‌چپ/چپ‌به‌راست)، ارقام و نام سرفصل‌های پیش‌فرض تغییر می‌کند.\n• «تقویم»: شمسی (جلالی) یا میلادی. تقویم پیش‌فرض بر اساس زبان انتخاب می‌شود و می‌توانید آن را دستی تغییر دهید.\n• «واحد پولی»: واحد نمایش مبالغ (تومان، ریال، دلار، یورو، درهم یا دینار). با تغییر واحد پولی فقط برچسب مبالغ عوض می‌شود و اعداد و مبالغ ثبت‌شده تبدیل نمی‌شوند.	Language, calendar and currency help:\n\n• "App language": Persian, Arabic or English. Changing the language changes the interface direction (RTL/LTR), the digits and the default category names.\n• "Calendar": Jalali (Persian) or Gregorian. The default calendar follows the language and you can change it manually.\n• "Currency": the unit used to show amounts (Toman, Rial, US Dollar, Euro, Dirham or Dinar). Changing the currency only changes the amount labels; recorded numbers and amounts are not converted.	دليل اللغة والتقويم والوحدة النقدية:\n\n• «لغة التطبيق»: الفارسية أو العربية أو الإنجليزية. بتغيير اللغة يتغير اتجاه الواجهة (من اليمين/من اليسار) والأرقام وأسماء التصنيفات الافتراضية.\n• «التقويم»: هجري شمسي (فارسي) أو ميلادي. يُختار التقويم الافتراضي حسب اللغة ويمكنك تغييره يدوياً.\n• «الوحدة النقدية»: وحدة عرض المبالغ (تومان أو ريال أو دولار أو يورو أو درهم أو دينار). تغيير الوحدة النقدية يغيّر تسمية المبالغ فقط ولا تُحوَّل الأرقام والمبالغ المسجلة.	

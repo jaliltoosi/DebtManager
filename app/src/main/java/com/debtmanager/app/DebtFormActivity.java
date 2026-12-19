@@ -41,6 +41,17 @@ import java.util.List;
  */
 public class DebtFormActivity extends Activity {
 
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(T.wrap(base));
+    }
+
+    private static String[] translateAll(String[] items) {
+        String[] out = new String[items.length];
+        for (int i = 0; i < items.length; i++) out[i] = T.t(items[i]);
+        return out;
+    }
+
     private static final long DAY = 86400000L;
     private static final int[] INTERVAL_VALUES = {1, 2, 3, 6, 12};
     private static final String[] INTERVAL_NAMES = {"ماهانه (هر ۱ ماه)", "هر ۲ ماه", "هر ۳ ماه", "هر ۶ ماه", "سالانه (هر ۱۲ ماه)"};
@@ -52,7 +63,7 @@ public class DebtFormActivity extends Activity {
     private Debt editing;
 
     private EditText etTitle, etAmount, etCount, etRate, etNotes, etReminderText, etReminderPhone, etDay;
-    private TextView tvCat, tvCatHint, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvCountLabel, tvTypeHint, tvCountHint, btnCountPlus, btnCountMinus, tvDayLabel, tvDayHint;
+    private TextView tvCat, tvCatHint, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvAmountWords, tvCountLabel, tvTypeHint, tvCountHint, btnCountPlus, btnCountMinus, tvDayLabel, tvDayHint;
     private View catDot;
     private FrameLayout catBadge;
     private TextView tvTypeTitle;
@@ -103,7 +114,7 @@ public class DebtFormActivity extends Activity {
 
     private View buildUi() {
         LinearLayout root = Ui.col(this);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(T.dir());
         root.setBackgroundColor(Col.BG);
 
         // نوار بالا
@@ -122,7 +133,7 @@ public class DebtFormActivity extends Activity {
             }
         });
         hrow.addView(back);
-        TextView title = Ui.text(this, editing == null ? "ثبت بدهی جدید" : "ویرایش بدهی", 17, Color.WHITE, true);
+        TextView title = Ui.text(this, editing == null ? T.t("ثبت بدهی جدید") : T.t("ویرایش بدهی"), 17, Color.WHITE, true);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginStart(Ui.dp(this, 12));
         title.setLayoutParams(tlp);
@@ -138,7 +149,7 @@ public class DebtFormActivity extends Activity {
         Ui.click(help, new Runnable() {
             @Override
             public void run() {
-                Help.show(DebtFormActivity.this, "راهنمای ثبت بدهی", Help.FORM);
+                Help.show(DebtFormActivity.this, T.t("راهنمای ثبت بدهی"), Help.FORM);
             }
         });
         hrow.addView(help);
@@ -158,21 +169,21 @@ public class DebtFormActivity extends Activity {
         // ---------- کارت اطلاعات بدهی ----------
         LinearLayout card = Ui.card(this);
         LinearLayout infoHead = Ui.row(this);
-        TextView infoTitle = Ui.text(this, "اطلاعات بدهی", 14, Col.TEXT, true);
+        TextView infoTitle = Ui.text(this, T.t("اطلاعات بدهی"), 14, Col.TEXT, true);
         infoTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         infoHead.addView(infoTitle);
-        infoHead.addView(Help.iconButton(this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 28, "راهنمای ثبت بدهی", Help.FORM));
+        infoHead.addView(Help.iconButton(this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 28, T.t("راهنمای ثبت بدهی"), Help.FORM));
         card.addView(infoHead);
         card.addView(Ui.space(this, 4));
 
-        addField(card, "عنوان بدهی *");
-        etTitle = Ui.input(this, "مثلاً: قسط وام مسکن");
+        addField(card, T.t("عنوان بدهی *"));
+        etTitle = Ui.input(this, T.t("مثلاً: قسط وام مسکن"));
         etTitle.setFilters(new InputFilter[]{new InputFilter.LengthFilter(80)});
         card.addView(etTitle);
 
-        addField(card, "سرفصل بدهی *");
+        addField(card, T.t("سرفصل بدهی *"));
         LinearLayout catBox = Ui.row(this);
-        catBox.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        catBox.setLayoutDirection(T.dir());
         catBox.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.05f), Ui.alpha(Col.PRIMARY, 0.22f), 1.2f, 16));
         Ui.pad(catBox, 12, 10, 12, 10);
         catBadge = new FrameLayout(this);
@@ -182,18 +193,18 @@ public class DebtFormActivity extends Activity {
         catBadge.addView(catDot, new FrameLayout.LayoutParams(Ui.dp(this, 14), Ui.dp(this, 14), Gravity.CENTER));
         catBox.addView(catBadge);
         LinearLayout catCol = Ui.col(this);
-        catCol.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        catCol.setLayoutDirection(T.dir());
         LinearLayout.LayoutParams cclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         cclp.setMarginStart(Ui.dp(this, 10));
         cclp.setMarginEnd(Ui.dp(this, 8));
         catCol.setLayoutParams(cclp);
         tvCat = Ui.text(this, "", 15, Col.TEXT, true);
-        tvCat.setGravity(Gravity.RIGHT);
-        tvCat.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tvCat.setGravity(Gravity.START);
+        tvCat.setTextDirection(T.textDir());
         catCol.addView(tvCat);
         tvCatHint = Ui.text(this, "", 10.5f, Col.MUTED, false);
-        tvCatHint.setGravity(Gravity.RIGHT);
-        tvCatHint.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tvCatHint.setGravity(Gravity.START);
+        tvCatHint.setTextDirection(T.textDir());
         Ui.pad(tvCatHint, 0, 4, 0, 0);
         catCol.addView(tvCatHint);
         catBox.addView(catCol);
@@ -207,23 +218,23 @@ public class DebtFormActivity extends Activity {
         card.addView(catBox);
 
         // نوع بدهی (فقط خواندنی؛ بر اساس نوع سرفصل انتخابی تعیین می‌شود)
-        addField(card, "نوع بدهی");
-        TextView typeSub = Ui.text(this, "نوع بدهی به‌صورت خودکار از روی نوع سرفصل انتخاب‌شده تعیین می‌شود و در این فرم قابل انتخاب دستی نیست؛ برای تغییر نوع، سرفصل را عوض کنید یا نوع سرفصل را از تنظیمات ویرایش کنید.", 11, Col.MUTED, false);
-        typeSub.setGravity(Gravity.RIGHT);
-        typeSub.setTextDirection(View.TEXT_DIRECTION_RTL);
+        addField(card, T.t("نوع بدهی"));
+        TextView typeSub = Ui.text(this, T.t("نوع بدهی به‌صورت خودکار از روی نوع سرفصل انتخاب‌شده تعیین می‌شود و در این فرم قابل انتخاب دستی نیست؛ برای تغییر نوع، سرفصل را عوض کنید یا نوع سرفصل را از تنظیمات ویرایش کنید."), 11, Col.MUTED, false);
+        typeSub.setGravity(Gravity.START);
+        typeSub.setTextDirection(T.textDir());
         Ui.pad(typeSub, 2, 0, 0, 8);
         card.addView(typeSub);
         LinearLayout typeInfo = Ui.col(this);
-        typeInfo.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        typeInfo.setLayoutDirection(T.dir());
         typeInfo.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.06f), Ui.alpha(Col.PRIMARY, 0.20f), 1.2f, 14));
         Ui.pad(typeInfo, 12, 10, 12, 10);
         tvTypeTitle = Ui.text(this, "", 12.5f, Col.PRIMARY, true);
-        tvTypeTitle.setGravity(Gravity.RIGHT);
-        tvTypeTitle.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tvTypeTitle.setGravity(Gravity.START);
+        tvTypeTitle.setTextDirection(T.textDir());
         typeInfo.addView(tvTypeTitle);
         tvTypeHint = Ui.text(this, "", 11.5f, Col.TEXT, false);
-        tvTypeHint.setGravity(Gravity.RIGHT);
-        tvTypeHint.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tvTypeHint.setGravity(Gravity.START);
+        tvTypeHint.setTextDirection(T.textDir());
         Ui.pad(tvTypeHint, 0, 5, 0, 0);
         typeInfo.addView(tvTypeHint);
         LinearLayout.LayoutParams tilp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -232,22 +243,29 @@ public class DebtFormActivity extends Activity {
 
         // مبلغ (یک‌جا / ماهانه / بانکی)
         boxAmount = Ui.col(this);
-        tvAmountLabel = addField(boxAmount, "مبلغ (تومان) *");
-        etAmount = Ui.numberInput(this, "مثلاً: 12,000,000");
+        tvAmountLabel = addField(boxAmount, T.withCurrency(T.t("مبلغ (تومان) *")));
+        etAmount = Ui.numberInput(this, T.t("مثلاً: 12,000,000"));
         etAmount.setFilters(new InputFilter[]{new InputFilter.LengthFilter(18)});
         boxAmount.addView(etAmount);
+        // نمایش زنده مبلغ به حروف
+        tvAmountWords = Ui.text(this, "", 11.5f, Col.PRIMARY, true);
+        tvAmountWords.setGravity(Gravity.START);
+        tvAmountWords.setTextDirection(T.textDir());
+        Ui.pad(tvAmountWords, 2, 6, 2, 2);
+        tvAmountWords.setVisibility(View.GONE);
+        boxAmount.addView(tvAmountWords);
         card.addView(boxAmount);
 
         // تعداد ماه / تعداد اقساط (قابل تایپ یا کم/زیاد کردن با دکمه‌ها)
         boxCount = Ui.col(this);
-        tvCountLabel = addField(boxCount, "تعداد ماه *");
+        tvCountLabel = addField(boxCount, T.t("تعداد ماه *"));
         LinearLayout countRow = Ui.row(this);
-        countRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        countRow.setLayoutDirection(T.dir());
         countRow.setBackground(Ui.roundStroke(this, Col.CARD, 0xFFD3DAE8, 1.2f, 14));
         Ui.pad(countRow, 8, 7, 8, 7);
         btnCountPlus = stepButton("+", Col.PRIMARY);
         countRow.addView(btnCountPlus);
-        etCount = Ui.numberInput(this, "مثلاً: ۱۲");
+        etCount = Ui.numberInput(this, T.t("مثلاً: ۱۲"));
         etCount.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});
         etCount.setGravity(Gravity.CENTER);
         etCount.setTextDirection(View.TEXT_DIRECTION_LTR);
@@ -264,8 +282,8 @@ public class DebtFormActivity extends Activity {
         countRow.addView(btnCountMinus);
         boxCount.addView(countRow);
         tvCountHint = Ui.text(this, "", 10.5f, Col.MUTED, false);
-        tvCountHint.setGravity(Gravity.RIGHT);
-        tvCountHint.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tvCountHint.setGravity(Gravity.START);
+        tvCountHint.setTextDirection(T.textDir());
         Ui.pad(tvCountHint, 2, 7, 2, 0);
         boxCount.addView(tvCountHint);
         card.addView(boxCount);
@@ -274,8 +292,8 @@ public class DebtFormActivity extends Activity {
         boxBank = Ui.row(this);
         LinearLayout colRate = Ui.col(this);
         colRate.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        addField(colRate, "درصد وام (اختیاری)");
-        etRate = Ui.numberInput(this, "مثلاً: 18");
+        addField(colRate, T.t("درصد وام (اختیاری)"));
+        etRate = Ui.numberInput(this, T.t("مثلاً: 18"));
         etRate.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
         etRate.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         colRate.addView(etRate);
@@ -284,7 +302,7 @@ public class DebtFormActivity extends Activity {
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         ilp.setMarginStart(Ui.dp(this, 10));
         colInt.setLayoutParams(ilp);
-        addField(colInt, "فاصله اقساط");
+        addField(colInt, T.t("فاصله اقساط"));
         LinearLayout intBox = Ui.row(this);
         intBox.setBackground(selectBg());
         Ui.pad(intBox, 12, 12, 8, 12);
@@ -304,7 +322,7 @@ public class DebtFormActivity extends Activity {
 
         // اقساط متفاوت
         boxVary = Ui.col(this);
-        TextView varyHint = Ui.text(this, "برای هر ماه/قسط، مبلغ و تاریخ سررسید آن را وارد کنید:", 11.5f, Col.MUTED, false);
+        TextView varyHint = Ui.text(this, T.t("برای هر ماه/قسط، مبلغ و تاریخ سررسید آن را وارد کنید:"), 11.5f, Col.MUTED, false);
         Ui.pad(varyHint, 2, 6, 0, 6);
         boxVary.addView(varyHint);
         varyBox = Ui.col(this);
@@ -313,9 +331,9 @@ public class DebtFormActivity extends Activity {
 
         // تاریخ سررسید (یک‌جا / ماهانه / بانکی)
         dueBoxOuter = Ui.col(this);
-        tvDueLabel = addField(dueBoxOuter, "تاریخ سررسید *");
+        tvDueLabel = addField(dueBoxOuter, T.t("تاریخ سررسید *"));
         LinearLayout dueBox = Ui.row(this);
-        dueBox.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        dueBox.setLayoutDirection(T.dir());
         dueBox.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.06f), Ui.alpha(Col.PRIMARY, 0.22f), 1.2f, 16));
         Ui.pad(dueBox, 12, 11, 12, 11);
         FrameLayout dueIcon = new FrameLayout(this);
@@ -325,14 +343,14 @@ public class DebtFormActivity extends Activity {
                 new FrameLayout.LayoutParams(Ui.dp(this, 19), Ui.dp(this, 19), Gravity.CENTER));
         dueBox.addView(dueIcon);
         tvDue = Ui.text(this, "", 15, Col.TEXT, true);
-        tvDue.setGravity(Gravity.RIGHT);
-        tvDue.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tvDue.setGravity(Gravity.START);
+        tvDue.setTextDirection(T.textDir());
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         dlp.setMarginStart(Ui.dp(this, 10));
         dlp.setMarginEnd(Ui.dp(this, 8));
         tvDue.setLayoutParams(dlp);
         dueBox.addView(tvDue);
-        dueBox.addView(Ui.pill(this, "تغییر", Col.PRIMARY));
+        dueBox.addView(Ui.pill(this, T.t("تغییر"), Col.PRIMARY));
         Ui.click(dueBox, new Runnable() {
             @Override
             public void run() {
@@ -344,9 +362,9 @@ public class DebtFormActivity extends Activity {
 
         // روز پرداخت قسط (فقط برای نوع ماهانه): دریافت شماره روز ۱ تا ۳۱
         dayBoxOuter = Ui.col(this);
-        tvDayLabel = addField(dayBoxOuter, "روز پرداخت قسط *");
+        tvDayLabel = addField(dayBoxOuter, T.t("روز پرداخت قسط *"));
         LinearLayout dayRow = Ui.row(this);
-        dayRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        dayRow.setLayoutDirection(T.dir());
         dayRow.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.06f), Ui.alpha(Col.PRIMARY, 0.22f), 1.2f, 16));
         Ui.pad(dayRow, 12, 9, 12, 9);
         FrameLayout dayIcon = new FrameLayout(this);
@@ -355,7 +373,7 @@ public class DebtFormActivity extends Activity {
         dayIcon.addView(Ui.icon(this, R.drawable.ic_calendar, Col.PRIMARY, 19),
                 new FrameLayout.LayoutParams(Ui.dp(this, 19), Ui.dp(this, 19), Gravity.CENTER));
         dayRow.addView(dayIcon);
-        etDay = Ui.numberInput(this, "مثلاً: ۵");
+        etDay = Ui.numberInput(this, T.t("مثلاً: ۵"));
         etDay.setFilters(new InputFilter[]{new InputFilter.LengthFilter(2)});
         etDay.setGravity(Gravity.CENTER);
         etDay.setTextDirection(View.TEXT_DIRECTION_LTR);
@@ -368,23 +386,23 @@ public class DebtFormActivity extends Activity {
         edlp.setMarginStart(Ui.dp(this, 10));
         edlp.setMarginEnd(Ui.dp(this, 8));
         dayRow.addView(etDay, edlp);
-        dayRow.addView(Ui.pill(this, "روز", Col.PRIMARY));
+        dayRow.addView(Ui.pill(this, T.t("روز"), Col.PRIMARY));
         dayBoxOuter.addView(dayRow);
         tvDayHint = Ui.text(this, "", 11, Col.MUTED, false);
-        tvDayHint.setGravity(Gravity.RIGHT);
-        tvDayHint.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tvDayHint.setGravity(Gravity.START);
+        tvDayHint.setTextDirection(T.textDir());
         Ui.pad(tvDayHint, 2, 7, 2, 0);
         dayBoxOuter.addView(tvDayHint);
         card.addView(dayBoxOuter);
         // روز پیش‌فرض: روز تاریخ سررسید پیش‌فرض (امروز + ۷ روز)
-        etDay.setText(String.valueOf(Jalali.of(dueAt)[2]));
+        etDay.setText(Jalali.faNum(Jalali.of(dueAt)[2]));
 
         tvSummary = Ui.text(this, "", 12, Col.PRIMARY, true);
         Ui.pad(tvSummary, 2, 10, 2, 0);
         card.addView(tvSummary);
 
-        addField(card, "توضیحات (اختیاری)");
-        etNotes = Ui.input(this, "هر توضیح دیگری درباره این بدهی...");
+        addField(card, T.t("توضیحات (اختیاری)"));
+        etNotes = Ui.input(this, T.t("هر توضیح دیگری درباره این بدهی..."));
         etNotes.setSingleLine(false);
         etNotes.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         etNotes.setGravity(Gravity.TOP | Gravity.START);
@@ -400,12 +418,12 @@ public class DebtFormActivity extends Activity {
         LinearLayout r1 = Ui.row(this);
         LinearLayout rc = Ui.col(this);
         rc.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        rc.addView(Ui.text(this, "یادآوری قبل از سررسید", 13.5f, Col.TEXT, true));
-        TextView rsub = Ui.text(this, "در تاریخ و ساعت دلخواه، آلارم و اعلان با متن دلخواه شما ارسال می‌شود", 11, Col.MUTED, false);
+        rc.addView(Ui.text(this, T.t("یادآوری قبل از سررسید"), 13.5f, Col.TEXT, true));
+        TextView rsub = Ui.text(this, T.t("در تاریخ و ساعت دلخواه، آلارم و اعلان با متن دلخواه شما ارسال می‌شود"), 11, Col.MUTED, false);
         Ui.pad(rsub, 0, 4, 0, 0);
         rc.addView(rsub);
         r1.addView(rc);
-        View remHelp = Help.iconButton(this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, "راهنمای یادآوری", Help.FORM_REMINDER);
+        View remHelp = Help.iconButton(this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, T.t("راهنمای یادآوری"), Help.FORM_REMINDER);
         LinearLayout.LayoutParams rhlp = new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30));
         rhlp.setMarginEnd(Ui.dp(this, 8));
         remHelp.setLayoutParams(rhlp);
@@ -416,7 +434,7 @@ public class DebtFormActivity extends Activity {
 
         reminderBox = Ui.col(this);
         LinearLayout rb = Ui.row(this);
-        rb.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        rb.setLayoutDirection(T.dir());
         rb.setBackground(Ui.roundStroke(this, Ui.alpha(Col.ORANGE, 0.08f), Ui.alpha(Col.ORANGE, 0.28f), 1.2f, 14));
         Ui.pad(rb, 10, 10, 10, 10);
         FrameLayout rbIcon = new FrameLayout(this);
@@ -426,14 +444,14 @@ public class DebtFormActivity extends Activity {
                 new FrameLayout.LayoutParams(Ui.dp(this, 18), Ui.dp(this, 18), Gravity.CENTER));
         rb.addView(rbIcon);
         tvReminder = Ui.text(this, "", 13, Col.TEXT, true);
-        tvReminder.setGravity(Gravity.RIGHT);
-        tvReminder.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tvReminder.setGravity(Gravity.START);
+        tvReminder.setTextDirection(T.textDir());
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         rlp.setMarginStart(Ui.dp(this, 9));
         rlp.setMarginEnd(Ui.dp(this, 8));
         tvReminder.setLayoutParams(rlp);
         rb.addView(tvReminder);
-        rb.addView(Ui.pill(this, "تغییر", Col.ORANGE));
+        rb.addView(Ui.pill(this, T.t("تغییر"), Col.ORANGE));
         Ui.click(rb, new Runnable() {
             @Override
             public void run() {
@@ -443,14 +461,14 @@ public class DebtFormActivity extends Activity {
         LinearLayout.LayoutParams rblp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rblp.topMargin = Ui.dp(this, 10);
         reminderBox.addView(rb, rblp);
-        TextView rhint = Ui.text(this, "برای تغییر تاریخ و ساعت یادآوری روی کادر بالا بزنید.", 11, Col.MUTED, false);
+        TextView rhint = Ui.text(this, T.t("برای تغییر تاریخ و ساعت یادآوری روی کادر بالا بزنید."), 11, Col.MUTED, false);
         Ui.pad(rhint, 2, 7, 0, 0);
         reminderBox.addView(rhint);
 
-        TextView ctLabel = Ui.text(this, "متن دلخواه یادآوری (اختیاری)", 12, Col.TEXT, true);
+        TextView ctLabel = Ui.text(this, T.t("متن دلخواه یادآوری (اختیاری)"), 12, Col.TEXT, true);
         Ui.pad(ctLabel, 2, 12, 0, 6);
         reminderBox.addView(ctLabel);
-        etReminderText = Ui.input(this, "مثلاً: قسط وام مسکن را پرداخت کن");
+        etReminderText = Ui.input(this, T.t("مثلاً: قسط وام مسکن را پرداخت کن"));
         etReminderText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});
         reminderBox.addView(etReminderText);
 
@@ -459,8 +477,8 @@ public class DebtFormActivity extends Activity {
         srlp.topMargin = Ui.dp(this, 12);
         LinearLayout srl = Ui.col(this);
         srl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        srl.addView(Ui.text(this, "ارسال پیامک یادآوری", 13, Col.TEXT, true));
-        TextView smsHint = Ui.text(this, "در زمان یادآوری، پیامک به شماره زیر ارسال می‌شود", 11, Col.MUTED, false);
+        srl.addView(Ui.text(this, T.t("ارسال پیامک یادآوری"), 13, Col.TEXT, true));
+        TextView smsHint = Ui.text(this, T.t("در زمان یادآوری، پیامک به شماره زیر ارسال می‌شود"), 11, Col.MUTED, false);
         Ui.pad(smsHint, 0, 4, 0, 0);
         srl.addView(smsHint);
         smsRow.addView(srl);
@@ -469,7 +487,7 @@ public class DebtFormActivity extends Activity {
         reminderBox.addView(smsRow, srlp);
 
         phoneBox = Ui.col(this);
-        etReminderPhone = Ui.input(this, "شماره موبایل، مثلاً 09121234567");
+        etReminderPhone = Ui.input(this, T.t("شماره موبایل، مثلاً 09121234567"));
         etReminderPhone.setInputType(InputType.TYPE_CLASS_PHONE);
         etReminderPhone.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
         etReminderPhone.setFilters(new InputFilter[]{new InputFilter.LengthFilter(20)});
@@ -487,13 +505,13 @@ public class DebtFormActivity extends Activity {
             LinearLayout warn = Ui.col(this);
             warn.setBackground(Ui.round(this, 0xFFFFF6E5, 14));
             Ui.pad(warn, 14, 12, 14, 12);
-            TextView wt = Ui.text(this, "این بدهی " + Jalali.faNum(editing.paidCount) + " قسط پرداخت‌شده دارد. با ذخیره تغییرات، فقط عنوان، سرفصل، توضیحات و یادآوری به‌روزرسانی می‌شود و مبلغ، تعداد و تاریخ اقساط تغییری نمی‌کند.", 11.5f, 0xFF8A5A00, false);
+            TextView wt = Ui.text(this, T.t("این بدهی ") + Jalali.faNum(editing.paidCount) + T.t(" قسط پرداخت‌شده دارد. با ذخیره تغییرات، فقط عنوان، سرفصل، توضیحات و یادآوری به‌روزرسانی می‌شود و مبلغ، تعداد و تاریخ اقساط تغییری نمی‌کند."), 11.5f, 0xFF8A5A00, false);
             warn.addView(wt);
             page.addView(warn);
         }
 
         page.addView(Ui.space(this, 18));
-        tvSave = Ui.button(this, "ذخیره بدهی", Col.PRIMARY, Color.WHITE);
+        tvSave = Ui.button(this, T.t("ذخیره بدهی"), Col.PRIMARY, Color.WHITE);
         Ui.click(tvSave, new Runnable() {
             @Override
             public void run() {
@@ -504,7 +522,7 @@ public class DebtFormActivity extends Activity {
 
         if (editing != null) {
             page.addView(Ui.space(this, 10));
-            TextView del = Ui.outlineButton(this, "حذف بدهی", Col.RED);
+            TextView del = Ui.outlineButton(this, T.t("حذف بدهی"), Col.RED);
             Ui.click(del, new Runnable() {
                 @Override
                 public void run() {
@@ -532,7 +550,7 @@ public class DebtFormActivity extends Activity {
         int cur = (int) Fmt.parse(etCount.getText().toString());
         int base = cur <= 0 ? 12 : cur;
         int next = Math.max(2, Math.min(max, base + delta));
-        etCount.setText(String.valueOf(next));
+        etCount.setText(Jalali.faNum(next));
         etCount.setSelection(etCount.getText().length());
     }
 
@@ -554,7 +572,7 @@ public class DebtFormActivity extends Activity {
         }
         type = Math.max(0, Math.min(3, editing.debtType));
         dueAt = editing.firstDue;
-        etDay.setText(String.valueOf(Jalali.of(dueAt)[2]));
+        etDay.setText(Jalali.faNum(Jalali.of(dueAt)[2]));
         reminderOn = editing.reminderAt > 0;
         reminderAt = editing.reminderAt;
         reminderTouched = reminderOn;
@@ -568,15 +586,15 @@ public class DebtFormActivity extends Activity {
             etAmount.setText(Fmt.group(editing.total));
         } else if (type == 1) {
             int m = Math.max(1, editing.count);
-            etCount.setText(String.valueOf(m));
+            etCount.setText(Jalali.faNum(m));
             etAmount.setText(Fmt.group(editing.total / m));
         } else if (type == 2) {
-            etCount.setText(String.valueOf(Math.max(2, editing.count)));
+            etCount.setText(Jalali.faNum(Math.max(2, editing.count)));
             etAmount.setText(Fmt.group(editing.total));
             etRate.setText("");
         } else {
             int m = Math.max(1, editing.count);
-            etCount.setText(String.valueOf(m));
+            etCount.setText(Jalali.faNum(m));
             varyRows.clear();
             for (Inst i : db.installments(editing.id)) {
                 VaryRow r = new VaryRow();
@@ -594,7 +612,7 @@ public class DebtFormActivity extends Activity {
             }
             rebuildVaryViews();
         }
-        tvSave.setText("ذخیره تغییرات");
+        tvSave.setText(T.t("ذخیره تغییرات"));
         filling = false;
     }
 
@@ -619,6 +637,7 @@ public class DebtFormActivity extends Activity {
                     etAmount.setSelection(f.length());
                     formatting = false;
                 }
+                updateAmountWords();
                 updateSummary();
             }
         });
@@ -640,7 +659,7 @@ public class DebtFormActivity extends Activity {
                         etCount.setError(null);
                         syncVaryRows(n);
                     } else if (n > 120) {
-                        etCount.setError("حداکثر ۱۲۰ ماه");
+                        etCount.setError(T.t("حداکثر ۱۲۰ ماه"));
                     }
                 }
                 updateSummary();
@@ -692,7 +711,7 @@ public class DebtFormActivity extends Activity {
                     dueAt = monthlyDueAt(d);
                     if (!reminderTouched) reminderAt = defaultReminder(dueAt);
                 } else if (d > 31) {
-                    etDay.setError("روز باید بین ۱ تا ۳۱ باشد");
+                    etDay.setError(T.t("روز باید بین ۱ تا ۳۱ باشد"));
                 }
                 updateDayHint();
                 syncReminder();
@@ -729,9 +748,9 @@ public class DebtFormActivity extends Activity {
             type = c.debtType;
             if (type == 3) {
                 int cur = (int) Fmt.parse(etCount.getText().toString());
-                if (cur < 2 || cur > 120) etCount.setText("12");
+                if (cur < 2 || cur > 120) etCount.setText(Jalali.faNum(12));
             } else if (type != 0 && etCount.getText().toString().trim().length() == 0) {
-                etCount.setText("12");
+                etCount.setText(Jalali.faNum(12));
             }
         }
     }
@@ -793,37 +812,37 @@ public class DebtFormActivity extends Activity {
         if (tvDayHint == null) return;
         int d = dayValue();
         if (d < 1 || d > 31) {
-            tvDayHint.setText("روز پرداخت قسط را به‌صورت عددی بین ۱ تا ۳۱ وارد کنید.");
+            tvDayHint.setText(T.t("روز پرداخت قسط را به‌صورت عددی بین ۱ تا ۳۱ وارد کنید."));
             return;
         }
         int[] fd = Jalali.of(dueAt);
-        String note = d > Jalali.monthDays(fd[0], fd[1]) ? " • در ماه‌های کوتاه‌تر، آخرین روز ماه محاسبه می‌شود" : "";
-        tvDayHint.setText("روز " + Jalali.faNum(d) + " هر ماه • اولین قسط: " + Jalali.withWeekday(dueAt) + note);
+        String note = d > Jalali.monthDays(fd[0], fd[1]) ? T.t(" • در ماه‌های کوتاه‌تر، آخرین روز ماه محاسبه می‌شود") : "";
+        tvDayHint.setText(T.t("روز ") + Jalali.faNum(d) + T.t(" هر ماه • اولین قسط: ") + Jalali.withWeekday(dueAt) + note);
     }
 
     private void syncUi() {
         boolean single = type == 0, monthly = type == 1, bank = type == 2, vary = type == 3;
-        if (tvTypeTitle != null) tvTypeTitle.setText("نوع بدهی: " + Debt.TYPE_NAMES[type]);
-        tvTypeHint.setText(Debt.TYPE_DESCRIPTIONS[type]);
+        if (tvTypeTitle != null) tvTypeTitle.setText(T.t("نوع بدهی: ") + T.t(Debt.TYPE_NAMES[type]));
+        tvTypeHint.setText(T.t(Debt.TYPE_DESCRIPTIONS[type]));
         boxAmount.setVisibility(vary ? View.GONE : View.VISIBLE);
         boxCount.setVisibility(single ? View.GONE : View.VISIBLE);
         boxBank.setVisibility(bank ? View.VISIBLE : View.GONE);
         boxVary.setVisibility(vary ? View.VISIBLE : View.GONE);
         dueBoxOuter.setVisibility((vary || monthly) ? View.GONE : View.VISIBLE);
         dayBoxOuter.setVisibility(monthly ? View.VISIBLE : View.GONE);
-        tvAmountLabel.setText(single ? "مبلغ (تومان) *" : monthly ? "مبلغ پرداختی هر ماه (تومان) *" : "کل مبلغ وام (تومان) *");
-        tvCountLabel.setText((monthly || vary) ? "تعداد ماه *" : "تعداد اقساط *");
+        tvAmountLabel.setText(single ? T.withCurrency(T.t("مبلغ (تومان) *")) : monthly ? T.withCurrency(T.t("مبلغ پرداختی هر ماه (تومان) *")) : T.withCurrency(T.t("کل مبلغ وام (تومان) *")));
+        tvCountLabel.setText((monthly || vary) ? T.t("تعداد ماه *") : T.t("تعداد اقساط *"));
         if (vary) {
-            tvCountHint.setText("تعداد ماه را می‌توانید تایپ کنید یا با دکمه‌های + و − تغییر دهید؛ با تغییر آن، ردیف‌های اقساط خودکار اضافه یا کم می‌شوند.");
+            tvCountHint.setText(T.t("تعداد ماه را می‌توانید تایپ کنید یا با دکمه‌های + و − تغییر دهید؛ با تغییر آن، ردیف‌های اقساط خودکار اضافه یا کم می‌شوند."));
         } else if (monthly) {
-            tvCountHint.setText("تعداد ماه را می‌توانید تایپ کنید یا با دکمه‌های + و − تغییر دهید (۲ تا ۳۶۰ ماه).");
+            tvCountHint.setText(T.t("تعداد ماه را می‌توانید تایپ کنید یا با دکمه‌های + و − تغییر دهید (۲ تا ۳۶۰ ماه)."));
         } else if (bank) {
-            tvCountHint.setText("تعداد اقساط را می‌توانید تایپ کنید یا با دکمه‌های + و − تغییر دهید (۲ تا ۳۶۰ قسط).");
+            tvCountHint.setText(T.t("تعداد اقساط را می‌توانید تایپ کنید یا با دکمه‌های + و − تغییر دهید (۲ تا ۳۶۰ قسط)."));
         } else {
             tvCountHint.setText("");
         }
         tvCountHint.setVisibility(single ? View.GONE : View.VISIBLE);
-        tvDueLabel.setText(single ? "تاریخ سررسید *" : "تاریخ سررسید اولین قسط *");
+        tvDueLabel.setText(single ? T.t("تاریخ سررسید *") : T.t("تاریخ سررسید اولین قسط *"));
         tvDue.setText(Jalali.withWeekday(dueAt));
         if (monthly) {
             int d = dayValue();
@@ -848,24 +867,24 @@ public class DebtFormActivity extends Activity {
         if (selInterval < 0 || selInterval >= INTERVAL_NAMES.length) selInterval = 0;
         if (cats.isEmpty()) {
             tvCat.setText("");
-            tvCatHint.setText("سرفصلی تعریف نشده است • برای افزودن بزنید");
+            tvCatHint.setText(T.t("سرفصلی تعریف نشده است • برای افزودن بزنید"));
             catDot.setBackground(Ui.round(this, Col.GRAY, 7));
-            tvInterval.setText(INTERVAL_NAMES[selInterval]);
+            tvInterval.setText(T.t(INTERVAL_NAMES[selInterval]));
             return;
         }
         Category c = cats.get(selCat);
         tvCat.setText(c.name);
-        tvCatHint.setText("نوع این سرفصل: " + c.typeName() + " • برای تغییر سرفصل بزنید");
+        tvCatHint.setText(T.t("نوع این سرفصل: ") + c.typeName() + T.t(" • برای تغییر سرفصل بزنید"));
         catDot.setBackground(Ui.round(this, c.color, 7));
         if (catBadge != null) catBadge.setBackground(Ui.round(this, Ui.alpha(c.color, 0.16f), 11));
-        tvInterval.setText(INTERVAL_NAMES[selInterval]);
+        tvInterval.setText(T.t(INTERVAL_NAMES[selInterval]));
     }
 
     private void syncReminder() {
         if (swRemind.isChecked() != reminderOn) swRemind.setChecked(reminderOn);
         reminderBox.setVisibility(reminderOn ? View.VISIBLE : View.GONE);
         if (reminderAt > 0) {
-            tvReminder.setText(Jalali.withWeekday(reminderAt) + " • ساعت " + Jalali.formatTime(reminderAt));
+            tvReminder.setText(Jalali.withWeekday(reminderAt) + T.t(" • ساعت ") + Jalali.formatTime(reminderAt));
         }
         if (swSms.isChecked() != smsOn) swSms.setChecked(smsOn);
         phoneBox.setVisibility(smsOn ? View.VISIBLE : View.GONE);
@@ -892,7 +911,7 @@ public class DebtFormActivity extends Activity {
             return;
         }
         LinearLayout box = Ui.col(this);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(T.dir());
         Ui.pad(box, 0, 2, 0, 2);
         final int n = cats.size();
         for (int i = 0; i < n; i++) {
@@ -900,7 +919,7 @@ public class DebtFormActivity extends Activity {
             final Category c = cats.get(i);
             boolean selected = idx == selCat;
             LinearLayout r = Ui.row(this);
-            r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            r.setLayoutDirection(T.dir());
             r.setBackground(selected
                     ? Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.08f), Col.PRIMARY, 1.6f, 14)
                     : Ui.round(this, Col.SOFT, 14));
@@ -916,12 +935,12 @@ public class DebtFormActivity extends Activity {
             nlp.setMarginStart(Ui.dp(this, 10));
             nameCol.setLayoutParams(nlp);
             TextView nm = Ui.text(this, c.name, 14, selected ? Col.PRIMARY : Col.TEXT, selected);
-            nm.setGravity(Gravity.RIGHT);
-            nm.setTextDirection(View.TEXT_DIRECTION_RTL);
+            nm.setGravity(Gravity.START);
+            nm.setTextDirection(T.textDir());
             nameCol.addView(nm);
-            TextView typeTv = Ui.text(this, "نوع بدهی: " + c.typeName(), 10.5f, Col.MUTED, false);
-            typeTv.setGravity(Gravity.RIGHT);
-            typeTv.setTextDirection(View.TEXT_DIRECTION_RTL);
+            TextView typeTv = Ui.text(this, T.t("نوع بدهی: ") + c.typeName(), 10.5f, Col.MUTED, false);
+            typeTv.setGravity(Gravity.START);
+            typeTv.setTextDirection(T.textDir());
             Ui.pad(typeTv, 0, 3, 0, 0);
             nameCol.addView(typeTv);
             r.addView(nameCol);
@@ -940,7 +959,7 @@ public class DebtFormActivity extends Activity {
         }
 
         // افزودن سرفصل جدید همراه با تعیین نوع بدهی، در همان فرم ثبت بدهی
-        TextView addCat = Ui.outlineButton(this, "+ افزودن سرفصل جدید با تعیین نوع بدهی", Col.PRIMARY);
+        TextView addCat = Ui.outlineButton(this, T.t("+ افزودن سرفصل جدید با تعیین نوع بدهی"), Col.PRIMARY);
         LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         addLp.topMargin = Ui.dp(this, 12);
         Ui.click(addCat, new Runnable() {
@@ -967,13 +986,13 @@ public class DebtFormActivity extends Activity {
         sv.setClipToPadding(false);
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(box, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        lastPickDialog = Dialogs.sheet(this, R.drawable.ic_label, Col.PRIMARY, "انتخاب سرفصل بدهی",
-                "نوع بدهی برای بدهی جدید از روی نوع سرفصل انتخاب‌شده تعیین می‌شود", sv, 0.56f, "انصراف");
+        lastPickDialog = Dialogs.sheet(this, R.drawable.ic_label, Col.PRIMARY, T.t("انتخاب سرفصل بدهی"),
+                T.t("نوع بدهی برای بدهی جدید از روی نوع سرفصل انتخاب‌شده تعیین می‌شود"), sv, 0.56f, T.t("انصراف"));
     }
 
     private void pickInterval() {
-        Dialogs.list(this, R.drawable.ic_calendar, Col.PRIMARY, "انتخاب فاصله اقساط",
-                "فاصله زمانی بین اقساط را انتخاب کنید", INTERVAL_NAMES, selInterval, new Dialogs.OnPick() {
+        Dialogs.list(this, R.drawable.ic_calendar, Col.PRIMARY, T.t("انتخاب فاصله اقساط"),
+                T.t("فاصله زمانی بین اقساط را انتخاب کنید"), translateAll(INTERVAL_NAMES), selInterval, new Dialogs.OnPick() {
                     @Override
                     public void onPick(int index) {
                         selInterval = index;
@@ -1034,14 +1053,14 @@ public class DebtFormActivity extends Activity {
             final int idx = i;
             final VaryRow r = varyRows.get(i);
             LinearLayout row = Ui.row(this);
-            row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            row.setLayoutDirection(T.dir());
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rlp.bottomMargin = Ui.dp(this, 8);
             row.setLayoutParams(rlp);
-            TextView num = Ui.text(this, "قسط " + Jalali.faNum(i + 1), 11.5f, Col.MUTED, true);
+            TextView num = Ui.text(this, T.t("قسط ") + Jalali.faNum(i + 1), 11.5f, Col.MUTED, true);
             num.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 50), ViewGroup.LayoutParams.WRAP_CONTENT));
             row.addView(num);
-            final EditText amt = Ui.numberInput(this, "مبلغ");
+            final EditText amt = Ui.numberInput(this, T.t("مبلغ"));
             amt.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f);
             amt.setFilters(new InputFilter[]{new InputFilter.LengthFilter(16)});
             amt.addTextChangedListener(new TextWatcher() {
@@ -1065,14 +1084,14 @@ public class DebtFormActivity extends Activity {
             row.addView(amt, alp);
 
             final LinearLayout chip = Ui.row(this);
-            chip.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            chip.setLayoutDirection(T.dir());
             chip.setGravity(Gravity.CENTER);
             chip.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.07f), Ui.alpha(Col.PRIMARY, 0.22f), 1.2f, 11));
             Ui.pad(chip, 8, 9, 8, 9);
             chip.addView(Ui.icon(this, R.drawable.ic_calendar, Col.PRIMARY, 14));
             final TextView dt = Ui.text(this, Jalali.formatShort(r.dueAt), 12, Col.PRIMARY, true);
             dt.setGravity(Gravity.CENTER);
-            dt.setTextDirection(View.TEXT_DIRECTION_RTL);
+            dt.setTextDirection(T.textDir());
             LinearLayout.LayoutParams dtlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             dtlp.setMarginStart(Ui.dp(this, 5));
             chip.addView(dt, dtlp);
@@ -1094,7 +1113,7 @@ public class DebtFormActivity extends Activity {
     private void pickVaryDate(final int idx) {
         if (idx < 0 || idx >= varyRows.size()) return;
         final VaryRow r = varyRows.get(idx);
-        JalaliPicker.pick(this, "تاریخ سررسید قسط " + Jalali.faNum(idx + 1), r.dueAt, new JalaliPicker.Callback() {
+        JalaliPicker.pick(this, T.t("تاریخ سررسید قسط ") + Jalali.faNum(idx + 1), r.dueAt, new JalaliPicker.Callback() {
             @Override
             public void onPick(long millis) {
                 r.dueAt = millis;
@@ -1111,8 +1130,25 @@ public class DebtFormActivity extends Activity {
 
     // ---------------- خلاصه و محاسبات ----------------
 
+    /** نمایش زنده مبلغ واردشده به حروف زیر کادر مبلغ */
+    private void updateAmountWords() {
+        if (tvAmountWords == null) return;
+        if (type == 3) {
+            tvAmountWords.setVisibility(View.GONE);
+            return;
+        }
+        long v = Fmt.parse(etAmount.getText().toString());
+        if (v <= 0) {
+            tvAmountWords.setVisibility(View.GONE);
+            return;
+        }
+        tvAmountWords.setText(T.t("به حروف: ") + Words.toman(v));
+        tvAmountWords.setVisibility(View.VISIBLE);
+    }
+
     private void updateSummary() {
         if (tvSummary == null) return;
+        updateAmountWords();
         if (type == 0) {
             tvSummary.setVisibility(View.GONE);
             return;
@@ -1122,21 +1158,21 @@ public class DebtFormActivity extends Activity {
             long per = Fmt.parse(etAmount.getText().toString());
             int months = monthsValue();
             if (per <= 0 || months < 2) {
-                tvSummary.setText("برای مشاهده مبلغ کل و آخرین قسط، مبلغ هر ماه و تعداد ماه را وارد کنید.");
+                tvSummary.setText(T.t("برای مشاهده مبلغ کل و آخرین قسط، مبلغ هر ماه و تعداد ماه را وارد کنید."));
                 return;
             }
             long total = per * months;
             int day = dayValue();
             long last = (day >= 1 && day <= 31) ? monthlyAt(months - 1, day) : Jalali.plusMonths(dueAt, months - 1);
-            String dayLine = (day >= 1 && day <= 31) ? "روز پرداخت قسط: روز " + Jalali.faNum(day) + " هر ماه" + "\n" : "";
-            tvSummary.setText("مبلغ کل: " + Fmt.money(total) + "\nمبلغ هر قسط: " + Fmt.money(per) + "\n" + dayLine + "آخرین قسط: " + Jalali.format(last));
+            String dayLine = (day >= 1 && day <= 31) ? T.t("روز پرداخت قسط: روز ") + Jalali.faNum(day) + T.t(" هر ماه") + "\n" : "";
+            tvSummary.setText(T.t("مبلغ کل: ") + Fmt.money(total) + T.t("\nمبلغ هر قسط: ") + Fmt.money(per) + "\n" + dayLine + T.t("آخرین قسط: ") + Jalali.format(last));
         } else if (type == 2) {
             long loan = Fmt.parse(etAmount.getText().toString());
             int n = monthsValue();
             int interval = intervalValue();
             double rate = rateValue();
             if (loan <= 0 || n < 2) {
-                tvSummary.setText("برای محاسبه خودکار مبلغ هر قسط، کل مبلغ وام، تعداد اقساط و درصد وام را وارد کنید.");
+                tvSummary.setText(T.t("برای محاسبه خودکار مبلغ هر قسط، کل مبلغ وام، تعداد اقساط و درصد وام را وارد کنید."));
                 return;
             }
             long total = Math.round(loan * (1.0 + rate / 100.0));
@@ -1144,11 +1180,11 @@ public class DebtFormActivity extends Activity {
             long lastAmt = total - base * (n - 1);
             long lastDue = Jalali.plusMonths(dueAt, (n - 1) * interval);
             StringBuilder sb = new StringBuilder();
-            sb.append("مبلغ هر قسط: ").append(Fmt.money(base));
-            if (lastAmt != base) sb.append("  |  آخرین قسط: ").append(Fmt.money(lastAmt));
-            sb.append("\nکل مبلغ بازپرداخت: ").append(Fmt.money(total));
-            if (rate > 0) sb.append("  |  درصد وام: ").append(Jalali.faNum(trimNum(rate))).append("٪");
-            sb.append("\nآخرین قسط: ").append(Jalali.format(lastDue));
+            sb.append(T.t("مبلغ هر قسط: ")).append(Fmt.money(base));
+            if (lastAmt != base) sb.append(T.t("  |  آخرین قسط: ")).append(Fmt.money(lastAmt));
+            sb.append(T.t("\nکل مبلغ بازپرداخت: ")).append(Fmt.money(total));
+            if (rate > 0) sb.append(T.t("  |  درصد وام: ")).append(Jalali.faNum(trimNum(rate))).append(T.t("٪"));
+            sb.append(T.t("\nآخرین قسط: ")).append(Jalali.format(lastDue));
             tvSummary.setText(sb.toString());
         } else if (type == 3) {
             long sum = 0;
@@ -1161,10 +1197,12 @@ public class DebtFormActivity extends Activity {
                 }
             }
             if (varyRows.isEmpty()) {
-                tvSummary.setText("تعداد ماه را وارد کنید تا ردیف‌های هر قسط نمایش داده شود.");
+                tvSummary.setText(T.t("تعداد ماه را وارد کنید تا ردیف‌های هر قسط نمایش داده شود."));
             } else {
-                tvSummary.setText("تعداد اقساط: " + Jalali.faNum(varyRows.size()) + "  •  جمع مبالغ واردشده: " + Fmt.money(sum)
-                        + " (" + Jalali.faNum(filled) + " از " + Jalali.faNum(varyRows.size()) + ")");
+                String varyText = T.t("تعداد اقساط: ") + Jalali.faNum(varyRows.size()) + T.t("  •  جمع مبالغ واردشده: ") + Fmt.money(sum)
+                        + " (" + Jalali.faNum(filled) + T.t(" از ") + Jalali.faNum(varyRows.size()) + ")";
+                if (sum > 0) varyText += "\n" + T.t("به حروف: ") + Words.toman(sum);
+                tvSummary.setText(varyText);
             }
         }
     }
@@ -1181,7 +1219,7 @@ public class DebtFormActivity extends Activity {
     }
 
     private void pickDue() {
-        JalaliPicker.pick(this, "انتخاب تاریخ سررسید", dueAt, new JalaliPicker.Callback() {
+        JalaliPicker.pick(this, T.t("انتخاب تاریخ سررسید"), dueAt, new JalaliPicker.Callback() {
             @Override
             public void onPick(long millis) {
                 dueAt = millis;
@@ -1193,7 +1231,7 @@ public class DebtFormActivity extends Activity {
 
     private void pickReminder() {
         final long base = reminderAt > 0 ? reminderAt : defaultReminder(dueAt);
-        JalaliPicker.pick(this, "تاریخ یادآوری", base, new JalaliPicker.Callback() {
+        JalaliPicker.pick(this, T.t("تاریخ یادآوری"), base, new JalaliPicker.Callback() {
             @Override
             public void onPick(final long millis) {
                 Calendar c = Calendar.getInstance();
@@ -1219,50 +1257,50 @@ public class DebtFormActivity extends Activity {
         if (locked) return true;
         if (type == 0) {
             if (Fmt.parse(etAmount.getText().toString()) <= 0) {
-                etAmount.setError("مبلغ بدهی را وارد کنید");
+                etAmount.setError(T.t("مبلغ بدهی را وارد کنید"));
                 etAmount.requestFocus();
                 return false;
             }
         } else if (type == 1) {
             if (Fmt.parse(etAmount.getText().toString()) <= 0) {
-                etAmount.setError("مبلغ پرداختی هر ماه را وارد کنید");
+                etAmount.setError(T.t("مبلغ پرداختی هر ماه را وارد کنید"));
                 etAmount.requestFocus();
                 return false;
             }
             int m = monthsValue();
             if (m < 2 || m > 360) {
-                etCount.setError("تعداد ماه باید بین ۲ تا ۳۶۰ باشد");
+                etCount.setError(T.t("تعداد ماه باید بین ۲ تا ۳۶۰ باشد"));
                 etCount.requestFocus();
                 return false;
             }
             int day = dayValue();
             if (day < 1 || day > 31) {
-                etDay.setError("روز پرداخت قسط باید بین ۱ تا ۳۱ باشد");
+                etDay.setError(T.t("روز پرداخت قسط باید بین ۱ تا ۳۱ باشد"));
                 etDay.requestFocus();
                 return false;
             }
         } else if (type == 2) {
             if (Fmt.parse(etAmount.getText().toString()) <= 0) {
-                etAmount.setError("کل مبلغ وام را وارد کنید");
+                etAmount.setError(T.t("کل مبلغ وام را وارد کنید"));
                 etAmount.requestFocus();
                 return false;
             }
             int n = monthsValue();
             if (n < 2 || n > 360) {
-                etCount.setError("تعداد اقساط باید بین ۲ تا ۳۶۰ باشد");
+                etCount.setError(T.t("تعداد اقساط باید بین ۲ تا ۳۶۰ باشد"));
                 etCount.requestFocus();
                 return false;
             }
             double rate = rateValue();
             if (rate < 0 || rate > 300) {
-                etRate.setError("درصد وام باید بین ۰ تا ۳۰۰ باشد");
+                etRate.setError(T.t("درصد وام باید بین ۰ تا ۳۰۰ باشد"));
                 etRate.requestFocus();
                 return false;
             }
         } else if (type == 3) {
             int m = monthsValue();
             if (m < 2 || m > 120) {
-                etCount.setError("تعداد ماه باید بین ۲ تا ۱۲۰ باشد");
+                etCount.setError(T.t("تعداد ماه باید بین ۲ تا ۱۲۰ باشد"));
                 etCount.requestFocus();
                 return false;
             }
@@ -1270,7 +1308,7 @@ public class DebtFormActivity extends Activity {
             for (int i = 0; i < varyRows.size(); i++) {
                 VaryRow r = varyRows.get(i);
                 if (Fmt.parse(r.amountText) <= 0) {
-                    String msg = "مبلغ قسط " + Jalali.faNum(i + 1) + " را وارد کنید";
+                    String msg = T.t("مبلغ قسط ") + Jalali.faNum(i + 1) + T.t(" را وارد کنید");
                     if (r.amount != null) {
                         r.amount.setError(msg);
                         r.amount.requestFocus();
@@ -1279,7 +1317,7 @@ public class DebtFormActivity extends Activity {
                     return false;
                 }
                 if (r.dueAt <= 0) {
-                    Ui.toast(this, "تاریخ سررسید قسط " + Jalali.faNum(i + 1) + " را انتخاب کنید");
+                    Ui.toast(this, T.t("تاریخ سررسید قسط ") + Jalali.faNum(i + 1) + T.t(" را انتخاب کنید"));
                     return false;
                 }
             }
@@ -1290,13 +1328,13 @@ public class DebtFormActivity extends Activity {
     private void save() {
         String title = etTitle.getText().toString().trim();
         if (title.length() == 0) {
-            etTitle.setError("عنوان بدهی را وارد کنید");
+            etTitle.setError(T.t("عنوان بدهی را وارد کنید"));
             etTitle.requestFocus();
             return;
         }
         cats = db.categories();
         if (cats.isEmpty()) {
-            Ui.toast(this, "ابتدا یک سرفصل بدهی تعریف کنید");
+            Ui.toast(this, T.t("ابتدا یک سرفصل بدهی تعریف کنید"));
             pickCategory();
             return;
         }
@@ -1306,9 +1344,9 @@ public class DebtFormActivity extends Activity {
         if (reminderOn && smsOn) {
             String phone = etReminderPhone.getText().toString().trim();
             if (!Sms.isValidPhone(phone)) {
-                etReminderPhone.setError("شماره موبایل معتبر وارد کنید (مثلاً 09121234567)");
+                etReminderPhone.setError(T.t("شماره موبایل معتبر وارد کنید (مثلاً 09121234567)"));
                 etReminderPhone.requestFocus();
-                Ui.toast(this, "شماره پیامک یادآوری معتبر نیست");
+                Ui.toast(this, T.t("شماره پیامک یادآوری معتبر نیست"));
                 return;
             }
             if (!Sms.hasPermission(this)) {
@@ -1318,14 +1356,14 @@ public class DebtFormActivity extends Activity {
             }
         }
         if (reminderOn && reminderAt <= System.currentTimeMillis()) {
-            Dialogs.confirm(this, R.drawable.ic_clock, Col.ORANGE, "زمان یادآوری گذشته است",
-                    "تاریخ و ساعت یادآوری انتخابی قبل از زمان فعلی است و اعلان/پیامکی ارسال نمی‌شود. آیا بدهی ذخیره شود؟",
-                    "ذخیره", Col.PRIMARY, new Runnable() {
+            Dialogs.confirm(this, R.drawable.ic_clock, Col.ORANGE, T.t("زمان یادآوری گذشته است"),
+                    T.t("تاریخ و ساعت یادآوری انتخابی قبل از زمان فعلی است و اعلان/پیامکی ارسال نمی‌شود. آیا بدهی ذخیره شود؟"),
+                    T.t("ذخیره"), Col.PRIMARY, new Runnable() {
                         @Override
                         public void run() {
                             persist();
                         }
-                    }, "تغییر یادآوری");
+                    }, T.t("تغییر یادآوری"));
             return;
         }
         persist();
@@ -1337,7 +1375,7 @@ public class DebtFormActivity extends Activity {
         if (requestCode == REQ_SMS && pendingSave) {
             pendingSave = false;
             boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            if (!ok) Ui.toast(this, "مجوز ارسال پیامک داده نشد؛ یادآوری پیامکی ارسال نمی‌شود");
+            if (!ok) Ui.toast(this, T.t("مجوز ارسال پیامک داده نشد؛ یادآوری پیامکی ارسال نمی‌شود"));
             persist();
         }
     }
@@ -1424,10 +1462,10 @@ public class DebtFormActivity extends Activity {
 
         if (editing != null) {
             boolean regen = db.updateDebtFull(d, insts);
-            Ui.toast(this, regen ? "بدهی به‌روزرسانی شد" : "اطلاعات به‌روزرسانی شد؛ اقساط پرداخت‌شده حفظ شد");
+            Ui.toast(this, regen ? T.t("بدهی به‌روزرسانی شد") : T.t("اطلاعات به‌روزرسانی شد؛ اقساط پرداخت‌شده حفظ شد"));
         } else {
             db.importDebt(d, insts);
-            Ui.toast(this, "بدهی با موفقیت ثبت شد");
+            Ui.toast(this, T.t("بدهی با موفقیت ثبت شد"));
         }
         Reminders.rescheduleAll(this);
         setResult(RESULT_OK);
@@ -1435,17 +1473,17 @@ public class DebtFormActivity extends Activity {
     }
 
     private void confirmDelete() {
-        Dialogs.confirm(this, R.drawable.ic_trash, Col.RED, "حذف بدهی",
-                "آیا «" + editing.title + "» و همه اقساط آن حذف شود؟ این عمل قابل بازگشت نیست.",
-                "حذف", Col.RED, new Runnable() {
+        Dialogs.confirm(this, R.drawable.ic_trash, Col.RED, T.t("حذف بدهی"),
+                T.t("آیا «") + editing.title + T.t("» و همه اقساط آن حذف شود؟ این عمل قابل بازگشت نیست."),
+                T.t("حذف"), Col.RED, new Runnable() {
                     @Override
                     public void run() {
                         db.deleteDebt(editId);
                         Reminders.rescheduleAll(DebtFormActivity.this);
-                        Ui.toast(DebtFormActivity.this, "بدهی حذف شد");
+                        Ui.toast(DebtFormActivity.this, T.t("بدهی حذف شد"));
                         setResult(RESULT_OK);
                         finish();
                     }
-                }, "انصراف");
+                }, T.t("انصراف"));
     }
 }

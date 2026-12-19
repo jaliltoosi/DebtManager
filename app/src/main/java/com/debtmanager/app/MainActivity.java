@@ -31,6 +31,11 @@ import java.util.List;
 
 public class MainActivity extends Activity {
 
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(T.wrap(base));
+    }
+
     public static final int TAB_HOME = 0, TAB_DEBTS = 1, TAB_REPORTS = 2, TAB_SETTINGS = 3, TAB_ABOUT = 4;
     public static final int REQ_FORM = 1001;
     public static final int REQ_NOTIF = 1002;
@@ -70,8 +75,15 @@ public class MainActivity extends Activity {
             unlocked = true;
             selectTab(TAB_HOME);
             scheduleTour();
+            startupTasks();
         }
         handleIntent(getIntent());
+    }
+
+    /** بررسی به‌روزرسانی و ثبت رضایت اطلاع‌رسانی نسخه جدید */
+    private void startupTasks() {
+        Updater.maybeAutoCheck(this);
+        InstallReport.onLaunch(this);
     }
 
     /** نمایش تور معرفی بخش‌ها در اولین اجرای برنامه */
@@ -104,6 +116,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (unlocked) PlayUpdate.resume(this);
         if (LockManager.hasPin(this) && !unlocked) {
             if (lockOverlay == null) showLock();
         } else if (unlocked && built && needRefresh) {
@@ -132,7 +145,7 @@ public class MainActivity extends Activity {
 
     private void buildRoot() {
         root = new FrameLayout(this);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(T.dir());
         root.setBackgroundColor(Col.BG);
 
         LinearLayout mainRoot = Ui.col(this);
@@ -178,7 +191,7 @@ public class MainActivity extends Activity {
         Ui.click(help, new Runnable() {
             @Override
             public void run() {
-                Help.show(MainActivity.this, HEAD_TITLES[tab] + " — راهنما", Help.TAB_HELP[Math.max(0, Math.min(4, tab))]);
+                Help.show(MainActivity.this, T.t(HEAD_TITLES[tab]) + T.t(" — راهنما"), Help.TAB_HELP[Math.max(0, Math.min(4, tab))]);
             }
         });
         hrow.addView(help);
@@ -199,7 +212,7 @@ public class MainActivity extends Activity {
             item.setGravity(Gravity.CENTER);
             item.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             ImageView ic = Ui.icon(this, NAV_ICONS[i], Col.MUTED, 23);
-            TextView lb = Ui.text(this, NAV_TITLES[i], 10.5f, Col.MUTED, false);
+            TextView lb = Ui.text(this, T.t(NAV_TITLES[i]), 10.5f, Col.MUTED, false);
             lb.setGravity(Gravity.CENTER);
             Ui.pad(lb, 0, 4, 0, 0);
             item.addView(ic);
@@ -224,8 +237,8 @@ public class MainActivity extends Activity {
     public void selectTab(int i) {
         tab = i;
         built = true;
-        headerTitle.setText(HEAD_TITLES[i]);
-        headerSub.setText(HEAD_SUBS[i]);
+        headerTitle.setText(T.t(HEAD_TITLES[i]));
+        headerSub.setText(T.t(HEAD_SUBS[i]));
         addBtn.setVisibility(i == TAB_HOME || i == TAB_DEBTS ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 5; k++) {
             int c = k == i ? Col.PRIMARY : Col.MUTED;
@@ -278,6 +291,13 @@ public class MainActivity extends Activity {
             refresh();
         } else if (requestCode == REQ_IMPORT) {
             if (resultCode == RESULT_OK && data != null) handleImport(data);
+        } else if (requestCode == PlayUpdate.REQ_PLAY_UPDATE) {
+            if (resultCode == RESULT_OK) {
+                PlayUpdate.complete(this);
+                Ui.toast(this, T.t("به‌روزرسانی با موفقیت دانلود شد؛ برای تکمیل، برنامه دوباره باز می‌شود"));
+            } else {
+                Ui.toast(this, T.t("به‌روزرسانی لغو شد"));
+            }
         }
     }
 
@@ -293,15 +313,15 @@ public class MainActivity extends Activity {
             startActivityForResult(i, REQ_IMPORT);
         } catch (Throwable t) {
             internalNav = false;
-            Ui.toast(this, "امکان انتخاب فایل در این دستگاه وجود ندارد");
+            Ui.toast(this, T.t("امکان انتخاب فایل در این دستگاه وجود ندارد"));
         }
     }
 
     private String readPickedFile(Intent data) throws Exception {
         android.net.Uri uri = data.getData();
-        if (uri == null) throw new IllegalArgumentException("فایلی انتخاب نشد");
+        if (uri == null) throw new IllegalArgumentException(T.t("فایلی انتخاب نشد"));
         java.io.InputStream in = getContentResolver().openInputStream(uri);
-        if (in == null) throw new IllegalArgumentException("امکان خواندن فایل وجود ندارد");
+        if (in == null) throw new IllegalArgumentException(T.t("امکان خواندن فایل وجود ندارد"));
         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n, total = 0;
@@ -309,7 +329,7 @@ public class MainActivity extends Activity {
             total += n;
             if (total > 20 * 1024 * 1024) {
                 in.close();
-                throw new IllegalArgumentException("حجم فایل بیشتر از ۲۰ مگابایت است");
+                throw new IllegalArgumentException(T.t("حجم فایل بیشتر از ۲۰ مگابایت است"));
             }
             bos.write(buf, 0, n);
         }
@@ -323,27 +343,27 @@ public class MainActivity extends Activity {
             backup = Export.parseBackup(readPickedFile(data));
         } catch (Throwable t) {
             String msg = t.getMessage();
-            if (msg == null || msg.trim().length() == 0) msg = "فایل انتخاب‌شده یک فایل خروجی معتبر نیست";
-            Dialogs.message(this, R.drawable.ic_close, Col.RED, "خطا در بارگذاری", msg);
+            if (msg == null || msg.trim().length() == 0) msg = T.t("فایل انتخاب‌شده یک فایل خروجی معتبر نیست");
+            Dialogs.message(this, R.drawable.ic_close, Col.RED, T.t("خطا در بارگذاری"), msg);
             return;
         }
-        String info = "فایل خروجی شامل " + Jalali.faNum(backup.cats.size()) + " سرفصل و " + Jalali.faNum(backup.debts.size()) + " بدهی است.";
+        String info = T.t("فایل خروجی شامل ") + Jalali.faNum(backup.cats.size()) + T.t(" سرفصل و ") + Jalali.faNum(backup.debts.size()) + T.t(" بدهی است.");
         String dup = Export.duplicatesReport(db, backup);
         if (dup == null) {
-            Dialogs.confirm(this, R.drawable.ic_wallet, Col.PRIMARY, "بارگذاری بدهی‌ها و سرفصل‌ها",
-                    info + "\n\nهیچ مورد تکراری پیدا نشد. بارگذاری انجام شود؟",
-                    "بارگذاری", Col.PRIMARY, new Runnable() {
+            Dialogs.confirm(this, R.drawable.ic_wallet, Col.PRIMARY, T.t("بارگذاری بدهی‌ها و سرفصل‌ها"),
+                    info + T.t("\n\nهیچ مورد تکراری پیدا نشد. بارگذاری انجام شود؟"),
+                    T.t("بارگذاری"), Col.PRIMARY, new Runnable() {
                         @Override
                         public void run() {
                             applyImport(backup, false);
                         }
-                    }, "انصراف");
+                    }, T.t("انصراف"));
         } else {
-            String msg = info + "\n\nموارد تکراری پیدا شد:\n" + dup + "\n\n"
-                    + "• «جایگزینی»: سرفصل یا بدهی تکراری موجود، با نسخه داخل فایل جایگزین می‌شود (اقساط قبلی آن حذف می‌شود).\n"
-                    + "• «افزودن با نام جدید»: موارد موجود دست‌نخورده می‌مانند و نسخه تکراری با پسوند «(تکراری)» به فهرست اضافه می‌شود.";
-            Dialogs.actions(this, R.drawable.ic_list, Col.ORANGE, "موارد تکراری در فایل خروجی", msg,
-                    new String[]{"جایگزینی", "افزودن با نام جدید", "انصراف"},
+            String msg = info + T.t("\n\nموارد تکراری پیدا شد:\n") + dup + "\n\n"
+                    + T.t("• «جایگزینی»: سرفصل یا بدهی تکراری موجود، با نسخه داخل فایل جایگزین می‌شود (اقساط قبلی آن حذف می‌شود).\n")
+                    + T.t("• «افزودن با نام جدید»: موارد موجود دست‌نخورده می‌مانند و نسخه تکراری با پسوند «(تکراری)» به فهرست اضافه می‌شود.");
+            Dialogs.actions(this, R.drawable.ic_list, Col.ORANGE, T.t("موارد تکراری در فایل خروجی"), msg,
+                    new String[]{T.t("جایگزینی"), T.t("افزودن با نام جدید"), T.t("انصراف")},
                     new int[]{Col.PRIMARY, Col.TEAL, Col.GRAY},
                     new Runnable[]{
                             new Runnable() {
@@ -368,10 +388,10 @@ public class MainActivity extends Activity {
             String summary = Export.applyBackup(db, backup, replace);
             Reminders.rescheduleAll(this);
             refresh();
-            Dialogs.message(this, R.drawable.ic_check, Col.GREEN, "نتیجه بارگذاری", summary);
+            Dialogs.message(this, R.drawable.ic_check, Col.GREEN, T.t("نتیجه بارگذاری"), summary);
         } catch (Throwable t) {
-            Dialogs.message(this, R.drawable.ic_close, Col.RED, "خطا در بارگذاری",
-                    "بارگذاری کامل نشد: " + t.getMessage());
+            Dialogs.message(this, R.drawable.ic_close, Col.RED, T.t("خطا در بارگذاری"),
+                    T.t("بارگذاری کامل نشد: ") + t.getMessage());
         }
     }
 
@@ -380,7 +400,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_NOTIF) {
             boolean ok = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
-            Ui.toast(this, ok ? "اعلان‌ها فعال شد" : "اجازه اعلان داده نشد؛ می‌توانید از تنظیمات فعال کنید");
+            Ui.toast(this, ok ? T.t("اعلان‌ها فعال شد") : T.t("اجازه اعلان داده نشد؛ می‌توانید از تنظیمات فعال کنید"));
             refresh();
         }
     }
@@ -402,17 +422,17 @@ public class MainActivity extends Activity {
         logo.addView(li, new FrameLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36), Gravity.CENTER));
         v.addView(logo);
 
-        TextView t = Ui.text(this, "ورود به برنامه", 20, Col.TEXT, true);
+        TextView t = Ui.text(this, T.t("ورود به برنامه"), 20, Col.TEXT, true);
         t.setGravity(Gravity.CENTER);
         Ui.pad(t, 0, 18, 0, 0);
         v.addView(t);
 
-        TextView s = Ui.text(this, "برای مشاهده اطلاعات، رمز عبور خود را وارد کنید", 12, Col.MUTED, false);
+        TextView s = Ui.text(this, T.t("برای مشاهده اطلاعات، رمز عبور خود را وارد کنید"), 12, Col.MUTED, false);
         s.setGravity(Gravity.CENTER);
         Ui.pad(s, 0, 7, 0, 0);
         v.addView(s);
 
-        final EditText pin = Ui.input(this, "رمز عبور");
+        final EditText pin = Ui.input(this, T.t("رمز عبور"));
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         pin.setGravity(Gravity.CENTER);
         pin.setTextSize(22);
@@ -435,7 +455,7 @@ public class MainActivity extends Activity {
             public void run() {
                 String code = pin.getText().toString().trim();
                 if (code.length() == 0) {
-                    err.setText("رمز عبور را وارد کنید");
+                    err.setText(T.t("رمز عبور را وارد کنید"));
                     return;
                 }
                 if (LockManager.verify(MainActivity.this, code)) {
@@ -444,13 +464,13 @@ public class MainActivity extends Activity {
                 } else {
                     int n = LockManager.failedAttempts(MainActivity.this) + 1;
                     LockManager.setFailedAttempts(MainActivity.this, n);
-                    err.setText("رمز عبور نادرست است" + (n >= 3 ? " • " + Jalali.faNum(n) + " تلاش ناموفق" : ""));
+                    err.setText(T.t("رمز عبور نادرست است") + (n >= 3 ? " • " + Jalali.faNum(n) + T.t(" تلاش ناموفق") : ""));
                     pin.setText("");
                 }
             }
         };
 
-        TextView btn = Ui.button(this, "ورود", Col.PRIMARY, Color.WHITE);
+        TextView btn = Ui.button(this, T.t("ورود"), Col.PRIMARY, Color.WHITE);
         Ui.click(btn, tryLogin);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.topMargin = Ui.dp(this, 4);
@@ -458,7 +478,7 @@ public class MainActivity extends Activity {
 
         final boolean bio = LockManager.isBiometricEnabled(this) && LockManager.isBiometricAvailable(this);
         if (bio) {
-            TextView bb = Ui.outlineButton(this, "ورود با اثر انگشت", Col.PRIMARY);
+            TextView bb = Ui.outlineButton(this, T.t("ورود با اثر انگشت"), Col.PRIMARY);
             Ui.click(bb, new Runnable() {
                 @Override
                 public void run() {
@@ -470,7 +490,7 @@ public class MainActivity extends Activity {
             v.addView(bb, lp2);
         }
 
-        TextView forgot = Ui.text(this, "رمز عبور را فراموش کرده‌ام", 12, Col.MUTED, false);
+        TextView forgot = Ui.text(this, T.t("رمز عبور را فراموش کرده‌ام"), 12, Col.MUTED, false);
         forgot.setGravity(Gravity.CENTER);
         Ui.pad(forgot, 0, 20, 0, 0);
         Ui.click(forgot, new Runnable() {
@@ -506,7 +526,7 @@ public class MainActivity extends Activity {
     }
 
     private void promptBiometric(final TextView err) {
-        BiometricHelper.prompt(this, "ورود با اثر انگشت", "انگشت خود را روی حسگر قرار دهید", "استفاده از رمز عبور",
+        BiometricHelper.prompt(this, T.t("ورود با اثر انگشت"), T.t("انگشت خود را روی حسگر قرار دهید"), T.t("استفاده از رمز عبور"),
                 new Runnable() {
                     @Override
                     public void run() {
@@ -516,22 +536,22 @@ public class MainActivity extends Activity {
                 new Runnable() {
                     @Override
                     public void run() {
-                        err.setText("ورود بیومتریک ممکن نشد؛ از رمز عبور استفاده کنید");
+                        err.setText(T.t("ورود بیومتریک ممکن نشد؛ از رمز عبور استفاده کنید"));
                     }
                 });
     }
 
     private void forgotPin() {
-        Dialogs.confirm(this, R.drawable.ic_lock, Col.RED, "بازیابی رمز عبور",
-                "در صورت فراموشی رمز عبور، تنها راه بازیابی، حذف کامل اطلاعات برنامه است. آیا ادامه می‌دهید؟",
-                "حذف داده‌ها و ادامه", Col.RED, new Runnable() {
+        Dialogs.confirm(this, R.drawable.ic_lock, Col.RED, T.t("بازیابی رمز عبور"),
+                T.t("در صورت فراموشی رمز عبور، تنها راه بازیابی، حذف کامل اطلاعات برنامه است. آیا ادامه می‌دهید؟"),
+                T.t("حذف داده‌ها و ادامه"), Col.RED, new Runnable() {
                     @Override
                     public void run() {
                         LockManager.wipeAll(MainActivity.this);
                         Reminders.rescheduleAll(MainActivity.this);
                         recreate();
                     }
-                }, "انصراف");
+                }, T.t("انصراف"));
     }
 
     private void unlock() {
@@ -550,6 +570,7 @@ public class MainActivity extends Activity {
         } else {
             scheduleTour();
         }
+        startupTasks();
     }
 
     // ---------------- جزئیات بدهی ----------------
@@ -570,7 +591,7 @@ public class MainActivity extends Activity {
         top.addView(Ui.pill(this, d.categoryName, d.color));
         box.addView(top);
 
-        TextView created = Ui.text(this, "نوع: " + d.typeName() + " • ثبت شده در " + Jalali.formatShort(d.createdAt) + " • " + Jalali.faNum(insts.size()) + " قسط", 11, Col.MUTED, false);
+        TextView created = Ui.text(this, T.t("نوع: ") + d.typeName() + T.t(" • ثبت شده در ") + Jalali.formatShort(d.createdAt) + " • " + Jalali.faNum(insts.size()) + T.t(" قسط"), 11, Col.MUTED, false);
         Ui.pad(created, 0, 6, 0, 0);
         box.addView(created);
         box.addView(Ui.space(this, 14));
@@ -581,14 +602,14 @@ public class MainActivity extends Activity {
         LinearLayout sumRow = Ui.row(this);
         LinearLayout c1 = Ui.col(this);
         c1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        c1.addView(Ui.label(this, "مبلغ کل"));
+        c1.addView(Ui.label(this, T.t("مبلغ کل")));
         TextView tvTotal = Ui.text(this, Fmt.money(d.total), 14, Col.TEXT, true);
         Ui.pad(tvTotal, 0, 4, 0, 0);
         c1.addView(tvTotal);
         sumRow.addView(c1);
         LinearLayout c2 = Ui.col(this);
         c2.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        c2.addView(Ui.label(this, "باقی‌مانده"));
+        c2.addView(Ui.label(this, T.t("باقی‌مانده")));
         TextView tvRem = Ui.text(this, Fmt.money(d.remaining()), 14, d.settled() ? Col.GREEN : Col.RED, true);
         Ui.pad(tvRem, 0, 4, 0, 0);
         c2.addView(tvRem);
@@ -596,14 +617,19 @@ public class MainActivity extends Activity {
         sum.addView(sumRow);
         sum.addView(Ui.space(this, 10));
         sum.addView(Ui.progress(this, d.progress(), d.settled() ? Col.GREEN : d.color));
-        TextView paidTxt = Ui.text(this, "پرداخت‌شده: " + Fmt.money(d.paid) + " (" + Jalali.faNum(d.progress()) + "٪)", 11, Col.MUTED, false);
+        TextView paidTxt = Ui.text(this, T.t("پرداخت‌شده: ") + Fmt.money(d.paid) + " (" + Jalali.faNum(d.progress()) + T.t("٪)"), 11, Col.MUTED, false);
         Ui.pad(paidTxt, 0, 8, 0, 0);
         sum.addView(paidTxt);
+        TextView wordsTxt = Ui.text(this, T.t("به حروف: ") + Words.toman(d.total), 11.5f, Col.MUTED, false);
+        wordsTxt.setGravity(Gravity.START);
+        wordsTxt.setTextDirection(T.textDir());
+        Ui.pad(wordsTxt, 0, 5, 0, 0);
+        sum.addView(wordsTxt);
         box.addView(sum);
 
         if (d.notes != null && d.notes.trim().length() > 0) {
             box.addView(Ui.space(this, 12));
-            box.addView(Ui.label(this, "توضیحات"));
+            box.addView(Ui.label(this, T.t("توضیحات")));
             TextView n = Ui.text(this, d.notes, 13, Col.TEXT, false);
             Ui.pad(n, 0, 5, 0, 0);
             box.addView(n);
@@ -612,12 +638,12 @@ public class MainActivity extends Activity {
             box.addView(Ui.space(this, 12));
             LinearLayout rr = Ui.row(this);
             rr.addView(Ui.icon(this, R.drawable.ic_bell, Col.ORANGE, 16));
-            String rtText = "  یادآوری: " + Jalali.formatDateTime(d.reminderAt);
+            String rtText = T.t("  یادآوری: ") + Jalali.formatDateTime(d.reminderAt);
             if (d.reminderText != null && d.reminderText.trim().length() > 0) {
-                rtText += "\n  متن: " + d.reminderText.trim();
+                rtText += T.t("\n  متن: ") + d.reminderText.trim();
             }
             if (d.reminderPhone != null && d.reminderPhone.trim().length() > 0) {
-                rtText += "\n  پیامک به: " + d.reminderPhone.trim();
+                rtText += T.t("\n  پیامک به: ") + d.reminderPhone.trim();
             }
             TextView rt = Ui.text(this, rtText, 12, Col.TEXT, false);
             rr.addView(rt);
@@ -626,10 +652,10 @@ public class MainActivity extends Activity {
 
         box.addView(Ui.space(this, 12));
         LinearLayout instHead = Ui.row(this);
-        TextView instTitle = Ui.text(this, "اقساط", 14, Col.TEXT, true);
+        TextView instTitle = Ui.text(this, T.t("اقساط"), 14, Col.TEXT, true);
         instTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         instHead.addView(instTitle);
-        instHead.addView(Help.iconButton(this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, "راهنمای اقساط", Help.DETAIL_INSTALLMENTS));
+        instHead.addView(Help.iconButton(this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, T.t("راهنمای اقساط"), Help.DETAIL_INSTALLMENTS));
         box.addView(instHead);
         box.addView(Ui.space(this, 8));
 
@@ -658,7 +684,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             mlp.setMarginStart(Ui.dp(this, 10));
             mid.setLayoutParams(mlp);
-            TextView l1 = Ui.text(this, "قسط " + Jalali.faNum(inst.seq) + (inst.paid ? " • پرداخت‌شده" : ""), 13, inst.paid ? Col.MUTED : Col.TEXT, true);
+            TextView l1 = Ui.text(this, T.t("قسط ") + Jalali.faNum(inst.seq) + (inst.paid ? T.t(" • پرداخت‌شده") : ""), 13, inst.paid ? Col.MUTED : Col.TEXT, true);
             mid.addView(l1);
             int days = Jalali.daysUntil(inst.dueAt);
             int dc = Col.MUTED;
@@ -686,29 +712,29 @@ public class MainActivity extends Activity {
             });
             box.addView(r);
         }
-        TextView hint = Ui.text(this, "برای ثبت پرداخت یا لغو آن، روی هر قسط بزنید.", 11, Col.MUTED, false);
+        TextView hint = Ui.text(this, T.t("برای ثبت پرداخت یا لغو آن، روی هر قسط بزنید."), 11, Col.MUTED, false);
         hint.setGravity(Gravity.CENTER);
         Ui.pad(hint, 0, 2, 0, 8);
         box.addView(hint);
 
-        TextView shareBtn = Ui.outlineButton(this, "اشتراک‌گذاری این بدهی", Col.PRIMARY);
+        TextView shareBtn = Ui.outlineButton(this, T.t("اشتراک‌گذاری این بدهی"), Col.PRIMARY);
         LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         shlp.bottomMargin = Ui.dp(this, 10);
         box.addView(shareBtn, shlp);
         Ui.click(shareBtn, new Runnable() {
             @Override
             public void run() {
-                Export.shareText(MainActivity.this, "اشتراک‌گذاری بدهی", Export.debtText(MainActivity.this, d, insts));
+                Export.shareText(MainActivity.this, T.t("اشتراک‌گذاری بدهی"), Export.debtText(MainActivity.this, d, insts));
             }
         });
 
         LinearLayout actions = Ui.row(this);
-        TextView edit = Ui.outlineButton(this, "ویرایش", Col.PRIMARY);
+        TextView edit = Ui.outlineButton(this, T.t("ویرایش"), Col.PRIMARY);
         edit.setLayoutParams(weightLp(1f, 0));
-        TextView del = Ui.outlineButton(this, "حذف", Col.RED);
+        TextView del = Ui.outlineButton(this, T.t("حذف"), Col.RED);
         LinearLayout.LayoutParams dlp = weightLp(1f, 8);
         del.setLayoutParams(dlp);
-        TextView close = Ui.outlineButton(this, "بستن", Col.GRAY);
+        TextView close = Ui.outlineButton(this, T.t("بستن"), Col.GRAY);
         close.setLayoutParams(weightLp(1f, 8));
         actions.addView(edit);
         actions.addView(del);
@@ -744,7 +770,7 @@ public class MainActivity extends Activity {
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f), WindowManager.LayoutParams.WRAP_CONTENT);
-            w.getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            w.getDecorView().setLayoutDirection(T.dir());
         }
         scroll.post(new Runnable() {
             @Override
@@ -766,16 +792,16 @@ public class MainActivity extends Activity {
     }
 
     public void confirmDelete(final long id, String title) {
-        Dialogs.confirm(this, R.drawable.ic_trash, Col.RED, "حذف بدهی",
-                "آیا «" + title + "» و همه اقساط آن حذف شود؟ این عمل قابل بازگشت نیست.",
-                "حذف", Col.RED, new Runnable() {
+        Dialogs.confirm(this, R.drawable.ic_trash, Col.RED, T.t("حذف بدهی"),
+                T.t("آیا «") + title + T.t("» و همه اقساط آن حذف شود؟ این عمل قابل بازگشت نیست."),
+                T.t("حذف"), Col.RED, new Runnable() {
                     @Override
                     public void run() {
                         db.deleteDebt(id);
                         Reminders.rescheduleAll(MainActivity.this);
                         refresh();
-                        Ui.toast(MainActivity.this, "بدهی حذف شد");
+                        Ui.toast(MainActivity.this, T.t("بدهی حذف شد"));
                     }
-                }, "انصراف");
+                }, T.t("انصراف"));
     }
 }

@@ -53,8 +53,8 @@ public class ReportsScreen {
         LinearLayout seg = Ui.row(a);
         seg.setBackground(Ui.round(a, Col.SOFT, 14));
         Ui.pad(seg, 4, 4, 4, 4);
-        segMonth = segBtn("گزارش ماهانه", 0);
-        segCum = segBtn("جمع تا تاریخ", 1);
+        segMonth = segBtn(T.t("گزارش ماهانه"), 0);
+        segCum = segBtn(T.t("جمع تا تاریخ"), 1);
         seg.addView(segMonth);
         seg.addView(segCum);
         page.addView(seg);
@@ -63,10 +63,10 @@ public class ReportsScreen {
         LinearLayout filter = Ui.col(a);
         Ui.pad(filter, 0, 12, 0, 0);
         LinearLayout flRow = Ui.row(a);
-        TextView fl = Ui.text(a, "سرفصل گزارش", 12, Col.TEXT, true);
+        TextView fl = Ui.text(a, T.t("سرفصل گزارش"), 12, Col.TEXT, true);
         fl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         flRow.addView(fl);
-        flRow.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, "راهنمای گزارش‌ها", Help.TAB_HELP[2]));
+        flRow.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, T.t("راهنمای گزارش‌ها"), Help.TAB_HELP[2]));
         LinearLayout.LayoutParams frlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         frlp.bottomMargin = Ui.dp(a, 4);
         filter.addView(flRow, frlp);
@@ -82,7 +82,7 @@ public class ReportsScreen {
         catCol.setLayoutParams(cclp);
         tvCat = Ui.text(a, "", 15, Col.TEXT, true);
         catCol.addView(tvCat);
-        TextView catHint = Ui.text(a, "برای انتخاب سرفصل، این کادر را بزنید", 10.5f, Col.MUTED, false);
+        TextView catHint = Ui.text(a, T.t("برای انتخاب سرفصل، این کادر را بزنید"), 10.5f, Col.MUTED, false);
         Ui.pad(catHint, 0, 4, 0, 0);
         catCol.addView(catHint);
         catBox.addView(catCol);
@@ -110,7 +110,7 @@ public class ReportsScreen {
         if (cats == null) cats = a.db.categories();
         if (catIndex < 0 || catIndex > cats.size()) catIndex = 0;
         if (catIndex == 0) {
-            tvCat.setText("همه سرفصل‌ها");
+            tvCat.setText(T.t("همه سرفصل‌ها"));
             catDot.setBackground(Ui.round(a, Col.PRIMARY, 6));
         } else {
             Category c = cats.get(catIndex - 1);
@@ -127,11 +127,11 @@ public class ReportsScreen {
         Ui.pad(box, 0, 2, 0, 2);
         for (int i = 0; i <= n; i++) {
             final int idx = i;
-            final String name = i == 0 ? "همه سرفصل‌ها" : cats.get(i - 1).name;
+            final String name = i == 0 ? T.t("همه سرفصل‌ها") : cats.get(i - 1).name;
             final int color = i == 0 ? Col.PRIMARY : cats.get(i - 1).color;
             boolean selected = idx == catIndex;
             LinearLayout r = Ui.row(a);
-            r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            r.setLayoutDirection(T.dir());
             r.setBackground(selected
                     ? Ui.roundStroke(a, Ui.alpha(Col.PRIMARY, 0.08f), Col.PRIMARY, 1.6f, 14)
                     : Ui.round(a, Col.SOFT, 14));
@@ -143,8 +143,8 @@ public class ReportsScreen {
             dot.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 12), Ui.dp(a, 12)));
             r.addView(dot);
             TextView nm = Ui.text(a, name, 14, selected ? Col.PRIMARY : Col.TEXT, selected);
-            nm.setGravity(Gravity.RIGHT);
-            nm.setTextDirection(View.TEXT_DIRECTION_RTL);
+            nm.setGravity(Gravity.START);
+            nm.setTextDirection(T.textDir());
             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             nlp.setMarginStart(Ui.dp(a, 10));
             nm.setLayoutParams(nlp);
@@ -165,8 +165,8 @@ public class ReportsScreen {
         sv.setClipToPadding(false);
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(box, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        pickDialog = Dialogs.sheet(a, R.drawable.ic_chart, Col.PRIMARY, "انتخاب سرفصل گزارش",
-                "گزارش برای سرفصل انتخاب‌شده فیلتر می‌شود", sv, 0.50f, "انصراف");
+        pickDialog = Dialogs.sheet(a, R.drawable.ic_chart, Col.PRIMARY, T.t("انتخاب سرفصل گزارش"),
+                T.t("گزارش برای سرفصل انتخاب‌شده فیلتر می‌شود"), sv, 0.50f, T.t("انصراف"));
     }
 
     private TextView segBtn(String text, final int m) {
@@ -242,12 +242,12 @@ public class ReportsScreen {
         sum.setBackground(Ui.gradient(a, Col.PRIMARY, Col.PURPLE, 20));
         sum.setElevation(Ui.dp(a, 3));
         Ui.pad(sum, 16, 16, 16, 16);
-        String cap = mode == 0 ? "جمع کل بدهی‌های " + Jalali.monthTitle(jy, jm) : "جمع کل بدهی تا " + Jalali.format(endDate);
+        String cap = mode == 0 ? T.t("جمع کل بدهی‌های ") + Jalali.monthTitle(jy, jm) : T.t("جمع کل بدهی تا ") + Jalali.format(endDate);
         LinearLayout sumTop = Ui.row(a);
         TextView capTv = Ui.text(a, cap, 12, 0xCCFFFFFF, false);
         capTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         sumTop.addView(capTv);
-        sumTop.addView(Help.iconButton(a, Color.WHITE, 0x33FFFFFF, 30, "راهنمای خلاصه گزارش", Help.REPORTS_SUMMARY));
+        sumTop.addView(Help.iconButton(a, Color.WHITE, 0x33FFFFFF, 30, T.t("راهنمای خلاصه گزارش"), Help.REPORTS_SUMMARY));
         sum.addView(sumTop);
         TextView big = Ui.text(a, Fmt.money(total), 21, Color.WHITE, true);
         Ui.pad(big, 0, 7, 0, 0);
@@ -255,9 +255,9 @@ public class ReportsScreen {
 
         LinearLayout sr = Ui.row(a);
         Ui.pad(sr, 0, 14, 0, 0);
-        sr.addView(sumCol("پرداخت‌شده", Fmt.money(paid)));
-        sr.addView(sumCol("باقی‌مانده", Fmt.money(remaining)));
-        sr.addView(sumCol("تعداد اقلام", Jalali.faNum(list.size())));
+        sr.addView(sumCol(T.t("پرداخت‌شده"), Fmt.money(paid)));
+        sr.addView(sumCol(T.t("باقی‌مانده"), Fmt.money(remaining)));
+        sr.addView(sumCol(T.t("تعداد اقلام"), Jalali.faNum(list.size())));
         sum.addView(sr);
 
         if (mode == 0) {
@@ -268,7 +268,7 @@ public class ReportsScreen {
                 cum += i.amount;
                 if (i.paid) cumPaid += i.amount;
             }
-            TextView cumTv = Ui.text(a, "جمع کل بدهی تا پایان این ماه: " + Fmt.money(Math.max(0, cum - cumPaid)), 11.5f, 0xE6FFFFFF, true);
+            TextView cumTv = Ui.text(a, T.t("جمع کل بدهی تا پایان این ماه: ") + Fmt.money(Math.max(0, cum - cumPaid)), 11.5f, 0xE6FFFFFF, true);
             Ui.pad(cumTv, 0, 12, 0, 0);
             sum.addView(cumTv);
         }
@@ -277,10 +277,10 @@ public class ReportsScreen {
         // تفکیک سرفصل
         body.addView(Ui.space(a, 12));
         LinearLayout catCard = Ui.card(a);
-        catCard.addView(Ui.text(a, "به تفکیک سرفصل", 14, Col.TEXT, true));
+        catCard.addView(Ui.text(a, T.t("به تفکیک سرفصل"), 14, Col.TEXT, true));
         catCard.addView(Ui.space(a, 10));
         if (byCat.isEmpty()) {
-            catCard.addView(Ui.text(a, "در این بازه بدهی‌ای ثبت نشده است.", 12.5f, Col.MUTED, false));
+            catCard.addView(Ui.text(a, T.t("در این بازه بدهی‌ای ثبت نشده است."), 12.5f, Col.MUTED, false));
         } else {
             int idx = 0;
             for (CatSum cs : byCat.values()) {
@@ -307,10 +307,10 @@ public class ReportsScreen {
                 catCard.addView(Ui.progress(a, pct, cs.color), plp);
                 LinearLayout sub = Ui.row(a);
                 Ui.pad(sub, 0, 6, 0, 0);
-                TextView l = Ui.text(a, "پرداخت‌شده " + Fmt.money(cs.paid), 11, Col.MUTED, false);
+                TextView l = Ui.text(a, T.t("پرداخت‌شده ") + Fmt.money(cs.paid), 11, Col.MUTED, false);
                 l.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 sub.addView(l);
-                sub.addView(Ui.text(a, "باقی‌مانده " + Fmt.money(Math.max(0, cs.total - cs.paid)), 11, Col.MUTED, false));
+                sub.addView(Ui.text(a, T.t("باقی‌مانده ") + Fmt.money(Math.max(0, cs.total - cs.paid)), 11, Col.MUTED, false));
                 catCard.addView(sub);
             }
         }
@@ -325,10 +325,10 @@ public class ReportsScreen {
         // ریز اقلام
         body.addView(Ui.space(a, 12));
         LinearLayout itemsCard = Ui.card(a);
-        itemsCard.addView(Ui.text(a, "ریز اقلام", 14, Col.TEXT, true));
+        itemsCard.addView(Ui.text(a, T.t("ریز اقلام"), 14, Col.TEXT, true));
         itemsCard.addView(Ui.space(a, 6));
         if (list.isEmpty()) {
-            itemsCard.addView(Ui.text(a, "موردی برای نمایش وجود ندارد.", 12.5f, Col.MUTED, false));
+            itemsCard.addView(Ui.text(a, T.t("موردی برای نمایش وجود ندارد."), 12.5f, Col.MUTED, false));
         } else {
             long today = Jalali.startOfDay(System.currentTimeMillis());
             int limit = Math.min(list.size(), 150);
@@ -345,7 +345,7 @@ public class ReportsScreen {
                 LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 mlp.setMarginStart(Ui.dp(a, 9));
                 mid.setLayoutParams(mlp);
-                mid.addView(Ui.text(a, ins.title + (ins.seq > 1 || ins.title.length() > 0 ? " • قسط " + Jalali.faNum(ins.seq) : ""), 12.5f, Col.TEXT, true));
+                mid.addView(Ui.text(a, ins.title + (ins.seq > 1 || ins.title.length() > 0 ? T.t(" • قسط ") + Jalali.faNum(ins.seq) : ""), 12.5f, Col.TEXT, true));
                 TextView sub = Ui.text(a, Jalali.format(ins.dueAt), 11, Col.MUTED, false);
                 Ui.pad(sub, 0, 3, 0, 0);
                 mid.addView(sub);
@@ -356,13 +356,13 @@ public class ReportsScreen {
                 String st;
                 int sc;
                 if (ins.paid) {
-                    st = "پرداخت‌شده";
+                    st = T.t("پرداخت‌شده");
                     sc = Col.GREEN;
                 } else if (ins.dueAt < today) {
-                    st = "معوق";
+                    st = T.t("معوق");
                     sc = Col.RED;
                 } else {
-                    st = "در انتظار";
+                    st = T.t("در انتظار");
                     sc = Col.ORANGE;
                 }
                 TextView chip = Ui.pill(a, st, sc);
@@ -373,7 +373,7 @@ public class ReportsScreen {
                 itemsCard.addView(r);
             }
             if (list.size() > limit) {
-                TextView more = Ui.text(a, "و " + Jalali.faNum(list.size() - limit) + " مورد دیگر", 11, Col.MUTED, false);
+                TextView more = Ui.text(a, T.t("و ") + Jalali.faNum(list.size() - limit) + T.t(" مورد دیگر"), 11, Col.MUTED, false);
                 more.setGravity(Gravity.CENTER);
                 Ui.pad(more, 0, 8, 0, 0);
                 itemsCard.addView(more);
@@ -417,7 +417,7 @@ public class ReportsScreen {
         mid.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         mid.setGravity(Gravity.CENTER);
         mid.addView(Ui.text(a, Jalali.monthTitle(jy, jm), 16, Col.TEXT, true));
-        TextView sub = Ui.text(a, "گزارش ماهانه", 10.5f, Col.MUTED, false);
+        TextView sub = Ui.text(a, T.t("گزارش ماهانه"), 10.5f, Col.MUTED, false);
         Ui.pad(sub, 0, 3, 0, 0);
         mid.addView(sub);
         card.addView(mid);
@@ -447,7 +447,7 @@ public class ReportsScreen {
 
     private View dateCard() {
         LinearLayout card = Ui.row(a);
-        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setLayoutDirection(T.dir());
         card.setBackground(Ui.roundStroke(a, Col.CARD, Ui.alpha(Col.PRIMARY, 0.18f), 1.2f, 16));
         card.setElevation(Ui.dp(a, 1));
         Ui.pad(card, 12, 10, 12, 10);
@@ -467,13 +467,13 @@ public class ReportsScreen {
         mlp.setMarginStart(Ui.dp(a, 10));
         mlp.setMarginEnd(Ui.dp(a, 8));
         mid.setLayoutParams(mlp);
-        TextView lbl = Ui.text(a, "محاسبه جمع کل بدهی تا پایان تاریخ:", 11.5f, Col.MUTED, false);
-        lbl.setGravity(Gravity.RIGHT);
-        lbl.setTextDirection(View.TEXT_DIRECTION_RTL);
+        TextView lbl = Ui.text(a, T.t("محاسبه جمع کل بدهی تا پایان تاریخ:"), 11.5f, Col.MUTED, false);
+        lbl.setGravity(Gravity.START);
+        lbl.setTextDirection(T.textDir());
         mid.addView(lbl);
         TextView d = Ui.text(a, Jalali.withWeekday(endDate), 14.5f, Col.TEXT, true);
-        d.setGravity(Gravity.RIGHT);
-        d.setTextDirection(View.TEXT_DIRECTION_RTL);
+        d.setGravity(Gravity.START);
+        d.setTextDirection(T.textDir());
         Ui.pad(d, 0, 4, 0, 0);
         mid.addView(d);
         card.addView(mid);
@@ -484,7 +484,7 @@ public class ReportsScreen {
         Ui.click(btn, new Runnable() {
             @Override
             public void run() {
-                JalaliPicker.pick(a, "انتخاب تاریخ", endDate, new JalaliPicker.Callback() {
+                JalaliPicker.pick(a, T.t("انتخاب تاریخ"), endDate, new JalaliPicker.Callback() {
                     @Override
                     public void onPick(long millis) {
                         endDate = Jalali.startOfDay(millis);
@@ -497,7 +497,7 @@ public class ReportsScreen {
         Ui.click(card, new Runnable() {
             @Override
             public void run() {
-                JalaliPicker.pick(a, "انتخاب تاریخ", endDate, new JalaliPicker.Callback() {
+                JalaliPicker.pick(a, T.t("انتخاب تاریخ"), endDate, new JalaliPicker.Callback() {
                     @Override
                     public void onPick(long millis) {
                         endDate = Jalali.startOfDay(millis);
@@ -511,13 +511,13 @@ public class ReportsScreen {
 
     private View chartCard() {
         LinearLayout card = Ui.card(a);
-        card.addView(Ui.text(a, "روند ۶ ماه اخیر", 14, Col.TEXT, true));
+        card.addView(Ui.text(a, T.t("روند ۶ ماه اخیر"), 14, Col.TEXT, true));
         LinearLayout legend = Ui.row(a);
         Ui.pad(legend, 0, 8, 0, 4);
         legend.addView(legendDot(Col.PRIMARY));
-        legend.addView(legendText("پرداخت‌شده"));
+        legend.addView(legendText(T.t("پرداخت‌شده")));
         legend.addView(legendDot(0x55B7C4FF));
-        legend.addView(legendText("کل بدهی"));
+        legend.addView(legendText(T.t("کل بدهی")));
         card.addView(legend);
 
         String[] labels = new String[6];

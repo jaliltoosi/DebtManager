@@ -52,7 +52,7 @@ public final class Help {
                     + "• معرفی برنامه و فهرست امکانات.\n"
                     + "• ارسال بازخورد از طریق ایمیل به پشتیبانی (موضوع و متن ایمیل به‌صورت آماده پر می‌شود).\n"
                     + "• اشتراک‌گذاری برنامه با دیگران.\n\n"
-                    + "همه داده‌های شما فقط روی همین گوشی ذخیره می‌شود و برنامه به اینترنت دسترسی ندارد."
+                    + "همه داده‌های شما فقط روی همین گوشی ذخیره می‌شود و هیچ اطلاعاتی از بدهی‌ها ارسال نمی‌شود؛ برنامه تنها برای بررسی نسخه جدید از اینترنت استفاده می‌کند."
     };
 
     public static final String HOME_SUMMARY =
@@ -110,6 +110,18 @@ public final class Help {
                     + "• دایره سبز با علامت تیک یعنی آن قسط پرداخت شده است.\n"
                     + "• برای ثبت پرداخت یا لغو آن، روی همان قسط بزنید؛ مبلغ باقی‌مانده و درصد پیشرفت به‌صورت خودکار به‌روز می‌شود.\n"
                     + "• تاریخ قرمز یعنی سررسید گذشته و پرداخت نشده است.";
+
+    public static final String SETTINGS_GENERAL =
+            "راهنمای زبان، تقویم و واحد پولی:\n\n"
+                    + "• «زبان برنامه»: فارسی، عربی یا انگلیسی. با تغییر زبان، جهت رابط کاربری (راست‌به‌چپ/چپ‌به‌راست)، ارقام و نام سرفصل‌های پیش‌فرض تغییر می‌کند.\n"
+                    + "• «تقویم»: شمسی (جلالی) یا میلادی. تقویم پیش‌فرض بر اساس زبان انتخاب می‌شود و می‌توانید آن را دستی تغییر دهید.\n"
+                    + "• «واحد پولی»: واحد نمایش مبالغ (تومان، ریال، دلار، یورو، درهم یا دینار). با تغییر واحد پولی فقط برچسب مبالغ عوض می‌شود و اعداد و مبالغ ثبت‌شده تبدیل نمی‌شوند.";
+
+    public static final String SETTINGS_UPDATE =
+            "راهنمای به‌روزرسانی و اطلاع‌رسانی:\n\n"
+                    + "• «بررسی به‌روزرسانی»: ابتدا Google Play و سپس سرور رسمی برنامه را برای نسخه جدید بررسی می‌کند.\n"
+                    + "• «اعلان نسخه جدید»: در صورت وجود نسخه جدید، یک اعلان با پیوند دریافت نسخه نمایش داده می‌شود.\n"
+                    + "• «اطلاع‌رسانی نصب نسخه جدید»: با موافقت شما، اطلاعات نسخه و دستگاه هنگام نصب نسخه جدید فقط به‌صورت محلی ذخیره می‌شود. در این نسخه هیچ اطلاعاتی به اینترنت ارسال نمی‌شود.";
 
     public static final String SETTINGS_SECURITY =
             "راهنمای امنیت:\n\n"
@@ -173,14 +185,16 @@ public final class Help {
      * متن راهنما در کادر نرم قابل پیمایش و دکمه تأیید تمام‌عرض.
      */
     public static void show(Activity a, String title, String body) {
+        title = T.t(title);
+        body = T.t(body);
         final LinearLayout box = Ui.col(a);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(T.dir());
         box.setBackground(Ui.round(a, Color.WHITE, 24));
         Ui.pad(box, 18, 16, 18, 14);
 
         // ---------- سرتیتر: آیکون + عنوان و زیرعنوان راست‌چین ----------
         LinearLayout header = Ui.row(a);
-        header.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        header.setLayoutDirection(T.dir());
         FrameLayout hIcon = new FrameLayout(a);
         hIcon.setBackground(Ui.gradient(a, Col.PRIMARY, Col.PURPLE, 15));
         hIcon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 46), Ui.dp(a, 46)));
@@ -193,13 +207,13 @@ public final class Help {
         hclp.setMarginStart(Ui.dp(a, 12));
         hcol.setLayoutParams(hclp);
         TextView tvTitle = Ui.text(a, title, 15.5f, Col.TEXT, true);
-        tvTitle.setGravity(Gravity.RIGHT);
-        tvTitle.setTextDirection(View.TEXT_DIRECTION_RTL);
-        tvTitle.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        tvTitle.setGravity(Gravity.START);
+        tvTitle.setTextDirection(T.textDir());
+        tvTitle.setLayoutDirection(T.dir());
         hcol.addView(tvTitle);
-        TextView tvSub = Ui.text(a, "راهنمای این بخش", 11f, Col.MUTED, false);
-        tvSub.setGravity(Gravity.RIGHT);
-        tvSub.setTextDirection(View.TEXT_DIRECTION_RTL);
+        TextView tvSub = Ui.text(a, T.t("راهنمای این بخش"), 11f, Col.MUTED, false);
+        tvSub.setGravity(Gravity.START);
+        tvSub.setTextDirection(T.textDir());
         Ui.pad(tvSub, 0, 4, 0, 0);
         hcol.addView(tvSub);
         header.addView(hcol);
@@ -208,9 +222,9 @@ public final class Help {
         // ---------- متن راهنما در کادر نرم ----------
         TextView msg = Ui.text(a, body, 13f, Col.TEXT, false);
         msg.setLineSpacing(Ui.dp(a, 5), 1.05f);
-        msg.setGravity(Gravity.RIGHT);
-        msg.setTextDirection(View.TEXT_DIRECTION_RTL);
-        msg.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        msg.setGravity(Gravity.START);
+        msg.setTextDirection(T.textDir());
+        msg.setLayoutDirection(T.dir());
         Ui.pad(msg, 14, 12, 14, 12);
         msg.setBackground(Ui.roundStroke(a, Col.SOFT, Ui.alpha(Col.PRIMARY, 0.10f), 1f, 16));
         final ScrollView sv = new ScrollView(a);
@@ -222,7 +236,7 @@ public final class Help {
         box.addView(sv, slp);
 
         // ---------- دکمه تأیید ----------
-        final TextView ok = Ui.button(a, "متوجه شدم", Col.PRIMARY, Color.WHITE);
+        final TextView ok = Ui.button(a, T.t("متوجه شدم"), Col.PRIMARY, Color.WHITE);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         olp.topMargin = Ui.dp(a, 14);
         box.addView(ok, olp);
@@ -239,7 +253,7 @@ public final class Help {
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.90f), WindowManager.LayoutParams.WRAP_CONTENT);
-            w.getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            w.getDecorView().setLayoutDirection(T.dir());
         }
         box.post(new Runnable() {
             @Override

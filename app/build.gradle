@@ -1,0 +1,70 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.debtmanager.app"
+    compileSdk 36
+    buildToolsVersion "36.0.0"
+
+    defaultConfig {
+        applicationId "com.debtmanager.app"
+        minSdk 24
+        targetSdk 36
+        versionCode 11
+        versionName "1.4.0"
+        vectorDrawables.useSupportLibrary = false
+    }
+
+    signingConfigs {
+        release {
+            storeFile rootProject.file("signing/release.keystore")
+            storePassword "debtmanager123"
+            keyAlias "debtmanager"
+            keyPassword "debtmanager123"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile "src/main/AndroidManifest.xml"
+            java.srcDirs = ["src/main/java"]
+            res.srcDirs = ["src/main/res"]
+            assets.srcDirs = ["src/main/assets"]
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    packaging {
+        resources {
+            excludes += ["META-INF/**"]
+        }
+    }
+}
+
+// خروجی‌های Gradle در پوشه جدا از build ابزار دستی ساخته می‌شوند
+layout.buildDirectory = rootProject.file("build-gradle/app")
+
+dependencies {
+    implementation "com.google.android.play:app-update:2.1.0"
+}

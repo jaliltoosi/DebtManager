@@ -2,26 +2,26 @@ package com.debtmanager.app;
 
 import android.app.Application;
 import android.content.Context;
-import android.content.res.Configuration;
 
-import java.util.Locale;
-
-/** کلاس Application: تنظیم زبان فارسی و راست‌به‌چپ برای کل برنامه */
+/** کلاس Application: اعمال زبان، جهت و تقویم انتخابی کاربر برای کل برنامه */
 public class App extends Application {
+
+    private static App inst;
+
+    public static App get() {
+        return inst;
+    }
 
     @Override
     protected void attachBaseContext(Context base) {
-        Locale locale = new Locale("fa", "IR");
-        Locale.setDefault(locale);
-        Configuration cfg = new Configuration(base.getResources().getConfiguration());
-        cfg.setLocale(locale);
-        cfg.setLayoutDirection(locale);
-        super.attachBaseContext(base.createConfigurationContext(cfg));
+        super.attachBaseContext(T.wrap(base));
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
+        inst = this;
+        T.init(this);
         Ui.init(this);
         Reminders.ensureChannel(this);
         Reminders.rescheduleAll(this);

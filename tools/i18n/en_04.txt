@@ -1,0 +1,120 @@
+361	» (installment 
+362	 • due: 
+363	Debt reminders
+364	Due-date notifications for debts and installments
+365	Monthly report
+366	Total to date
+367	Report category
+368	Reports help
+369	Tap this box to choose a category
+370	All categories
+371	Choose report category
+372	The report is filtered by the selected category
+373	Total debts of 
+374	Total debt up to 
+375	Report summary help
+376	Items
+377	Total debt by the end of this month: 
+378	By category
+379	No debts recorded in this period.
+380	Remaining 
+381	Item details
+382	Nothing to show.
+383	 • installment 
+384	Pending
+385	and 
+386	Calculate total debt up to a chosen date:
+387	Choose date
+388	Last 6 months trend
+389	Total debt
+390	Security
+391	Password is enabled
+392	Set a password to protect your data
+393	Set
+394	Fingerprint / face unlock
+395	This device does not support biometric unlock
+396	Set a password first
+397	You can unlock with fingerprint instead of a password
+398	Biometric unlock enabled
+399	Biometric unlock disabled
+400	Auto-lock when leaving
+401	Available after setting a password
+402	Lock again when the app goes to the background
+403	Remove password
+404	Removing the password disables locking with a password or fingerprint. Continue?
+405	Remove password
+406	Password removed
+407	Reminders and notifications
+408	Default reminder
+409	How many days before each installment's due date to notify
+410	On the due date
+411	1 day before
+412	2 days before
+413	3 days before
+414	5 days before
+415	7 days before
+416	10 days before
+417	14 days before
+418	30 days before
+419	Notification time
+420	Notifications are sent at this hour
+421	App notifications
+422	Notifications are enabled
+423	Enable notifications to receive reminders
+424	Settings
+425	Enable
+426	Debt categories
+427	No debts
+428	+ Add new category
+429	Data
+430	Export, share and import debts
+431	Export and import help
+432	Save or share debts and categories and import the export file again on this or any other phone
+433	Full export of all debts and categories (JSON)
+434	Export one debt (JSON)
+435	CSV export of all installments
+436	Share all debts (text)
+437	There are no debts to share
+438	Share all debts
+439	Share debts of specific categories (text)
+440	Import debts from an export file (JSON)
+441	Delete all data
+442	All debts, installments, categories, password and settings are erased
+443	Erase
+444	All debts, installments, categories, password and settings will be deleted and cannot be restored. Continue?
+445	Yes, delete everything
+446	Help and tutorial
+447	App intro tour
+448	Intro tour help
+449	On first launch the main sections are introduced in a short tour. You can watch it again any time.
+450	Show the intro tour again
+451	Debt Manager • version 
+452	There are no debts to export
+453	Choose a debt to export as JSON
+454	The JSON file is created only for the selected debt
+455	No categories
+456	No debts recorded yet; add a debt first
+457	Choose categories to share
+458	You can select one or more categories; a text report of their debts is shared at once.
+459	Select all
+460	No category selected
+461	 categories • 
+462	 debts selected
+463	Clear selection
+464	Share
+465	Select at least one category
+466	The selected categories have no debts
+467	Category «
+468	Share debts of category «
+469	Categories 
+470	Share debts of 
+471	 categories
+472	Current password
+473	Change password
+474	Enter the current password first
+475	Continue
+476	The current password is incorrect
+477	New password (4 to 6 digits)
+478	Repeat the new password
+479	Set a password
+480	The password must be numeric and 4 to 6 digits

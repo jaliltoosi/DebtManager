@@ -40,7 +40,7 @@ public class DebtsScreen {
         LinearLayout top = Ui.col(a);
         Ui.pad(top, 16, 12, 16, 6);
 
-        final EditText search = Ui.input(a, "جستجو در عنوان یا توضیحات...");
+        final EditText search = Ui.input(a, T.t("جستجو در عنوان یا توضیحات..."));
         search.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -72,7 +72,7 @@ public class DebtsScreen {
         countTv = Ui.text(a, "", 11, Col.MUTED, false);
         countTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         countRow.addView(countTv);
-        countRow.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, "راهنمای بدهی‌ها", Help.DEBTS_HELP));
+        countRow.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, T.t("راهنمای بدهی‌ها"), Help.DEBTS_HELP));
         top.addView(countRow);
         root.addView(top);
 
@@ -93,7 +93,7 @@ public class DebtsScreen {
 
     private void buildChips() {
         chipsRow.removeAllViews();
-        addChip("همه", 0, Col.PRIMARY);
+        addChip(T.t("همه"), 0, Col.PRIMARY);
         for (Category c : cats) addChip(c.name, c.id, c.color);
     }
 
@@ -121,18 +121,18 @@ public class DebtsScreen {
         listCol.removeAllViews();
         List<Debt> list = a.db.debts(query, categoryId);
         int totalCount = a.db.debts("", 0).size();
-        countTv.setText(list.size() == totalCount ? Jalali.faNum(list.size()) + " بدهی" : Jalali.faNum(list.size()) + " بدهی از " + Jalali.faNum(totalCount));
+        countTv.setText(list.size() == totalCount ? Jalali.faNum(list.size()) + T.t(" بدهی") : Jalali.faNum(list.size()) + T.t(" بدهی از ") + Jalali.faNum(totalCount));
         if (list.isEmpty()) {
             LinearLayout c = Ui.card(a);
             c.setGravity(Gravity.CENTER);
             Ui.pad(c, 16, 30, 16, 30);
             c.addView(Ui.icon(a, R.drawable.ic_list, Col.MUTED, 38));
-            TextView t = Ui.text(a, totalCount == 0 ? "هنوز بدهی‌ای ثبت نشده است" : "بدهی‌ای با این مشخصات یافت نشد", 14, Col.TEXT, true);
+            TextView t = Ui.text(a, totalCount == 0 ? T.t("هنوز بدهی‌ای ثبت نشده است") : T.t("بدهی‌ای با این مشخصات یافت نشد"), 14, Col.TEXT, true);
             t.setGravity(Gravity.CENTER);
             Ui.pad(t, 0, 12, 0, 0);
             c.addView(t);
             if (totalCount == 0) {
-                TextView b = Ui.button(a, "ثبت بدهی جدید", Col.PRIMARY, Color.WHITE);
+                TextView b = Ui.button(a, T.t("ثبت بدهی جدید"), Col.PRIMARY, Color.WHITE);
                 LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 blp.topMargin = Ui.dp(a, 14);
                 Ui.click(b, new Runnable() {
@@ -160,9 +160,9 @@ public class DebtsScreen {
         TextView title = Ui.text(a, d.title, 15, Col.TEXT, true);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(title);
-        if (d.settled()) top.addView(Ui.pill(a, "تسویه‌شده", Col.GREEN));
-        else if (d.nextDue > 0 && d.nextDue < today) top.addView(Ui.pill(a, "معوق", Col.RED));
-        else top.addView(Ui.pill(a, "فعال", d.color));
+        if (d.settled()) top.addView(Ui.pill(a, T.t("تسویه‌شده"), Col.GREEN));
+        else if (d.nextDue > 0 && d.nextDue < today) top.addView(Ui.pill(a, T.t("معوق"), Col.RED));
+        else top.addView(Ui.pill(a, T.t("فعال"), d.color));
         card.addView(top);
 
         LinearLayout meta = Ui.row(a);
@@ -175,9 +175,9 @@ public class DebtsScreen {
         due.setGravity(Gravity.END);
         if (d.nextDue > 0) {
             int days = Jalali.daysUntil(d.nextDue);
-            due.setText("سررسید بعدی: " + Jalali.formatShort(d.nextDue) + " • " + Jalali.relative(days));
+            due.setText(T.t("سررسید بعدی: ") + Jalali.formatShort(d.nextDue) + " • " + Jalali.relative(days));
         } else {
-            due.setText("همه اقساط پرداخت شده");
+            due.setText(T.t("همه اقساط پرداخت شده"));
         }
         meta.addView(due);
         card.addView(meta);
@@ -186,14 +186,14 @@ public class DebtsScreen {
         Ui.pad(amounts, 0, 14, 0, 0);
         LinearLayout c1 = Ui.col(a);
         c1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        c1.addView(Ui.label(a, "مبلغ کل"));
+        c1.addView(Ui.label(a, T.t("مبلغ کل")));
         TextView t1 = Ui.text(a, Fmt.money(d.total), 13.5f, Col.TEXT, true);
         Ui.pad(t1, 0, 3, 0, 0);
         c1.addView(t1);
         amounts.addView(c1);
         LinearLayout c2 = Ui.col(a);
         c2.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        c2.addView(Ui.label(a, "باقی‌مانده"));
+        c2.addView(Ui.label(a, T.t("باقی‌مانده")));
         TextView t2 = Ui.text(a, Fmt.money(d.remaining()), 13.5f, d.settled() ? Col.GREEN : Col.RED, true);
         Ui.pad(t2, 0, 3, 0, 0);
         c2.addView(t2);
@@ -207,10 +207,10 @@ public class DebtsScreen {
 
         LinearLayout foot = Ui.row(a);
         Ui.pad(foot, 0, 9, 0, 0);
-        TextView f1 = Ui.text(a, "پرداخت‌شده " + Jalali.faNum(d.paidCount) + " از " + Jalali.faNum(d.count) + " قسط (" + Jalali.faNum(d.progress()) + "٪)", 11, Col.MUTED, false);
+        TextView f1 = Ui.text(a, T.t("پرداخت‌شده ") + Jalali.faNum(d.paidCount) + T.t(" از ") + Jalali.faNum(d.count) + T.t(" قسط (") + Jalali.faNum(d.progress()) + T.t("٪)"), 11, Col.MUTED, false);
         f1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         foot.addView(f1);
-        TextView f2 = Ui.text(a, "جزئیات", 11, Col.PRIMARY, true);
+        TextView f2 = Ui.text(a, T.t("جزئیات"), 11, Col.PRIMARY, true);
         foot.addView(f2);
         card.addView(foot);
 

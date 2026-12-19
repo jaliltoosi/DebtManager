@@ -52,8 +52,8 @@ public final class Reminders {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "یادآوری بدهی‌ها", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("اعلان سررسید بدهی‌ها و اقساط");
+            NotificationChannel ch = new NotificationChannel(CHANNEL, T.t("یادآوری بدهی‌ها"), NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription(T.t("اعلان سررسید بدهی‌ها و اقساط"));
             ch.enableVibration(true);
             nm.createNotificationChannel(ch);
         }

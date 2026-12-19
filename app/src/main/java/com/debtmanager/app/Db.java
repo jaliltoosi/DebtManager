@@ -76,10 +76,10 @@ public class Db extends SQLiteOpenHelper {
     /** چهار سرفصل پیش‌فرض قسط، یکی برای هر نوع بدهی (۰ یک‌جا، ۱ ماهانه، ۲ بانکی ماهانه، ۳ اقساط متفاوت) */
     private void seedCategories(SQLiteDatabase db) {
         Object[][] seed = {
-                {"قسط یک‌جا", Col.PRIMARY, 0},
-                {"قسط ماهانه", Col.TEAL, 1},
-                {"قسط بانکی ماهانه", Col.VIOLET, 2},
-                {"قسط اقساط متفاوت", Col.ORANGE, 3},
+                {T.t("قسط یک‌جا"), Col.PRIMARY, 0},
+                {T.t("قسط ماهانه"), Col.TEAL, 1},
+                {T.t("قسط بانکی ماهانه"), Col.VIOLET, 2},
+                {T.t("قسط اقساط متفاوت"), Col.ORANGE, 3},
         };
         for (Object[] s : seed) {
             ContentValues v = new ContentValues();
@@ -163,6 +163,14 @@ public class Db extends SQLiteOpenHelper {
     private Category readCategory(Cursor c) {
         int type = c.getColumnCount() > 3 ? c.getInt(3) : Debt.suggestTypeForCategory(c.getString(1));
         return new Category(c.getLong(0), c.getString(1), c.getInt(2), type);
+    }
+
+    /** تغییر نام یک سرفصل (برای محلی‌سازی نام سرفصل‌های پیش‌فرض هنگام تغییر زبان) */
+    public int renameCategory(String from, String to) {
+        if (from == null || to == null || from.equals(to)) return 0;
+        ContentValues v = new ContentValues();
+        v.put("name", to);
+        return getWritableDatabase().update("categories", v, "name=?", new String[]{from});
     }
 
     public List<Category> categories() {

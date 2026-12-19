@@ -41,7 +41,7 @@ public final class Dialogs {
 
     private static LinearLayout base(Activity a) {
         LinearLayout box = Ui.col(a);
-        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setLayoutDirection(T.dir());
         box.setBackground(Ui.round(a, Color.WHITE, 24));
         Ui.pad(box, 18, 16, 18, 14);
         return box;
@@ -49,7 +49,7 @@ public final class Dialogs {
 
     private static LinearLayout header(Activity a, int iconRes, int color, String title, String subtitle) {
         LinearLayout row = Ui.row(a);
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setLayoutDirection(T.dir());
 
         FrameLayout hIcon = new FrameLayout(a);
         hIcon.setBackground(Ui.gradient(a, color, darken(color, 0.72f), 15));
@@ -64,14 +64,14 @@ public final class Dialogs {
         col.setLayoutParams(clp);
 
         TextView tvTitle = Ui.text(a, title, 15.5f, Col.TEXT, true);
-        tvTitle.setGravity(Gravity.RIGHT);
-        tvTitle.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tvTitle.setGravity(Gravity.START);
+        tvTitle.setTextDirection(T.textDir());
         col.addView(tvTitle);
 
         if (subtitle != null && subtitle.length() > 0) {
             TextView tvSub = Ui.text(a, subtitle, 11f, Col.MUTED, false);
-            tvSub.setGravity(Gravity.RIGHT);
-            tvSub.setTextDirection(View.TEXT_DIRECTION_RTL);
+            tvSub.setGravity(Gravity.START);
+            tvSub.setTextDirection(T.textDir());
             Ui.pad(tvSub, 0, 4, 0, 0);
             col.addView(tvSub);
         }
@@ -82,9 +82,9 @@ public final class Dialogs {
     private static ScrollView boxedBody(Activity a, String msg) {
         TextView t = Ui.text(a, msg, 13f, Col.TEXT, false);
         t.setLineSpacing(Ui.dp(a, 5), 1.05f);
-        t.setGravity(Gravity.RIGHT);
-        t.setTextDirection(View.TEXT_DIRECTION_RTL);
-        t.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        t.setGravity(Gravity.START);
+        t.setTextDirection(T.textDir());
+        t.setLayoutDirection(T.dir());
         Ui.pad(t, 14, 12, 14, 12);
         t.setBackground(Ui.roundStroke(a, Col.SOFT, Ui.alpha(Col.PRIMARY, 0.10f), 1f, 16));
         ScrollView sv = new ScrollView(a);
@@ -102,7 +102,7 @@ public final class Dialogs {
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * widthFactor), WindowManager.LayoutParams.WRAP_CONTENT);
-            w.getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            w.getDecorView().setLayoutDirection(T.dir());
         }
         if (limit != null) {
             box.post(new Runnable() {
@@ -124,7 +124,7 @@ public final class Dialogs {
     private static void addTwoButtons(final Activity a, LinearLayout box, final AlertDialog[] holder,
                                       String positive, int positiveColor, final OnOk onOk, String negative) {
         LinearLayout actions = Ui.row(a);
-        actions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        actions.setLayoutDirection(T.dir());
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         alp.topMargin = Ui.dp(a, 14);
 
@@ -211,7 +211,7 @@ public final class Dialogs {
 
     /** پیام ساده با آیکون و رنگ دلخواه و دکمه «باشه» */
     public static AlertDialog message(Activity a, int iconRes, int color, String title, String msg) {
-        return build(a, iconRes, color, title, null, boxedBody(a, msg), "باشه", color, null, null, 0.90f, 0.52f);
+        return build(a, iconRes, color, title, null, boxedBody(a, msg), T.t("باشه"), color, null, null, 0.90f, 0.52f);
     }
 
     /** پیام تأیید دو دکمه‌ای (مثلاً حذف) با رنگ دلخواه دکمه تأیید */
@@ -294,7 +294,7 @@ public final class Dialogs {
             final int idx = i;
             final boolean sel = i == checkedIndex;
             LinearLayout r = Ui.row(a);
-            r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            r.setLayoutDirection(T.dir());
             r.setBackground(sel
                     ? Ui.roundStroke(a, Ui.alpha(color, 0.08f), color, 1.6f, 14)
                     : Ui.round(a, Col.SOFT, 14));
@@ -310,13 +310,13 @@ public final class Dialogs {
             LinearLayout tcol = Ui.col(a);
             tcol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView tv = Ui.text(a, main, 13.5f, sel ? color : Col.TEXT, sel || nl < 0);
-            tv.setGravity(Gravity.RIGHT);
-            tv.setTextDirection(View.TEXT_DIRECTION_RTL);
+            tv.setGravity(Gravity.START);
+            tv.setTextDirection(T.textDir());
             tcol.addView(tv);
             if (sub != null && sub.length() > 0) {
                 TextView st = Ui.text(a, sub, 11f, Col.MUTED, false);
-                st.setGravity(Gravity.RIGHT);
-                st.setTextDirection(View.TEXT_DIRECTION_RTL);
+                st.setGravity(Gravity.START);
+                st.setTextDirection(T.textDir());
                 Ui.pad(st, 0, 4, 0, 0);
                 tcol.addView(st);
             }
@@ -355,7 +355,7 @@ public final class Dialogs {
         slp.topMargin = Ui.dp(a, 12);
         box.addView(sv, slp);
 
-        final TextView cancel = Ui.outlineButton(a, "انصراف", Col.GRAY);
+        final TextView cancel = Ui.outlineButton(a, T.t("انصراف"), Col.GRAY);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.topMargin = Ui.dp(a, 14);
         Ui.click(cancel, new Runnable() {
