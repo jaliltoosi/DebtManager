@@ -324,45 +324,42 @@ public class MainActivity extends Activity {
         } catch (Throwable t) {
             String msg = t.getMessage();
             if (msg == null || msg.trim().length() == 0) msg = "فایل انتخاب‌شده یک فایل خروجی معتبر نیست";
-            new AlertDialog.Builder(this).setTitle("خطا در بارگذاری").setMessage(msg)
-                    .setPositiveButton("باشه", null).show();
+            Dialogs.message(this, R.drawable.ic_close, Col.RED, "خطا در بارگذاری", msg);
             return;
         }
         String info = "فایل خروجی شامل " + Jalali.faNum(backup.cats.size()) + " سرفصل و " + Jalali.faNum(backup.debts.size()) + " بدهی است.";
         String dup = Export.duplicatesReport(db, backup);
         if (dup == null) {
-            new AlertDialog.Builder(this)
-                    .setTitle("بارگذاری بدهی‌ها و سرفصل‌ها")
-                    .setMessage(info + "\n\nهیچ مورد تکراری پیدا نشد. بارگذاری انجام شود؟")
-                    .setPositiveButton("بارگذاری", new android.content.DialogInterface.OnClickListener() {
+            Dialogs.confirm(this, R.drawable.ic_wallet, Col.PRIMARY, "بارگذاری بدهی‌ها و سرفصل‌ها",
+                    info + "\n\nهیچ مورد تکراری پیدا نشد. بارگذاری انجام شود؟",
+                    "بارگذاری", Col.PRIMARY, new Runnable() {
                         @Override
-                        public void onClick(android.content.DialogInterface d, int w) {
+                        public void run() {
                             applyImport(backup, false);
                         }
-                    })
-                    .setNegativeButton("انصراف", null)
-                    .show();
+                    }, "انصراف");
         } else {
             String msg = info + "\n\nموارد تکراری پیدا شد:\n" + dup + "\n\n"
                     + "• «جایگزینی»: سرفصل یا بدهی تکراری موجود، با نسخه داخل فایل جایگزین می‌شود (اقساط قبلی آن حذف می‌شود).\n"
                     + "• «افزودن با نام جدید»: موارد موجود دست‌نخورده می‌مانند و نسخه تکراری با پسوند «(تکراری)» به فهرست اضافه می‌شود.";
-            new AlertDialog.Builder(this)
-                    .setTitle("موارد تکراری در فایل خروجی")
-                    .setMessage(msg)
-                    .setPositiveButton("جایگزینی", new android.content.DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(android.content.DialogInterface d, int w) {
-                            applyImport(backup, true);
-                        }
-                    })
-                    .setNeutralButton("افزودن با نام جدید", new android.content.DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(android.content.DialogInterface d, int w) {
-                            applyImport(backup, false);
-                        }
-                    })
-                    .setNegativeButton("انصراف", null)
-                    .show();
+            Dialogs.actions(this, R.drawable.ic_list, Col.ORANGE, "موارد تکراری در فایل خروجی", msg,
+                    new String[]{"جایگزینی", "افزودن با نام جدید", "انصراف"},
+                    new int[]{Col.PRIMARY, Col.TEAL, Col.GRAY},
+                    new Runnable[]{
+                            new Runnable() {
+                                @Override
+                                public void run() {
+                                    applyImport(backup, true);
+                                }
+                            },
+                            new Runnable() {
+                                @Override
+                                public void run() {
+                                    applyImport(backup, false);
+                                }
+                            },
+                            null
+                    });
         }
     }
 
@@ -371,12 +368,10 @@ public class MainActivity extends Activity {
             String summary = Export.applyBackup(db, backup, replace);
             Reminders.rescheduleAll(this);
             refresh();
-            new AlertDialog.Builder(this).setTitle("نتیجه بارگذاری").setMessage(summary)
-                    .setPositiveButton("باشه", null).show();
+            Dialogs.message(this, R.drawable.ic_check, Col.GREEN, "نتیجه بارگذاری", summary);
         } catch (Throwable t) {
-            new AlertDialog.Builder(this).setTitle("خطا در بارگذاری")
-                    .setMessage("بارگذاری کامل نشد: " + t.getMessage())
-                    .setPositiveButton("باشه", null).show();
+            Dialogs.message(this, R.drawable.ic_close, Col.RED, "خطا در بارگذاری",
+                    "بارگذاری کامل نشد: " + t.getMessage());
         }
     }
 
@@ -527,19 +522,16 @@ public class MainActivity extends Activity {
     }
 
     private void forgotPin() {
-        new AlertDialog.Builder(this)
-                .setTitle("بازیابی رمز عبور")
-                .setMessage("در صورت فراموشی رمز عبور، تنها راه بازیابی، حذف کامل اطلاعات برنامه است. آیا ادامه می‌دهید؟")
-                .setPositiveButton("حذف داده‌ها و ادامه", new android.content.DialogInterface.OnClickListener() {
+        Dialogs.confirm(this, R.drawable.ic_lock, Col.RED, "بازیابی رمز عبور",
+                "در صورت فراموشی رمز عبور، تنها راه بازیابی، حذف کامل اطلاعات برنامه است. آیا ادامه می‌دهید؟",
+                "حذف داده‌ها و ادامه", Col.RED, new Runnable() {
                     @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
+                    public void run() {
                         LockManager.wipeAll(MainActivity.this);
                         Reminders.rescheduleAll(MainActivity.this);
                         recreate();
                     }
-                })
-                .setNegativeButton("انصراف", null)
-                .show();
+                }, "انصراف");
     }
 
     private void unlock() {
@@ -774,19 +766,16 @@ public class MainActivity extends Activity {
     }
 
     public void confirmDelete(final long id, String title) {
-        new AlertDialog.Builder(this)
-                .setTitle("حذف بدهی")
-                .setMessage("آیا «" + title + "» و همه اقساط آن حذف شود؟ این عمل قابل بازگشت نیست.")
-                .setPositiveButton("حذف", new android.content.DialogInterface.OnClickListener() {
+        Dialogs.confirm(this, R.drawable.ic_trash, Col.RED, "حذف بدهی",
+                "آیا «" + title + "» و همه اقساط آن حذف شود؟ این عمل قابل بازگشت نیست.",
+                "حذف", Col.RED, new Runnable() {
                     @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
+                    public void run() {
                         db.deleteDebt(id);
                         Reminders.rescheduleAll(MainActivity.this);
                         refresh();
                         Ui.toast(MainActivity.this, "بدهی حذف شد");
                     }
-                })
-                .setNegativeButton("انصراف", null)
-                .show();
+                }, "انصراف");
     }
 }

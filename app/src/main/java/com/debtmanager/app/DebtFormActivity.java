@@ -285,14 +285,24 @@ public class DebtFormActivity extends Activity {
         dueBoxOuter = Ui.col(this);
         tvDueLabel = addField(dueBoxOuter, "تاریخ سررسید *");
         LinearLayout dueBox = Ui.row(this);
-        dueBox.setBackground(Ui.round(this, Col.SOFT, 14));
-        Ui.pad(dueBox, 14, 13, 14, 13);
-        dueBox.addView(Ui.icon(this, R.drawable.ic_calendar, Col.PRIMARY, 19));
+        dueBox.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        dueBox.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.06f), Ui.alpha(Col.PRIMARY, 0.22f), 1.2f, 16));
+        Ui.pad(dueBox, 12, 11, 12, 11);
+        FrameLayout dueIcon = new FrameLayout(this);
+        dueIcon.setBackground(Ui.round(this, Ui.alpha(Col.PRIMARY, 0.12f), 11));
+        dueIcon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
+        dueIcon.addView(Ui.icon(this, R.drawable.ic_calendar, Col.PRIMARY, 19),
+                new FrameLayout.LayoutParams(Ui.dp(this, 19), Ui.dp(this, 19), Gravity.CENTER));
+        dueBox.addView(dueIcon);
         tvDue = Ui.text(this, "", 15, Col.TEXT, true);
+        tvDue.setGravity(Gravity.RIGHT);
+        tvDue.setTextDirection(View.TEXT_DIRECTION_RTL);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         dlp.setMarginStart(Ui.dp(this, 10));
+        dlp.setMarginEnd(Ui.dp(this, 8));
         tvDue.setLayoutParams(dlp);
         dueBox.addView(tvDue);
+        dueBox.addView(Ui.pill(this, "تغییر", Col.PRIMARY));
         Ui.click(dueBox, new Runnable() {
             @Override
             public void run() {
@@ -339,15 +349,24 @@ public class DebtFormActivity extends Activity {
 
         reminderBox = Ui.col(this);
         LinearLayout rb = Ui.row(this);
-        rb.setBackground(Ui.round(this, Col.SOFT, 12));
-        Ui.pad(rb, 12, 12, 12, 12);
-        rb.addView(Ui.icon(this, R.drawable.ic_bell, Col.ORANGE, 18));
+        rb.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        rb.setBackground(Ui.roundStroke(this, Ui.alpha(Col.ORANGE, 0.08f), Ui.alpha(Col.ORANGE, 0.28f), 1.2f, 14));
+        Ui.pad(rb, 10, 10, 10, 10);
+        FrameLayout rbIcon = new FrameLayout(this);
+        rbIcon.setBackground(Ui.round(this, Ui.alpha(Col.ORANGE, 0.15f), 10));
+        rbIcon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34)));
+        rbIcon.addView(Ui.icon(this, R.drawable.ic_bell, Col.ORANGE, 18),
+                new FrameLayout.LayoutParams(Ui.dp(this, 18), Ui.dp(this, 18), Gravity.CENTER));
+        rb.addView(rbIcon);
         tvReminder = Ui.text(this, "", 13, Col.TEXT, true);
+        tvReminder.setGravity(Gravity.RIGHT);
+        tvReminder.setTextDirection(View.TEXT_DIRECTION_RTL);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         rlp.setMarginStart(Ui.dp(this, 9));
+        rlp.setMarginEnd(Ui.dp(this, 8));
         tvReminder.setLayoutParams(rlp);
         rb.addView(tvReminder);
-        rb.addView(Ui.icon(this, R.drawable.ic_edit, Col.MUTED, 16));
+        rb.addView(Ui.pill(this, "تغییر", Col.ORANGE));
         Ui.click(rb, new Runnable() {
             @Override
             public void run() {
@@ -652,15 +671,20 @@ public class DebtFormActivity extends Activity {
     /** دیالوگ انتخاب سرفصل با نمایش رنگ و علامت انتخاب (و پیشنهاد نوع بدهی) */
     private void pickCategory() {
         LinearLayout box = Ui.col(this);
-        Ui.pad(box, 8, 6, 8, 6);
+        Ui.pad(box, 0, 2, 0, 2);
         final int n = cats.size();
         for (int i = 0; i < n; i++) {
             final int idx = i;
             final Category c = cats.get(i);
             boolean selected = idx == selCat;
             LinearLayout r = Ui.row(this);
-            r.setBackground(Ui.round(this, selected ? Ui.alpha(Col.PRIMARY, 0.09f) : Color.TRANSPARENT, 12));
-            Ui.pad(r, 12, 11, 12, 11);
+            r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            r.setBackground(selected
+                    ? Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.08f), Col.PRIMARY, 1.6f, 14)
+                    : Ui.round(this, Col.SOFT, 14));
+            Ui.pad(r, 13, 11, 13, 11);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) rlp.topMargin = Ui.dp(this, 8);
             View dot = new View(this);
             dot.setBackground(Ui.round(this, c.color, 6));
             dot.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 12), Ui.dp(this, 12)));
@@ -669,8 +693,13 @@ public class DebtFormActivity extends Activity {
             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             nlp.setMarginStart(Ui.dp(this, 10));
             nameCol.setLayoutParams(nlp);
-            nameCol.addView(Ui.text(this, c.name, 14, Col.TEXT, selected));
+            TextView nm = Ui.text(this, c.name, 14, selected ? Col.PRIMARY : Col.TEXT, selected);
+            nm.setGravity(Gravity.RIGHT);
+            nm.setTextDirection(View.TEXT_DIRECTION_RTL);
+            nameCol.addView(nm);
             TextView typeTv = Ui.text(this, "نوع بدهی: " + c.typeName(), 10.5f, Col.MUTED, false);
+            typeTv.setGravity(Gravity.RIGHT);
+            typeTv.setTextDirection(View.TEXT_DIRECTION_RTL);
             Ui.pad(typeTv, 0, 3, 0, 0);
             nameCol.addView(typeTv);
             r.addView(nameCol);
@@ -691,37 +720,26 @@ public class DebtFormActivity extends Activity {
                     syncUi();
                 }
             });
-            box.addView(r);
+            box.addView(r, rlp);
         }
         ScrollView sv = new ScrollView(this);
         sv.setClipToPadding(false);
-        sv.addView(box);
-        final AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle("انتخاب سرفصل بدهی")
-                .setView(sv)
-                .setNegativeButton("انصراف", null)
-                .create();
-        lastPickDialog = dlg;
-        dlg.show();
-        if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(box, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        lastPickDialog = Dialogs.sheet(this, R.drawable.ic_label, Col.PRIMARY, "انتخاب سرفصل بدهی",
+                "نوع بدهی پیش‌فرض از روی سرفصل انتخاب‌شده تعیین می‌شود", sv, 0.50f, "انصراف");
     }
 
     private void pickInterval() {
-        AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle("انتخاب فاصله اقساط")
-                .setSingleChoiceItems(INTERVAL_NAMES, selInterval, new DialogInterface.OnClickListener() {
+        Dialogs.list(this, R.drawable.ic_calendar, Col.PRIMARY, "انتخاب فاصله اقساط",
+                "فاصله زمانی بین اقساط را انتخاب کنید", INTERVAL_NAMES, selInterval, new Dialogs.OnPick() {
                     @Override
-                    public void onClick(DialogInterface d, int which) {
-                        selInterval = which;
+                    public void onPick(int index) {
+                        selInterval = index;
                         syncSelects();
                         updateSummary();
-                        d.dismiss();
                     }
-                })
-                .setNegativeButton("انصراف", null)
-                .create();
-        dlg.show();
-        if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                });
     }
 
     private int monthsValue() {
@@ -775,6 +793,7 @@ public class DebtFormActivity extends Activity {
             final int idx = i;
             final VaryRow r = varyRows.get(i);
             LinearLayout row = Ui.row(this);
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rlp.bottomMargin = Ui.dp(this, 8);
             row.setLayoutParams(rlp);
@@ -804,15 +823,23 @@ public class DebtFormActivity extends Activity {
             LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             row.addView(amt, alp);
 
+            final LinearLayout chip = Ui.row(this);
+            chip.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            chip.setGravity(Gravity.CENTER);
+            chip.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.07f), Ui.alpha(Col.PRIMARY, 0.22f), 1.2f, 11));
+            Ui.pad(chip, 8, 9, 8, 9);
+            chip.addView(Ui.icon(this, R.drawable.ic_calendar, Col.PRIMARY, 14));
             final TextView dt = Ui.text(this, Jalali.formatShort(r.dueAt), 12, Col.PRIMARY, true);
             dt.setGravity(Gravity.CENTER);
-            dt.setBackground(Ui.round(this, Col.SOFT, 10));
-            Ui.pad(dt, 6, 10, 6, 10);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(Ui.dp(this, 98), ViewGroup.LayoutParams.WRAP_CONTENT);
+            dt.setTextDirection(View.TEXT_DIRECTION_RTL);
+            LinearLayout.LayoutParams dtlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dtlp.setMarginStart(Ui.dp(this, 5));
+            chip.addView(dt, dtlp);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             dlp.setMarginStart(Ui.dp(this, 8));
-            row.addView(dt, dlp);
+            row.addView(chip, dlp);
             r.dueTv = dt;
-            Ui.click(dt, new Runnable() {
+            Ui.click(chip, new Runnable() {
                 @Override
                 public void run() {
                     pickVaryDate(idx);
@@ -1036,17 +1063,14 @@ public class DebtFormActivity extends Activity {
             }
         }
         if (reminderOn && reminderAt <= System.currentTimeMillis()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("زمان یادآوری گذشته است")
-                    .setMessage("تاریخ و ساعت یادآوری انتخابی قبل از زمان فعلی است و اعلان/پیامکی ارسال نمی‌شود. آیا بدهی ذخیره شود؟")
-                    .setPositiveButton("ذخیره", new DialogInterface.OnClickListener() {
+            Dialogs.confirm(this, R.drawable.ic_clock, Col.ORANGE, "زمان یادآوری گذشته است",
+                    "تاریخ و ساعت یادآوری انتخابی قبل از زمان فعلی است و اعلان/پیامکی ارسال نمی‌شود. آیا بدهی ذخیره شود؟",
+                    "ذخیره", Col.PRIMARY, new Runnable() {
                         @Override
-                        public void onClick(DialogInterface d, int w) {
+                        public void run() {
                             persist();
                         }
-                    })
-                    .setNegativeButton("تغییر یادآوری", null)
-                    .show();
+                    }, "تغییر یادآوری");
             return;
         }
         persist();
@@ -1153,20 +1177,17 @@ public class DebtFormActivity extends Activity {
     }
 
     private void confirmDelete() {
-        new AlertDialog.Builder(this)
-                .setTitle("حذف بدهی")
-                .setMessage("آیا «" + editing.title + "» و همه اقساط آن حذف شود؟ این عمل قابل بازگشت نیست.")
-                .setPositiveButton("حذف", new DialogInterface.OnClickListener() {
+        Dialogs.confirm(this, R.drawable.ic_trash, Col.RED, "حذف بدهی",
+                "آیا «" + editing.title + "» و همه اقساط آن حذف شود؟ این عمل قابل بازگشت نیست.",
+                "حذف", Col.RED, new Runnable() {
                     @Override
-                    public void onClick(DialogInterface d, int w) {
+                    public void run() {
                         db.deleteDebt(editId);
                         Reminders.rescheduleAll(DebtFormActivity.this);
                         Ui.toast(DebtFormActivity.this, "بدهی حذف شد");
                         setResult(RESULT_OK);
                         finish();
                     }
-                })
-                .setNegativeButton("انصراف", null)
-                .show();
+                }, "انصراف");
     }
 }

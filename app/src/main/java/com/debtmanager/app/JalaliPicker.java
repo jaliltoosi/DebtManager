@@ -1,14 +1,16 @@
 package com.debtmanager.app;
 
-import android.app.AlertDialog;
+import android.app.Activity;
 import android.content.Context;
-import android.content.DialogInterface;
+import android.os.Build;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
+import android.widget.TextView;
 
-/** انتخابگر تاریخ شمسی */
+/** انتخابگر تاریخ شمسی راست‌چین با نمایش زنده تاریخ انتخاب‌شده */
 public final class JalaliPicker {
 
     public interface Callback {
@@ -22,18 +24,56 @@ public final class JalaliPicker {
         return Jalali.faNum(String.valueOf(v));
     }
 
+    private static void stylePicker(NumberPicker p) {
+        p.setWrapSelectorWheel(true);
+        if (Build.VERSION.SDK_INT >= 29) {
+            p.setTextColor(Col.TEXT);
+            p.setTextSize(16f);
+        }
+    }
+
+    /** ستون یک انتخابگر با برچسب بالای آن (سال / ماه / روز) */
+    private static LinearLayout column(Context ctx, String label, NumberPicker picker, float weight) {
+        LinearLayout col = Ui.col(ctx);
+        col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight));
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView l = Ui.text(ctx, label, 11f, Col.MUTED, true);
+        l.setGravity(Gravity.CENTER);
+        col.addView(l);
+        picker.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        col.addView(picker);
+        return col;
+    }
+
     public static void pick(final Context ctx, String title, long initial, final Callback cb) {
         final int[] j = Jalali.of(initial);
-        LinearLayout box = Ui.col(ctx);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        Ui.pad(box, 16, 10, 16, 0);
+        final Activity act = (Activity) ctx;
 
+        LinearLayout box = Ui.col(ctx);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        Ui.pad(box, 0, 2, 0, 0);
+
+        // نمایش زنده تاریخ انتخاب‌شده
+        final TextView preview = Ui.text(ctx, "", 14.5f, Col.PRIMARY, true);
+        preview.setGravity(Gravity.CENTER);
+        preview.setTextDirection(View.TEXT_DIRECTION_RTL);
+        preview.setBackground(Ui.roundStroke(ctx, Ui.alpha(Col.PRIMARY, 0.07f), Ui.alpha(Col.PRIMARY, 0.20f), 1.2f, 14));
+        Ui.pad(preview, 10, 10, 10, 10);
+        box.addView(preview, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // ردیف انتخابگرها راست‌به‌چپ: سال (راست) | ماه | روز (چپ)
         LinearLayout row = Ui.row(ctx);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         row.setGravity(Gravity.CENTER);
+        row.setBackground(Ui.round(ctx, Col.SOFT, 16));
+        Ui.pad(row, 6, 8, 6, 8);
 
         final NumberPicker py = new NumberPicker(ctx);
         final NumberPicker pm = new NumberPicker(ctx);
         final NumberPicker pd = new NumberPicker(ctx);
+        stylePicker(py);
+        stylePicker(pm);
+        stylePicker(pd);
 
         py.setMinValue(1400);
         py.setMaxValue(1450);
@@ -62,6 +102,12 @@ public final class JalaliPicker {
         });
         pd.setWrapSelectorWheel(false);
 
+        final Runnable updatePreview = new Runnable() {
+            @Override
+            public void run() {
+                preview.setText(Jalali.withWeekday(Jalali.millis(py.getValue(), pm.getValue(), pd.getValue(), 12, 0)));
+            }
+        };
         final Runnable syncDays = new Runnable() {
             @Override
             public void run() {
@@ -69,6 +115,7 @@ public final class JalaliPicker {
                 int cur = Math.min(pd.getValue(), max);
                 pd.setMaxValue(max);
                 pd.setValue(cur);
+                updatePreview.run();
             }
         };
         NumberPicker.OnValueChangeListener listener = new NumberPicker.OnValueChangeListener() {
@@ -79,29 +126,24 @@ public final class JalaliPicker {
         };
         py.setOnValueChangedListener(listener);
         pm.setOnValueChangedListener(listener);
+        pd.setOnValueChangedListener(listener);
 
-        LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.1f);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.5f);
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f);
-        row.addView(py, ylp);
-        row.addView(pm, mlp);
-        row.addView(pd, dlp);
-        box.addView(row);
+        row.addView(column(ctx, "سال", py, 1.15f));
+        row.addView(column(ctx, "ماه", pm, 1.45f));
+        row.addView(column(ctx, "روز", pd, 0.95f));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.topMargin = Ui.dp(ctx, 10);
+        box.addView(row, rlp);
 
-        final AlertDialog dlg = new AlertDialog.Builder(ctx)
-                .setTitle(title)
-                .setView(box)
-                .setPositiveButton("تأیید", new DialogInterface.OnClickListener() {
+        updatePreview.run();
+
+        Dialogs.form(act, R.drawable.ic_calendar, Col.PRIMARY, title, "سال، ماه و روز را انتخاب کنید",
+                box, 0.50f, "تأیید", Col.PRIMARY, new Dialogs.OnOk() {
                     @Override
-                    public void onClick(DialogInterface d, int w) {
+                    public boolean run() {
                         cb.onPick(Jalali.millis(py.getValue(), pm.getValue(), pd.getValue(), 12, 0));
+                        return true;
                     }
-                })
-                .setNegativeButton("انصراف", null)
-                .create();
-        dlg.show();
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().getDecorView().setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
-        }
+                }, "انصراف");
     }
 }

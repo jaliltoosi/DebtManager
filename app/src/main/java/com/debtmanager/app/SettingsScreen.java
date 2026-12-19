@@ -142,19 +142,16 @@ public class SettingsScreen {
             Ui.click(remove, new Runnable() {
                 @Override
                 public void run() {
-                    new AlertDialog.Builder(a)
-                            .setTitle("حذف رمز عبور")
-                            .setMessage("با حذف رمز، برنامه دیگر با رمز عبور یا اثر انگشت قفل نمی‌شود. ادامه می‌دهید؟")
-                            .setPositiveButton("حذف رمز", new DialogInterface.OnClickListener() {
+                    Dialogs.confirm(a, R.drawable.ic_lock, Col.RED, "حذف رمز عبور",
+                            "با حذف رمز، برنامه دیگر با رمز عبور یا اثر انگشت قفل نمی‌شود. ادامه می‌دهید؟",
+                            "حذف رمز", Col.RED, new Runnable() {
                                 @Override
-                                public void onClick(DialogInterface d, int w) {
+                                public void run() {
                                     LockManager.clearPin(a);
                                     Ui.toast(a, "رمز عبور حذف شد");
                                     a.refresh();
                                 }
-                            })
-                            .setNegativeButton("انصراف", null)
-                            .show();
+                            }, "انصراف");
                 }
             });
             sec.addView(remove);
@@ -411,19 +408,16 @@ public class SettingsScreen {
         Ui.click(wipeBtn, new Runnable() {
             @Override
             public void run() {
-                new AlertDialog.Builder(a)
-                        .setTitle("حذف همه داده‌ها")
-                        .setMessage("تمام بدهی‌ها، اقساط، سرفصل‌ها، رمز عبور و تنظیمات حذف می‌شوند و قابل بازیابی نیستند. ادامه می‌دهید؟")
-                        .setPositiveButton("بله، همه را حذف کن", new DialogInterface.OnClickListener() {
+                Dialogs.confirm(a, R.drawable.ic_trash, Col.RED, "حذف همه داده‌ها",
+                        "تمام بدهی‌ها، اقساط، سرفصل‌ها، رمز عبور و تنظیمات حذف می‌شوند و قابل بازیابی نیستند. ادامه می‌دهید؟",
+                        "بله، همه را حذف کن", Col.RED, new Runnable() {
                             @Override
-                            public void onClick(DialogInterface d, int w) {
+                            public void run() {
                                 LockManager.wipeAll(a);
                                 Reminders.rescheduleAll(a);
                                 a.recreate();
                             }
-                        })
-                        .setNegativeButton("انصراف", null)
-                        .show();
+                        }, "انصراف");
             }
         });
         dr.addView(wipeBtn);
@@ -447,7 +441,7 @@ public class SettingsScreen {
         guideCard.addView(tourBtn, tblp);
         page.addView(guideCard);
 
-        TextView ver = Ui.text(a, "مدیریت بدهی • نسخه " + Jalali.faNum("1.2.1"), 11, Col.MUTED, false);
+        TextView ver = Ui.text(a, "مدیریت بدهی • نسخه " + Jalali.faNum("1.2.2"), 11, Col.MUTED, false);
         ver.setGravity(Gravity.CENTER);
         Ui.pad(ver, 0, 24, 0, 0);
         page.addView(ver);
@@ -468,18 +462,13 @@ public class SettingsScreen {
             Debt d = debts.get(i);
             items[i] = d.title + "\n" + d.categoryName + " • " + Fmt.money(d.total);
         }
-        final AlertDialog dlg = new AlertDialog.Builder(a)
-                .setTitle("انتخاب بدهی برای خروجی JSON")
-                .setItems(items, new DialogInterface.OnClickListener() {
+        Dialogs.list(a, R.drawable.ic_share, Col.PRIMARY, "انتخاب بدهی برای خروجی JSON",
+                "فایل JSON فقط برای بدهی انتخاب‌شده ساخته می‌شود", items, -1, new Dialogs.OnPick() {
                     @Override
-                    public void onClick(DialogInterface d, int which) {
-                        Export.exportBackup(a, a.db, debts.get(which).id);
+                    public void onPick(int index) {
+                        Export.exportBackup(a, a.db, debts.get(index).id);
                     }
-                })
-                .setNegativeButton("انصراف", null)
-                .create();
-        dlg.show();
-        if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                });
     }
 
     /**
@@ -808,34 +797,26 @@ public class SettingsScreen {
         final EditText et = Ui.input(a, "رمز فعلی");
         et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         et.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12)});
-        LinearLayout box = Ui.col(a);
-        Ui.pad(box, 22, 8, 22, 0);
-        box.addView(et);
-        final AlertDialog dlg = new AlertDialog.Builder(a)
-                .setTitle("تغییر رمز عبور")
-                .setMessage("ابتدا رمز فعلی را وارد کنید")
-                .setView(box)
-                .setPositiveButton("ادامه", null)
-                .setNegativeButton("انصراف", null)
-                .create();
-        dlg.show();
-        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (LockManager.verify(a, et.getText().toString().trim())) {
-                    dlg.dismiss();
-                    newPinDialog(false);
-                } else {
-                    et.setError("رمز فعلی نادرست است");
-                    et.setText("");
-                }
-            }
-        });
+        final AlertDialog[] holder = new AlertDialog[1];
+        holder[0] = Dialogs.form(a, R.drawable.ic_lock, Col.PRIMARY, "تغییر رمز عبور",
+                "ابتدا رمز فعلی را وارد کنید", et, 0.40f, "ادامه", Col.PRIMARY,
+                new Dialogs.OnOk() {
+                    @Override
+                    public boolean run() {
+                        if (LockManager.verify(a, et.getText().toString().trim())) {
+                            holder[0].dismiss();
+                            newPinDialog(false);
+                        } else {
+                            et.setError("رمز فعلی نادرست است");
+                            et.setText("");
+                        }
+                        return false;
+                    }
+                }, "انصراف");
     }
 
     private void newPinDialog(final boolean enableBio) {
         LinearLayout box = Ui.col(a);
-        Ui.pad(box, 22, 8, 22, 0);
         final EditText p1 = Ui.input(a, "رمز جدید (۴ تا ۶ رقم)");
         p1.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         p1.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
@@ -846,34 +827,29 @@ public class SettingsScreen {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Ui.dp(a, 10);
         box.addView(p2, lp);
-        final AlertDialog dlg = new AlertDialog.Builder(a)
-                .setTitle(LockManager.hasPin(a) ? "تغییر رمز عبور" : "تعیین رمز عبور")
-                .setMessage("رمز عبور باید عددی و بین ۴ تا ۶ رقم باشد")
-                .setView(box)
-                .setPositiveButton("ذخیره", null)
-                .setNegativeButton("انصراف", null)
-                .create();
-        dlg.show();
-        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String s1 = p1.getText().toString().trim();
-                String s2 = p2.getText().toString().trim();
-                if (s1.length() < 4 || s1.length() > 6) {
-                    p1.setError("رمز باید بین ۴ تا ۶ رقم باشد");
-                    return;
-                }
-                if (!s1.equals(s2)) {
-                    p2.setError("تکرار رمز مطابقت ندارد");
-                    return;
-                }
-                LockManager.setPin(a, s1);
-                if (enableBio) LockManager.setBiometricEnabled(a, true);
-                dlg.dismiss();
-                Ui.toast(a, "رمز عبور ذخیره شد");
-                a.refresh();
-            }
-        });
+        Dialogs.form(a, R.drawable.ic_lock, Col.PRIMARY,
+                LockManager.hasPin(a) ? "تغییر رمز عبور" : "تعیین رمز عبور",
+                "رمز عبور باید عددی و بین ۴ تا ۶ رقم باشد", box, 0.45f, "ذخیره", Col.PRIMARY,
+                new Dialogs.OnOk() {
+                    @Override
+                    public boolean run() {
+                        String s1 = p1.getText().toString().trim();
+                        String s2 = p2.getText().toString().trim();
+                        if (s1.length() < 4 || s1.length() > 6) {
+                            p1.setError("رمز باید بین ۴ تا ۶ رقم باشد");
+                            return false;
+                        }
+                        if (!s1.equals(s2)) {
+                            p2.setError("تکرار رمز مطابقت ندارد");
+                            return false;
+                        }
+                        LockManager.setPin(a, s1);
+                        if (enableBio) LockManager.setBiometricEnabled(a, true);
+                        Ui.toast(a, "رمز عبور ذخیره شد");
+                        a.refresh();
+                        return true;
+                    }
+                }, "انصراف");
     }
 
     // ---------------- سرفصل‌ها ----------------
@@ -888,18 +864,14 @@ public class SettingsScreen {
         String msg = cnt > 0
                 ? Jalali.faNum(cnt) + " بدهی در این سرفصل وجود دارد؛ با حذف آن، این بدهی‌ها به اولین سرفصل دیگر منتقل می‌شوند. ادامه می‌دهید؟"
                 : "آیا سرفصل «" + c.name + "» حذف شود؟";
-        new AlertDialog.Builder(a)
-                .setTitle("حذف سرفصل")
-                .setMessage(msg)
-                .setPositiveButton("حذف", new DialogInterface.OnClickListener() {
+        Dialogs.confirm(a, R.drawable.ic_trash, Col.RED, "حذف سرفصل", msg,
+                "حذف", Col.RED, new Runnable() {
                     @Override
-                    public void onClick(DialogInterface d, int w) {
+                    public void run() {
                         a.db.deleteCategory(c.id);
                         a.refresh();
                     }
-                })
-                .setNegativeButton("انصراف", null)
-                .show();
+                }, "انصراف");
     }
 
     private void categoryDialog(final Category cat) {
@@ -907,10 +879,8 @@ public class SettingsScreen {
         final int[] selColor = {cat != null ? cat.color : Col.PRIMARY};
         final int[] selType = {cat != null ? cat.debtType : 0};
 
-        ScrollView sv = new ScrollView(a);
         LinearLayout box = Ui.col(a);
-        Ui.pad(box, 22, 10, 22, 4);
-        sv.addView(box);
+        Ui.pad(box, 0, 2, 0, 2);
 
         final EditText name = Ui.input(a, "نام سرفصل (مثلاً: قسط خودرو)");
         if (cat != null) name.setText(cat.name);
@@ -927,13 +897,13 @@ public class SettingsScreen {
                 colorRow.removeAllViews();
                 for (final int c : palette) {
                     FrameLayout f = new FrameLayout(a);
-                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(a, 38), Ui.dp(a, 38));
-                    lp.setMarginEnd(Ui.dp(a, 6));
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34));
+                    lp.setMarginEnd(Ui.dp(a, 4));
                     f.setLayoutParams(lp);
-                    f.setBackground(Ui.roundStroke(a, Color.TRANSPARENT, selColor[0] == c ? c : Color.TRANSPARENT, 2.2f, 19));
+                    f.setBackground(Ui.roundStroke(a, Color.TRANSPARENT, selColor[0] == c ? c : Color.TRANSPARENT, 2.2f, 17));
                     View dot = new View(a);
-                    dot.setBackground(Ui.round(a, c, 13));
-                    f.addView(dot, new FrameLayout.LayoutParams(Ui.dp(a, 26), Ui.dp(a, 26), Gravity.CENTER));
+                    dot.setBackground(Ui.round(a, c, 12));
+                    f.addView(dot, new FrameLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24), Gravity.CENTER));
                     Ui.click(f, new Runnable() {
                         @Override
                         public void run() {
@@ -996,27 +966,27 @@ public class SettingsScreen {
         };
         buildTypes[0].run();
 
-        final AlertDialog dlg = new AlertDialog.Builder(a)
-                .setTitle(cat == null ? "افزودن سرفصل" : "ویرایش سرفصل")
-                .setView(sv)
-                .setPositiveButton("ذخیره", null)
-                .setNegativeButton("انصراف", null)
-                .create();
-        dlg.show();
-        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String n = name.getText().toString().trim();
-                if (n.length() == 0) {
-                    name.setError("نام سرفصل را وارد کنید");
-                    return;
-                }
-                if (cat == null) a.db.addCategory(n, selColor[0], selType[0]);
-                else a.db.updateCategory(cat.id, n, selColor[0], selType[0]);
-                dlg.dismiss();
-                Ui.toast(a, "سرفصل ذخیره شد");
-                a.refresh();
-            }
-        });
+        ScrollView sv = new ScrollView(a);
+        sv.setClipToPadding(false);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(box, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Dialogs.form(a, R.drawable.ic_label, Col.PRIMARY,
+                cat == null ? "افزودن سرفصل" : "ویرایش سرفصل",
+                "نام، رنگ و نوع بدهی پیش‌فرض این سرفصل را انتخاب کنید",
+                sv, 0.62f, "ذخیره", Col.PRIMARY, new Dialogs.OnOk() {
+                    @Override
+                    public boolean run() {
+                        String n = name.getText().toString().trim();
+                        if (n.length() == 0) {
+                            name.setError("نام سرفصل را وارد کنید");
+                            return false;
+                        }
+                        if (cat == null) a.db.addCategory(n, selColor[0], selType[0]);
+                        else a.db.updateCategory(cat.id, n, selColor[0], selType[0]);
+                        Ui.toast(a, "سرفصل ذخیره شد");
+                        a.refresh();
+                        return true;
+                    }
+                }, "انصراف");
     }
 }

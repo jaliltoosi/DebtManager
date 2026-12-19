@@ -124,20 +124,27 @@ public class ReportsScreen {
         if (cats == null) cats = a.db.categories();
         final int n = cats.size();
         LinearLayout box = Ui.col(a);
-        Ui.pad(box, 8, 6, 8, 6);
+        Ui.pad(box, 0, 2, 0, 2);
         for (int i = 0; i <= n; i++) {
             final int idx = i;
             final String name = i == 0 ? "همه سرفصل‌ها" : cats.get(i - 1).name;
             final int color = i == 0 ? Col.PRIMARY : cats.get(i - 1).color;
             boolean selected = idx == catIndex;
             LinearLayout r = Ui.row(a);
-            r.setBackground(Ui.round(a, selected ? Ui.alpha(Col.PRIMARY, 0.09f) : Color.TRANSPARENT, 12));
-            Ui.pad(r, 12, 11, 12, 11);
+            r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            r.setBackground(selected
+                    ? Ui.roundStroke(a, Ui.alpha(Col.PRIMARY, 0.08f), Col.PRIMARY, 1.6f, 14)
+                    : Ui.round(a, Col.SOFT, 14));
+            Ui.pad(r, 13, 11, 13, 11);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) rlp.topMargin = Ui.dp(a, 8);
             View dot = new View(a);
             dot.setBackground(Ui.round(a, color, 6));
             dot.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 12), Ui.dp(a, 12)));
             r.addView(dot);
-            TextView nm = Ui.text(a, name, 14, Col.TEXT, selected);
+            TextView nm = Ui.text(a, name, 14, selected ? Col.PRIMARY : Col.TEXT, selected);
+            nm.setGravity(Gravity.RIGHT);
+            nm.setTextDirection(View.TEXT_DIRECTION_RTL);
             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             nlp.setMarginStart(Ui.dp(a, 10));
             nm.setLayoutParams(nlp);
@@ -152,19 +159,14 @@ public class ReportsScreen {
                     rebuild();
                 }
             });
-            box.addView(r);
+            box.addView(r, rlp);
         }
         ScrollView sv = new ScrollView(a);
         sv.setClipToPadding(false);
-        sv.addView(box);
-        final AlertDialog dlg = new AlertDialog.Builder(a)
-                .setTitle("انتخاب سرفصل گزارش")
-                .setView(sv)
-                .setNegativeButton("انصراف", null)
-                .create();
-        pickDialog = dlg;
-        dlg.show();
-        if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(box, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        pickDialog = Dialogs.sheet(a, R.drawable.ic_chart, Col.PRIMARY, "انتخاب سرفصل گزارش",
+                "گزارش برای سرفصل انتخاب‌شده فیلتر می‌شود", sv, 0.50f, "انصراف");
     }
 
     private TextView segBtn(String text, final int m) {
@@ -445,23 +447,40 @@ public class ReportsScreen {
 
     private View dateCard() {
         LinearLayout card = Ui.row(a);
-        card.setBackground(Ui.round(a, Col.CARD, 16));
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setBackground(Ui.roundStroke(a, Col.CARD, Ui.alpha(Col.PRIMARY, 0.18f), 1.2f, 16));
         card.setElevation(Ui.dp(a, 1));
-        Ui.pad(card, 14, 10, 14, 10);
+        Ui.pad(card, 12, 10, 12, 10);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.bottomMargin = Ui.dp(a, 12);
         card.setLayoutParams(clp);
+
+        FrameLayout calIcon = new FrameLayout(a);
+        calIcon.setBackground(Ui.round(a, Ui.alpha(Col.PRIMARY, 0.10f), 12));
+        calIcon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 40)));
+        calIcon.addView(Ui.icon(a, R.drawable.ic_calendar, Col.PRIMARY, 20),
+                new FrameLayout.LayoutParams(Ui.dp(a, 20), Ui.dp(a, 20), Gravity.CENTER));
+        card.addView(calIcon);
+
         LinearLayout mid = Ui.col(a);
-        mid.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        mid.addView(Ui.text(a, "محاسبه جمع کل بدهی تا پایان تاریخ:", 11.5f, Col.MUTED, false));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        mlp.setMarginStart(Ui.dp(a, 10));
+        mlp.setMarginEnd(Ui.dp(a, 8));
+        mid.setLayoutParams(mlp);
+        TextView lbl = Ui.text(a, "محاسبه جمع کل بدهی تا پایان تاریخ:", 11.5f, Col.MUTED, false);
+        lbl.setGravity(Gravity.RIGHT);
+        lbl.setTextDirection(View.TEXT_DIRECTION_RTL);
+        mid.addView(lbl);
         TextView d = Ui.text(a, Jalali.withWeekday(endDate), 14.5f, Col.TEXT, true);
+        d.setGravity(Gravity.RIGHT);
+        d.setTextDirection(View.TEXT_DIRECTION_RTL);
         Ui.pad(d, 0, 4, 0, 0);
         mid.addView(d);
         card.addView(mid);
         FrameLayout btn = new FrameLayout(a);
         btn.setBackground(Ui.round(a, Ui.alpha(Col.PRIMARY, 0.12f), 12));
-        btn.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 42), Ui.dp(a, 42)));
-        btn.addView(Ui.icon(a, R.drawable.ic_calendar, Col.PRIMARY, 22), new FrameLayout.LayoutParams(Ui.dp(a, 22), Ui.dp(a, 22), Gravity.CENTER));
+        btn.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 40)));
+        btn.addView(Ui.icon(a, R.drawable.ic_edit, Col.PRIMARY, 18), new FrameLayout.LayoutParams(Ui.dp(a, 18), Ui.dp(a, 18), Gravity.CENTER));
         Ui.click(btn, new Runnable() {
             @Override
             public void run() {
