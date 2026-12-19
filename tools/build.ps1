@@ -22,8 +22,8 @@ $androidJar = Join-Path $platDir.FullName 'android.jar'
 $javac = Join-Path $Jdk 'bin\javac.exe'
 $keytool = Join-Path $Jdk 'bin\keytool.exe'
 
-$versionName = '1.3.2'
-$versionCode = '8'
+$versionName = '1.3.3'
+$versionCode = '9'
 $minSdk = '24'
 $targetSdk = '34'
 

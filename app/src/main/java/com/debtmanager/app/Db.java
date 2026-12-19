@@ -19,7 +19,7 @@ import java.util.List;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "debt_manager.db";
-    private static final int VERSION = 4;
+    private static final int VERSION = 5;
     private static Db instance;
 
     public static synchronized Db get(Context c) {
@@ -73,13 +73,13 @@ public class Db extends SQLiteOpenHelper {
         seedCategories(db);
     }
 
-    /** چهار سرفصل تستی، یکی برای هر نوع بدهی (۰ یک‌جا، ۱ ماهانه، ۲ بانکی ماهانه، ۳ اقساط متفاوت) */
+    /** چهار سرفصل پیش‌فرض قسط، یکی برای هر نوع بدهی (۰ یک‌جا، ۱ ماهانه، ۲ بانکی ماهانه، ۳ اقساط متفاوت) */
     private void seedCategories(SQLiteDatabase db) {
         Object[][] seed = {
-                {"تست یک‌جا", Col.PRIMARY, 0},
-                {"تست ماهانه", Col.TEAL, 1},
-                {"تست بانکی ماهانه", Col.VIOLET, 2},
-                {"تست اقساط متفاوت", Col.ORANGE, 3},
+                {"قسط یک‌جا", Col.PRIMARY, 0},
+                {"قسط ماهانه", Col.TEAL, 1},
+                {"قسط بانکی ماهانه", Col.VIOLET, 2},
+                {"قسط اقساط متفاوت", Col.ORANGE, 3},
         };
         for (Object[] s : seed) {
             ContentValues v = new ContentValues();
@@ -91,7 +91,7 @@ public class Db extends SQLiteOpenHelper {
     }
 
     /**
-     * جایگزینی همه سرفصل‌های قبلی با چهار سرفصل تستی (یکی برای هر نوع بدهی).
+     * جایگزینی همه سرفصل‌های قبلی با چهار سرفصل پیش‌فرض (یکی برای هر نوع بدهی).
      * بدهی‌های موجود بر اساس نوع بدهی خود به سرفصل متناظر منتقل می‌شوند تا داده‌ای از دست نرود.
      */
     private void replaceWithTestCategories(SQLiteDatabase db) {
@@ -145,9 +145,16 @@ public class Db extends SQLiteOpenHelper {
             } catch (Exception ignored) {
             }
         }
-        // نسخه ۴: پاک‌سازی سرفصل‌های قبلی و درج چهار سرفصل تستی برای چهار نوع بدهی
+        // نسخه ۴: پاک‌سازی سرفصل‌های قبلی و درج چهار سرفصل پیش‌فرض برای چهار نوع بدهی
         if (oldVersion < 4) {
             replaceWithTestCategories(db);
+        }
+        // نسخه ۵: تغییر عنوان «تست …» به «قسط …» در سرفصل‌های پیش‌فرض نسخه ۴
+        if (oldVersion < 5) {
+            try {
+                db.execSQL("UPDATE categories SET name = 'قسط' || substr(name, 4) WHERE name LIKE 'تست %'");
+            } catch (Exception ignored) {
+            }
         }
     }
 
