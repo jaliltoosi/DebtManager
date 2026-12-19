@@ -55,13 +55,13 @@ public class DebtFormActivity extends Activity {
     private TextView tvCat, tvCatHint, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvCountLabel, tvTypeHint;
     private View catDot;
     private FrameLayout catBadge;
-    private TextView[] typeBtns = new TextView[4];
+    private TextView tvTypeTitle;
     private LinearLayout boxAmount, boxCount, boxBank, boxVary, varyBox, dueBoxOuter;
     private LinearLayout reminderBox, phoneBox;
     private Switch swRemind, swSms;
 
     private int selCat = 0, selInterval = 0, type = 0;
-    private boolean typeTouched = false, smsOn = false;
+    private boolean smsOn = false;
     private long dueAt;
     private long reminderAt = 0;
     private boolean reminderOn = false, reminderTouched = false, formatting = false, filling = false, pendingSave = false, varySyncing = false;
@@ -206,33 +206,28 @@ public class DebtFormActivity extends Activity {
         });
         card.addView(catBox);
 
-        // نوع بدهی
-        addField(card, "نوع بدهی *");
-        TextView typeSub = Ui.text(this, "نوع بدهی از روی سرفصل انتخابی تعیین می‌شود (در تنظیمات ← سرفصل‌های بدهی قابل تغییر است) و در صورت نیاز می‌توانید آن را عوض کنید", 11, Col.MUTED, false);
+        // نوع بدهی (فقط خواندنی؛ بر اساس نوع سرفصل انتخابی تعیین می‌شود)
+        addField(card, "نوع بدهی");
+        TextView typeSub = Ui.text(this, "نوع بدهی به‌صورت خودکار از روی نوع سرفصل انتخاب‌شده تعیین می‌شود و در این فرم قابل انتخاب دستی نیست؛ برای تغییر نوع، سرفصل را عوض کنید یا نوع سرفصل را از تنظیمات ویرایش کنید.", 11, Col.MUTED, false);
+        typeSub.setGravity(Gravity.RIGHT);
+        typeSub.setTextDirection(View.TEXT_DIRECTION_RTL);
         Ui.pad(typeSub, 2, 0, 0, 8);
         card.addView(typeSub);
-        for (int i = 0; i < 4; i++) typeBtns[i] = makeTypeBtn(i);
-        LinearLayout trow1 = Ui.row(this);
-        trow1.addView(typeBtns[0], weightLp(1f, 0));
-        trow1.addView(typeBtns[1], weightLp(1f, 8));
-        card.addView(trow1);
-        LinearLayout trow2 = Ui.row(this);
-        LinearLayout.LayoutParams tr2lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tr2lp.topMargin = Ui.dp(this, 8);
-        trow2.setLayoutParams(tr2lp);
-        trow2.addView(typeBtns[2], weightLp(1f, 0));
-        trow2.addView(typeBtns[3], weightLp(1f, 8));
-        card.addView(trow2);
         LinearLayout typeInfo = Ui.col(this);
-        typeInfo.setBackground(Ui.round(this, Ui.alpha(Col.PRIMARY, 0.07f), 12));
+        typeInfo.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        typeInfo.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.06f), Ui.alpha(Col.PRIMARY, 0.20f), 1.2f, 14));
         Ui.pad(typeInfo, 12, 10, 12, 10);
-        TextView typeInfoTitle = Ui.text(this, "این نوع بدهی چگونه کار می‌کند؟", 11, Col.PRIMARY, true);
-        typeInfo.addView(typeInfoTitle);
+        tvTypeTitle = Ui.text(this, "", 12.5f, Col.PRIMARY, true);
+        tvTypeTitle.setGravity(Gravity.RIGHT);
+        tvTypeTitle.setTextDirection(View.TEXT_DIRECTION_RTL);
+        typeInfo.addView(tvTypeTitle);
         tvTypeHint = Ui.text(this, "", 11.5f, Col.TEXT, false);
+        tvTypeHint.setGravity(Gravity.RIGHT);
+        tvTypeHint.setTextDirection(View.TEXT_DIRECTION_RTL);
         Ui.pad(tvTypeHint, 0, 5, 0, 0);
         typeInfo.addView(tvTypeHint);
         LinearLayout.LayoutParams tilp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tilp.topMargin = Ui.dp(this, 10);
+        tilp.topMargin = Ui.dp(this, 4);
         card.addView(typeInfo, tilp);
 
         // مبلغ (یک‌جا / ماهانه / بانکی)
@@ -461,31 +456,6 @@ public class DebtFormActivity extends Activity {
         return root;
     }
 
-    private LinearLayout.LayoutParams weightLp(float w, int startMarginDp) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, w);
-        if (startMarginDp > 0) lp.setMarginStart(Ui.dp(this, startMarginDp));
-        return lp;
-    }
-
-    private TextView makeTypeBtn(final int idx) {
-        TextView t = Ui.text(this, Debt.TYPE_NAMES[idx], 13, Col.TEXT, true);
-        t.setGravity(Gravity.CENTER);
-        Ui.pad(t, 6, 11, 6, 11);
-        Ui.click(t, new Runnable() {
-            @Override
-            public void run() {
-                typeTouched = true;
-                if (type == idx) return;
-                type = idx;
-                if (idx != 0 && etCount.getText().toString().trim().length() == 0) {
-                    etCount.setText("12");
-                }
-                syncUi();
-            }
-        });
-        return t;
-    }
-
     private TextView addField(LinearLayout parent, String label) {
         TextView t = Ui.text(this, label, 12, Col.TEXT, true);
         Ui.pad(t, 2, 14, 0, 6);
@@ -497,7 +467,6 @@ public class DebtFormActivity extends Activity {
 
     private void fill() {
         filling = true;
-        typeTouched = true;
         etTitle.setText(editing.title);
         etNotes.setText(editing.notes);
         for (int i = 0; i < cats.size(); i++) {
@@ -629,15 +598,18 @@ public class DebtFormActivity extends Activity {
 
     // ---------------- همگام‌سازی رابط کاربری ----------------
 
+    /** نوع بدهی برای بدهی جدید (یا ویرایش بدون قسط پرداخت‌شده) از روی نوع سرفصل انتخابی تعیین می‌شود */
+    private void applyCategoryType(Category c) {
+        if (editing != null && editing.paidCount > 0) return;
+        if (c.debtType != type) {
+            type = c.debtType;
+            if (type != 0 && etCount.getText().toString().trim().length() == 0) etCount.setText("12");
+        }
+    }
+
     private void syncUi() {
         boolean single = type == 0, monthly = type == 1, bank = type == 2, vary = type == 3;
-        for (int i = 0; i < 4; i++) {
-            boolean sel = i == type;
-            TextView b = typeBtns[i];
-            b.setBackground(sel ? Ui.round(this, Col.PRIMARY, 12) : Ui.round(this, Col.SOFT, 12));
-            b.setTextColor(sel ? Color.WHITE : Col.TEXT);
-            b.setTypeface(sel ? Ui.BOLD : Ui.REG);
-        }
+        if (tvTypeTitle != null) tvTypeTitle.setText("نوع بدهی: " + Debt.TYPE_NAMES[type]);
         tvTypeHint.setText(Debt.TYPE_DESCRIPTIONS[type]);
         boxAmount.setVisibility(vary ? View.GONE : View.VISIBLE);
         boxCount.setVisibility(single ? View.GONE : View.VISIBLE);
@@ -700,11 +672,7 @@ public class DebtFormActivity extends Activity {
                     for (int i = 0; i < cats.size(); i++) {
                         if (cats.get(i).id == c.id) selCat = i;
                     }
-                    if (editing == null) {
-                        typeTouched = false;
-                        type = c.debtType;
-                        if (type != 0 && etCount.getText().toString().trim().length() == 0) etCount.setText("12");
-                    }
+                    applyCategoryType(c);
                     syncUi();
                 }
             });
@@ -750,14 +718,8 @@ public class DebtFormActivity extends Activity {
                 public void run() {
                     selCat = idx;
                     if (lastPickDialog != null) lastPickDialog.dismiss();
-                    // نوع بدهی برای بدهی جدید از روی نوع تعریف‌شده برای سرفصل تعیین می‌شود
-                    if (editing == null) {
-                        typeTouched = false;
-                        if (c.debtType != type) {
-                            type = c.debtType;
-                            if (type != 0 && etCount.getText().toString().trim().length() == 0) etCount.setText("12");
-                        }
-                    }
+                    // نوع بدهی از روی نوع تعریف‌شده برای سرفصل انتخابی تعیین می‌شود
+                    applyCategoryType(c);
                     syncUi();
                 }
             });
@@ -780,11 +742,7 @@ public class DebtFormActivity extends Activity {
                         for (int i = 0; i < cats.size(); i++) {
                             if (cats.get(i).id == c.id) selCat = i;
                         }
-                        if (editing == null) {
-                            typeTouched = false;
-                            type = c.debtType;
-                            if (type != 0 && etCount.getText().toString().trim().length() == 0) etCount.setText("12");
-                        }
+                        applyCategoryType(c);
                         syncUi();
                     }
                 });
