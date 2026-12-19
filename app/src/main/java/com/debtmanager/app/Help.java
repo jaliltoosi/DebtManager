@@ -2,10 +2,17 @@ package com.debtmanager.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
 /** راهنمای بخش‌های مختلف برنامه (آیکون علامت سؤال در همه بخش‌ها) */
 public final class Help {
@@ -38,7 +45,7 @@ public final class Help {
                     + "• امنیت: تعیین یا تغییر رمز عبور، فعال‌سازی ورود با اثر انگشت/چهره و قفل خودکار هنگام خروج.\n"
                     + "• یادآوری و اعلان‌ها: چند روز قبل از سررسید و در چه ساعتی اعلان داده شود و فعال‌سازی مجوز اعلان.\n"
                     + "• سرفصل‌های بدهی: افزودن، ویرایش و حذف سرفصل‌ها همراه با انتخاب رنگ و نوع بدهی هر سرفصل.\n"
-                    + "• داده‌ها: خروجی کامل JSON، خروجی یک بدهی، خروجی CSV، اشتراک‌گذاری کل بدهی‌ها یا یک سرفصل خاص و بارگذاری از فایل خروجی.\n"
+                    + "• داده‌ها: خروجی کامل JSON، خروجی یک بدهی، خروجی CSV، اشتراک‌گذاری کل بدهی‌ها یا سرفصل‌های خاص (با امکان انتخاب چندتایی) و بارگذاری از فایل خروجی.\n"
                     + "• راهنما و آموزش: نمایش دوباره تور معرفی بخش‌های برنامه.\n"
                     + "• حذف همه داده‌ها: پاک کردن کامل بدهی‌ها، سرفصل‌ها، رمز و تنظیمات.",
             "در این بخش درباره برنامه و راه‌های ارتباط با ما اطلاعات می‌بینید:\n\n"
@@ -132,7 +139,7 @@ public final class Help {
                     + "• خروجی یک بدهی: یکی از بدهی‌ها را انتخاب کنید تا فایل JSON فقط برای همان بدهی ساخته شود.\n"
                     + "• خروجی CSV: فهرست همه اقساط با جزئیات برای باز کردن در اکسل.\n"
                     + "• اشتراک‌گذاری کل بدهی‌ها: متن گزارش کامل همه بدهی‌ها را با پیام‌رسان‌ها به اشتراک می‌گذارد.\n"
-                    + "• اشتراک‌گذاری یک سرفصل خاص: سرفصل را انتخاب کنید تا گزارش متنی فقط برای بدهی‌های همان سرفصل به اشتراک گذاشته شود.\n"
+                    + "• اشتراک‌گذاری سرفصل‌های خاص: در دیالوگ «انتخاب سرفصل برای اشتراک‌گذاری» می‌توانید یک یا چند سرفصل را با لمس هر ردیف انتخاب کنید (دایره انتخاب پر می‌شود)، با «انتخاب همه» همه سرفصل‌های دارای بدهی را برگزینید و با «اشتراک‌گذاری» گزارش متنی بدهی‌های سرفصل‌های انتخاب‌شده را یکجا به اشتراک بگذارید.\n"
                     + "• بارگذاری از فایل JSON: فایل خروجی قبلی را انتخاب کنید. اگر موردی تکراری وجود داشته باشد، می‌توانید «جایگزینی» یا «افزودن با نام جدید» را انتخاب کنید.";
 
     public static final String SETTINGS_TOUR =
@@ -160,17 +167,91 @@ public final class Help {
     public static final String ABOUT_SHARE =
             "با لمس دکمه زیر می‌توانید متن معرفی برنامه را از طریق پیام‌رسان‌ها یا شبکه‌های اجتماعی برای دوستان و آشنایان ارسال کنید.";
 
-    /** نمایش دیالوگ راهنما */
+    /**
+     * نمایش دیالوگ راهنما با قالب سفارشی و راست‌چین:
+     * کارت سفید گردگوشه، سرتیتر با آیکون گرادیانی و عنوان راست‌چین،
+     * متن راهنما در کادر نرم قابل پیمایش و دکمه تأیید تمام‌عرض.
+     */
     public static void show(Activity a, String title, String body) {
-        AlertDialog dlg = new AlertDialog.Builder(a)
-                .setTitle(title)
-                .setMessage(body)
-                .setPositiveButton("متوجه شدم", null)
-                .create();
+        final LinearLayout box = Ui.col(a);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setBackground(Ui.round(a, Color.WHITE, 24));
+        Ui.pad(box, 18, 16, 18, 14);
+
+        // ---------- سرتیتر: آیکون + عنوان و زیرعنوان راست‌چین ----------
+        LinearLayout header = Ui.row(a);
+        header.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        FrameLayout hIcon = new FrameLayout(a);
+        hIcon.setBackground(Ui.gradient(a, Col.PRIMARY, Col.PURPLE, 15));
+        hIcon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 46), Ui.dp(a, 46)));
+        hIcon.addView(Ui.icon(a, R.drawable.ic_help, Color.WHITE, 24),
+                new FrameLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24), Gravity.CENTER));
+        header.addView(hIcon);
+
+        LinearLayout hcol = Ui.col(a);
+        LinearLayout.LayoutParams hclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        hclp.setMarginStart(Ui.dp(a, 12));
+        hcol.setLayoutParams(hclp);
+        TextView tvTitle = Ui.text(a, title, 15.5f, Col.TEXT, true);
+        tvTitle.setGravity(Gravity.RIGHT);
+        tvTitle.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tvTitle.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        hcol.addView(tvTitle);
+        TextView tvSub = Ui.text(a, "راهنمای این بخش", 11f, Col.MUTED, false);
+        tvSub.setGravity(Gravity.RIGHT);
+        tvSub.setTextDirection(View.TEXT_DIRECTION_RTL);
+        Ui.pad(tvSub, 0, 4, 0, 0);
+        hcol.addView(tvSub);
+        header.addView(hcol);
+        box.addView(header);
+
+        // ---------- متن راهنما در کادر نرم ----------
+        TextView msg = Ui.text(a, body, 13f, Col.TEXT, false);
+        msg.setLineSpacing(Ui.dp(a, 5), 1.05f);
+        msg.setGravity(Gravity.RIGHT);
+        msg.setTextDirection(View.TEXT_DIRECTION_RTL);
+        msg.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        Ui.pad(msg, 14, 12, 14, 12);
+        msg.setBackground(Ui.roundStroke(a, Col.SOFT, Ui.alpha(Col.PRIMARY, 0.10f), 1f, 16));
+        final ScrollView sv = new ScrollView(a);
+        sv.setClipToPadding(false);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(msg, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = Ui.dp(a, 14);
+        box.addView(sv, slp);
+
+        // ---------- دکمه تأیید ----------
+        final TextView ok = Ui.button(a, "متوجه شدم", Col.PRIMARY, Color.WHITE);
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        olp.topMargin = Ui.dp(a, 14);
+        box.addView(ok, olp);
+
+        final AlertDialog dlg = new AlertDialog.Builder(a).setView(box).create();
+        Ui.click(ok, new Runnable() {
+            @Override
+            public void run() {
+                dlg.dismiss();
+            }
+        });
         dlg.show();
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.90f), WindowManager.LayoutParams.WRAP_CONTENT);
+            w.getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         }
+        box.post(new Runnable() {
+            @Override
+            public void run() {
+                int max = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.52f);
+                if (msg.getHeight() > max) {
+                    ViewGroup.LayoutParams lp = sv.getLayoutParams();
+                    lp.height = max;
+                    sv.setLayoutParams(lp);
+                }
+            }
+        });
     }
 
     /**

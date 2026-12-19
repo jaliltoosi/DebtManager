@@ -7,6 +7,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.provider.Settings;
 import android.text.InputFilter;
@@ -14,6 +15,8 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -28,6 +31,7 @@ import android.widget.TimePicker;
 import com.debtmanager.app.Models.Category;
 import com.debtmanager.app.Models.Debt;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** صفحه تنظیمات */
@@ -371,7 +375,7 @@ public class SettingsScreen {
         });
         backupCard.addView(shareAll, salp);
 
-        TextView shareCat = Ui.outlineButton(a, "اشتراک‌گذاری بدهی‌های یک سرفصل خاص (متن)", Col.VIOLET);
+        TextView shareCat = Ui.outlineButton(a, "اشتراک‌گذاری بدهی‌های سرفصل‌های خاص (متن)", Col.VIOLET);
         LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sclp.topMargin = Ui.dp(a, 8);
         Ui.click(shareCat, new Runnable() {
@@ -443,7 +447,7 @@ public class SettingsScreen {
         guideCard.addView(tourBtn, tblp);
         page.addView(guideCard);
 
-        TextView ver = Ui.text(a, "مدیریت بدهی • نسخه " + Jalali.faNum("1.2.0"), 11, Col.MUTED, false);
+        TextView ver = Ui.text(a, "مدیریت بدهی • نسخه " + Jalali.faNum("1.2.1"), 11, Col.MUTED, false);
         ver.setGravity(Gravity.CENTER);
         Ui.pad(ver, 0, 24, 0, 0);
         page.addView(ver);
@@ -478,38 +482,257 @@ public class SettingsScreen {
         if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     }
 
-    /** انتخاب یک سرفصل برای اشتراک‌گذاری متنی بدهی‌های آن */
+    /**
+     * انتخاب یک یا چند سرفصل برای اشتراک‌گذاری متنی بدهی‌های آن‌ها.
+     * دیالوگ سفارشی راست‌چین با ردیف‌های کارتی، دایره انتخاب، انتخاب همه و شمارنده انتخاب‌ها.
+     */
     private void pickCategoryForShare() {
         final List<Category> cats = a.db.categories();
         if (cats.isEmpty()) {
             Ui.toast(a, "سرفصلی وجود ندارد");
             return;
         }
-        String[] items = new String[cats.size()];
-        for (int i = 0; i < cats.size(); i++) {
-            Category c = cats.get(i);
-            int cnt = a.db.countDebtsInCategory(c.id);
-            items[i] = c.name + " (" + Jalali.faNum(cnt) + " بدهی)";
+        final int n = cats.size();
+        final boolean[] selected = new boolean[n];
+        final int[] counts = new int[n];
+        int withDebt = 0;
+        for (int i = 0; i < n; i++) {
+            counts[i] = a.db.countDebtsInCategory(cats.get(i).id);
+            if (counts[i] > 0) withDebt++;
         }
-        final AlertDialog dlg = new AlertDialog.Builder(a)
-                .setTitle("انتخاب سرفصل برای اشتراک‌گذاری")
-                .setItems(items, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int which) {
-                        Category c = cats.get(which);
-                        List<Debt> list = a.db.debts("", c.id);
-                        if (list.isEmpty()) {
-                            Ui.toast(a, "در سرفصل «" + c.name + "» بدهی‌ای وجود ندارد");
-                            return;
-                        }
-                        Export.shareText(a, "اشتراک‌گذاری بدهی‌های سرفصل «" + c.name + "»",
-                                Export.allText(a, list, "سرفصل «" + c.name + "»"));
+        if (withDebt == 0) {
+            Ui.toast(a, "هنوز بدهی‌ای ثبت نشده است؛ ابتدا بدهی ثبت کنید");
+            return;
+        }
+
+        // ---------- قاب اصلی دیالوگ (کارت سفید گردگوشه، راست‌چین) ----------
+        final LinearLayout box = Ui.col(a);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setBackground(Ui.round(a, Color.WHITE, 24));
+        Ui.pad(box, 18, 16, 18, 14);
+
+        // هدر: آیکون + عنوان راست‌چین + توضیح
+        LinearLayout header = Ui.row(a);
+        FrameLayout hIcon = new FrameLayout(a);
+        hIcon.setBackground(Ui.gradient(a, Col.PRIMARY, Col.PURPLE, 15));
+        hIcon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 46), Ui.dp(a, 46)));
+        hIcon.addView(Ui.icon(a, R.drawable.ic_share, Color.WHITE, 22),
+                new FrameLayout.LayoutParams(Ui.dp(a, 22), Ui.dp(a, 22), Gravity.CENTER));
+        header.addView(hIcon);
+
+        LinearLayout hcol = Ui.col(a);
+        LinearLayout.LayoutParams hclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        hclp.setMarginStart(Ui.dp(a, 12));
+        hcol.setLayoutParams(hclp);
+        TextView title = Ui.text(a, "انتخاب سرفصل برای اشتراک‌گذاری", 15.5f, Col.TEXT, true);
+        title.setGravity(Gravity.RIGHT);
+        title.setTextDirection(View.TEXT_DIRECTION_RTL);
+        hcol.addView(title);
+        TextView subtitle = Ui.text(a, "می‌توانید یک یا چند سرفصل را انتخاب کنید؛ گزارش متنی بدهی‌های آن‌ها یکجا به اشتراک گذاشته می‌شود.", 11, Col.MUTED, false);
+        subtitle.setGravity(Gravity.RIGHT);
+        subtitle.setTextDirection(View.TEXT_DIRECTION_RTL);
+        Ui.pad(subtitle, 0, 5, 0, 0);
+        hcol.addView(subtitle);
+        header.addView(hcol);
+        box.addView(header);
+
+        // ---------- نوار ابزار: شمارنده + دکمه انتخاب همه ----------
+        LinearLayout tools = Ui.row(a);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = Ui.dp(a, 14);
+        final TextView countTv = Ui.text(a, "", 11.5f, Col.MUTED, false);
+        countTv.setGravity(Gravity.RIGHT);
+        countTv.setTextDirection(View.TEXT_DIRECTION_RTL);
+        countTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tools.addView(countTv);
+        final TextView selAll = Ui.text(a, "انتخاب همه", 11.5f, Col.PRIMARY, true);
+        selAll.setGravity(Gravity.CENTER);
+        selAll.setBackground(Ui.round(a, Ui.alpha(Col.PRIMARY, 0.10f), 12));
+        Ui.pad(selAll, 12, 7, 12, 7);
+        selAll.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tools.addView(selAll);
+        box.addView(tools, tlp);
+
+        // ---------- فهرست سرفصل‌ها ----------
+        final LinearLayout list = Ui.col(a);
+        Ui.pad(list, 2, 8, 2, 6);
+        final ScrollView sv = new ScrollView(a);
+        sv.setClipToPadding(false);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(list, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = Ui.dp(a, 6);
+        box.addView(sv, slp);
+
+        final Runnable[] render = new Runnable[1];
+        render[0] = new Runnable() {
+            @Override
+            public void run() {
+                list.removeAllViews();
+                int selCats = 0, selDebts = 0;
+                boolean allSelected = true;
+                for (int i = 0; i < n; i++) {
+                    final Category c = cats.get(i);
+                    final int idx = i;
+                    final boolean has = counts[i] > 0;
+                    final boolean sel = selected[i];
+                    if (sel) {
+                        selCats++;
+                        selDebts += counts[i];
                     }
-                })
-                .setNegativeButton("انصراف", null)
-                .create();
+                    if (has && !sel) allSelected = false;
+
+                    LinearLayout r = Ui.row(a);
+                    r.setBackground(sel
+                            ? Ui.roundStroke(a, Ui.alpha(Col.PRIMARY, 0.09f), Col.PRIMARY, 1.6f, 15)
+                            : Ui.round(a, has ? Col.SOFT : 0xFFF7F8FB, 15));
+                    Ui.pad(r, 12, 10, 12, 10);
+                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    if (i > 0) rlp.topMargin = Ui.dp(a, 8);
+
+                    View dot = new View(a);
+                    dot.setBackground(Ui.round(a, has ? c.color : Col.LINE, 6));
+                    dot.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 12), Ui.dp(a, 12)));
+                    r.addView(dot);
+
+                    LinearLayout mid = Ui.col(a);
+                    LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    mlp.setMarginStart(Ui.dp(a, 10));
+                    mid.setLayoutParams(mlp);
+                    TextView nm = Ui.text(a, c.name, 13.5f, has ? Col.TEXT : Col.MUTED, sel);
+                    nm.setGravity(Gravity.RIGHT);
+                    nm.setTextDirection(View.TEXT_DIRECTION_RTL);
+                    mid.addView(nm);
+                    TextView st = Ui.text(a, "نوع: " + c.typeName() + " • " + (has ? Jalali.faNum(counts[i]) + " بدهی" : "بدون بدهی"),
+                            10.5f, has ? Col.MUTED : 0xFFA9B2C3, false);
+                    st.setGravity(Gravity.RIGHT);
+                    st.setTextDirection(View.TEXT_DIRECTION_RTL);
+                    Ui.pad(st, 0, 4, 0, 0);
+                    mid.addView(st);
+                    r.addView(mid);
+
+                    // دایره انتخاب (چندتایی)
+                    FrameLayout ck = new FrameLayout(a);
+                    ck.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 25), Ui.dp(a, 25)));
+                    ck.setBackground(sel
+                            ? Ui.round(a, Col.PRIMARY, 13)
+                            : Ui.roundStroke(a, Color.WHITE, has ? 0xFFCBD3E1 : 0xFFE2E6EE, 1.6f, 13));
+                    if (sel) {
+                        ck.addView(Ui.icon(a, R.drawable.ic_check, Color.WHITE, 15),
+                                new FrameLayout.LayoutParams(Ui.dp(a, 15), Ui.dp(a, 15), Gravity.CENTER));
+                    }
+                    r.addView(ck);
+
+                    if (has) {
+                        Ui.click(r, new Runnable() {
+                            @Override
+                            public void run() {
+                                selected[idx] = !selected[idx];
+                                render[0].run();
+                            }
+                        });
+                    }
+                    list.addView(r, rlp);
+                }
+
+                if (selCats == 0) {
+                    countTv.setText("هیچ سرفصلی انتخاب نشده است");
+                } else {
+                    countTv.setText(Jalali.faNum(selCats) + " سرفصل • " + Jalali.faNum(selDebts) + " بدهی انتخاب شده");
+                }
+                selAll.setText(allSelected ? "لغو انتخاب همه" : "انتخاب همه");
+            }
+        };
+        Ui.click(selAll, new Runnable() {
+            @Override
+            public void run() {
+                boolean allSelected = true;
+                for (int i = 0; i < n; i++) if (counts[i] > 0 && !selected[i]) allSelected = false;
+                for (int i = 0; i < n; i++) selected[i] = counts[i] > 0 && !allSelected;
+                render[0].run();
+            }
+        });
+
+        // ---------- دکمه‌های پایین ----------
+        LinearLayout actions = Ui.row(a);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.topMargin = Ui.dp(a, 12);
+        final TextView shareBtn = Ui.button(a, "اشتراک‌گذاری", Col.PRIMARY, Color.WHITE);
+        shareBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.5f));
+        final TextView cancelBtn = Ui.outlineButton(a, "انصراف", Col.GRAY);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        clp.setMarginStart(Ui.dp(a, 8));
+        cancelBtn.setLayoutParams(clp);
+        actions.addView(shareBtn);
+        actions.addView(cancelBtn);
+        box.addView(actions, alp);
+
+        final AlertDialog dlg = new AlertDialog.Builder(a).setView(box).create();
+        Ui.click(cancelBtn, new Runnable() {
+            @Override
+            public void run() {
+                dlg.dismiss();
+            }
+        });
+        Ui.click(shareBtn, new Runnable() {
+            @Override
+            public void run() {
+                final List<Long> ids = new ArrayList<>();
+                final List<String> names = new ArrayList<>();
+                for (int i = 0; i < n; i++) {
+                    if (selected[i]) {
+                        ids.add(cats.get(i).id);
+                        names.add(cats.get(i).name);
+                    }
+                }
+                if (ids.isEmpty()) {
+                    Ui.toast(a, "حداقل یک سرفصل را انتخاب کنید");
+                    return;
+                }
+                List<Debt> merged = new ArrayList<>();
+                for (long id : ids) merged.addAll(a.db.debts("", id));
+                if (merged.isEmpty()) {
+                    Ui.toast(a, "در سرفصل‌های انتخاب‌شده بدهی‌ای وجود ندارد");
+                    return;
+                }
+                dlg.dismiss();
+                String heading;
+                String shareTitle;
+                if (names.size() == 1) {
+                    heading = "سرفصل «" + names.get(0) + "»";
+                    shareTitle = "اشتراک‌گذاری بدهی‌های سرفصل «" + names.get(0) + "»";
+                } else {
+                    StringBuilder nb = new StringBuilder();
+                    for (int k = 0; k < names.size(); k++) {
+                        if (k > 0) nb.append("، ");
+                        nb.append("«").append(names.get(k)).append("»");
+                    }
+                    heading = "سرفصل‌های " + nb;
+                    shareTitle = "اشتراک‌گذاری بدهی‌های " + Jalali.faNum(names.size()) + " سرفصل";
+                }
+                Export.shareText(a, shareTitle, Export.allText(a, merged, heading));
+            }
+        });
+
+        render[0].run();
         dlg.show();
-        if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92f), WindowManager.LayoutParams.WRAP_CONTENT);
+            w.getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        }
+        box.post(new Runnable() {
+            @Override
+            public void run() {
+                int max = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.42f);
+                if (list.getHeight() > max) {
+                    ViewGroup.LayoutParams lp = sv.getLayoutParams();
+                    lp.height = max;
+                    sv.setLayoutParams(lp);
+                }
+            }
+        });
     }
 
     private boolean notifGranted() {
