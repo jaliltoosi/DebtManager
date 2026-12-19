@@ -54,6 +54,7 @@ public class DebtFormActivity extends Activity {
     private EditText etTitle, etAmount, etCount, etRate, etNotes, etReminderText, etReminderPhone;
     private TextView tvCat, tvCatHint, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvCountLabel, tvTypeHint;
     private View catDot;
+    private FrameLayout catBadge;
     private TextView[] typeBtns = new TextView[4];
     private LinearLayout boxAmount, boxCount, boxBank, boxVary, varyBox, dueBoxOuter;
     private LinearLayout reminderBox, phoneBox;
@@ -171,18 +172,28 @@ public class DebtFormActivity extends Activity {
 
         addField(card, "سرفصل بدهی *");
         LinearLayout catBox = Ui.row(this);
-        catBox.setBackground(selectBg());
-        Ui.pad(catBox, 14, 10, 12, 10);
+        catBox.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        catBox.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.05f), Ui.alpha(Col.PRIMARY, 0.22f), 1.2f, 16));
+        Ui.pad(catBox, 12, 10, 12, 10);
+        catBadge = new FrameLayout(this);
+        catBadge.setBackground(Ui.round(this, Col.SOFT, 11));
+        catBadge.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
         catDot = new View(this);
-        catDot.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 12), Ui.dp(this, 12)));
-        catBox.addView(catDot);
+        catBadge.addView(catDot, new FrameLayout.LayoutParams(Ui.dp(this, 14), Ui.dp(this, 14), Gravity.CENTER));
+        catBox.addView(catBadge);
         LinearLayout catCol = Ui.col(this);
+        catCol.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         LinearLayout.LayoutParams cclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         cclp.setMarginStart(Ui.dp(this, 10));
+        cclp.setMarginEnd(Ui.dp(this, 8));
         catCol.setLayoutParams(cclp);
         tvCat = Ui.text(this, "", 15, Col.TEXT, true);
+        tvCat.setGravity(Gravity.RIGHT);
+        tvCat.setTextDirection(View.TEXT_DIRECTION_RTL);
         catCol.addView(tvCat);
         tvCatHint = Ui.text(this, "", 10.5f, Col.MUTED, false);
+        tvCatHint.setGravity(Gravity.RIGHT);
+        tvCatHint.setTextDirection(View.TEXT_DIRECTION_RTL);
         Ui.pad(tvCatHint, 0, 4, 0, 0);
         catCol.addView(tvCatHint);
         catBox.addView(catCol);
@@ -647,12 +658,21 @@ public class DebtFormActivity extends Activity {
     }
 
     private void syncSelects() {
+        if (cats.isEmpty()) cats = db.categories();
         if (selCat >= cats.size()) selCat = 0;
         if (selInterval < 0 || selInterval >= INTERVAL_NAMES.length) selInterval = 0;
+        if (cats.isEmpty()) {
+            tvCat.setText("");
+            tvCatHint.setText("سرفصلی تعریف نشده است • برای افزودن بزنید");
+            catDot.setBackground(Ui.round(this, Col.GRAY, 7));
+            tvInterval.setText(INTERVAL_NAMES[selInterval]);
+            return;
+        }
         Category c = cats.get(selCat);
         tvCat.setText(c.name);
-        tvCatHint.setText("نوع این سرفصل: " + c.typeName() + " • برای تغییر بزنید");
-        catDot.setBackground(Ui.round(this, c.color, 6));
+        tvCatHint.setText("نوع این سرفصل: " + c.typeName() + " • برای تغییر سرفصل بزنید");
+        catDot.setBackground(Ui.round(this, c.color, 7));
+        if (catBadge != null) catBadge.setBackground(Ui.round(this, Ui.alpha(c.color, 0.16f), 11));
         tvInterval.setText(INTERVAL_NAMES[selInterval]);
     }
 
@@ -668,9 +688,30 @@ public class DebtFormActivity extends Activity {
 
     // ---------------- انتخاب‌گرها ----------------
 
-    /** دیالوگ انتخاب سرفصل با نمایش رنگ و علامت انتخاب (و پیشنهاد نوع بدهی) */
+    /** دیالوگ انتخاب سرفصل با نمایش رنگ و نوع بدهی، همراه با امکان افزودن سرفصل جدید با تعیین نوع */
     private void pickCategory() {
+        cats = db.categories();
+        if (cats.isEmpty()) {
+            CategoryEditor.show(this, db, null, new CategoryEditor.OnSaved() {
+                @Override
+                public void onSaved(Category c) {
+                    cats = db.categories();
+                    selCat = 0;
+                    for (int i = 0; i < cats.size(); i++) {
+                        if (cats.get(i).id == c.id) selCat = i;
+                    }
+                    if (editing == null) {
+                        typeTouched = false;
+                        type = c.debtType;
+                        if (type != 0 && etCount.getText().toString().trim().length() == 0) etCount.setText("12");
+                    }
+                    syncUi();
+                }
+            });
+            return;
+        }
         LinearLayout box = Ui.col(this);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         Ui.pad(box, 0, 2, 0, 2);
         final int n = cats.size();
         for (int i = 0; i < n; i++) {
@@ -722,12 +763,41 @@ public class DebtFormActivity extends Activity {
             });
             box.addView(r, rlp);
         }
+
+        // افزودن سرفصل جدید همراه با تعیین نوع بدهی، در همان فرم ثبت بدهی
+        TextView addCat = Ui.outlineButton(this, "+ افزودن سرفصل جدید با تعیین نوع بدهی", Col.PRIMARY);
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        addLp.topMargin = Ui.dp(this, 12);
+        Ui.click(addCat, new Runnable() {
+            @Override
+            public void run() {
+                if (lastPickDialog != null) lastPickDialog.dismiss();
+                CategoryEditor.show(DebtFormActivity.this, db, null, new CategoryEditor.OnSaved() {
+                    @Override
+                    public void onSaved(Category c) {
+                        cats = db.categories();
+                        selCat = 0;
+                        for (int i = 0; i < cats.size(); i++) {
+                            if (cats.get(i).id == c.id) selCat = i;
+                        }
+                        if (editing == null) {
+                            typeTouched = false;
+                            type = c.debtType;
+                            if (type != 0 && etCount.getText().toString().trim().length() == 0) etCount.setText("12");
+                        }
+                        syncUi();
+                    }
+                });
+            }
+        });
+        box.addView(addCat, addLp);
+
         ScrollView sv = new ScrollView(this);
         sv.setClipToPadding(false);
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(box, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         lastPickDialog = Dialogs.sheet(this, R.drawable.ic_label, Col.PRIMARY, "انتخاب سرفصل بدهی",
-                "نوع بدهی پیش‌فرض از روی سرفصل انتخاب‌شده تعیین می‌شود", sv, 0.50f, "انصراف");
+                "نوع بدهی برای بدهی جدید از روی نوع سرفصل انتخاب‌شده تعیین می‌شود", sv, 0.56f, "انصراف");
     }
 
     private void pickInterval() {
@@ -1043,6 +1113,12 @@ public class DebtFormActivity extends Activity {
         if (title.length() == 0) {
             etTitle.setError("عنوان بدهی را وارد کنید");
             etTitle.requestFocus();
+            return;
+        }
+        cats = db.categories();
+        if (cats.isEmpty()) {
+            Ui.toast(this, "ابتدا یک سرفصل بدهی تعریف کنید");
+            pickCategory();
             return;
         }
         if (!validateFields()) return;

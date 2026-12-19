@@ -19,7 +19,7 @@ import java.util.List;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "debt_manager.db";
-    private static final int VERSION = 3;
+    private static final int VERSION = 4;
     private static Db instance;
 
     public static synchronized Db get(Context c) {
@@ -73,14 +73,13 @@ public class Db extends SQLiteOpenHelper {
         seedCategories(db);
     }
 
+    /** چهار سرفصل تستی، یکی برای هر نوع بدهی (۰ یک‌جا، ۱ ماهانه، ۲ بانکی ماهانه، ۳ اقساط متفاوت) */
     private void seedCategories(SQLiteDatabase db) {
         Object[][] seed = {
-                {"بدهی به اشخاص", Col.PRIMARY, 0},
-                {"اقساط بانکی", Col.TEAL, 2},
-                {"سرویس‌های اینترنتی", Col.ORANGE, 1},
-                {"وام و تسهیلات", Col.VIOLET, 2},
-                {"اجاره و قبوض", Col.RED, 1},
-                {"سایر", Col.GRAY, 0},
+                {"تست یک‌جا", Col.PRIMARY, 0},
+                {"تست ماهانه", Col.TEAL, 1},
+                {"تست بانکی ماهانه", Col.VIOLET, 2},
+                {"تست اقساط متفاوت", Col.ORANGE, 3},
         };
         for (Object[] s : seed) {
             ContentValues v = new ContentValues();
@@ -88,6 +87,31 @@ public class Db extends SQLiteOpenHelper {
             v.put("color", (Integer) s[1]);
             v.put("debt_type", (Integer) s[2]);
             db.insert("categories", null, v);
+        }
+    }
+
+    /**
+     * جایگزینی همه سرفصل‌های قبلی با چهار سرفصل تستی (یکی برای هر نوع بدهی).
+     * بدهی‌های موجود بر اساس نوع بدهی خود به سرفصل متناظر منتقل می‌شوند تا داده‌ای از دست نرود.
+     */
+    private void replaceWithTestCategories(SQLiteDatabase db) {
+        db.execSQL("DELETE FROM categories");
+        try {
+            db.execSQL("DELETE FROM sqlite_sequence WHERE name='categories'");
+        } catch (Exception ignored) {
+        }
+        seedCategories(db);
+        for (int type = 0; type < 4; type++) {
+            Cursor c = db.rawQuery("SELECT _id FROM categories WHERE debt_type=? ORDER BY _id ASC LIMIT 1",
+                    new String[]{String.valueOf(type)});
+            long newId = -1;
+            if (c.moveToFirst()) newId = c.getLong(0);
+            c.close();
+            if (newId > 0) {
+                ContentValues v = new ContentValues();
+                v.put("category_id", newId);
+                db.update("debts", v, "debt_type=?", new String[]{String.valueOf(type)});
+            }
         }
     }
 
@@ -120,6 +144,10 @@ public class Db extends SQLiteOpenHelper {
                 db.execSQL("UPDATE categories SET debt_type=1 WHERE debt_type=0 AND (name LIKE '%اینترنت%' OR name LIKE '%سرویس%' OR name LIKE '%قبض%' OR name LIKE '%اجاره%')");
             } catch (Exception ignored) {
             }
+        }
+        // نسخه ۴: پاک‌سازی سرفصل‌های قبلی و درج چهار سرفصل تستی برای چهار نوع بدهی
+        if (oldVersion < 4) {
+            replaceWithTestCategories(db);
         }
     }
 

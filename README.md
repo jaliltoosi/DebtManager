@@ -2,7 +2,7 @@
 
 یک اپلیکیشن اندروید بومی (Java) برای ثبت، پیگیری و مدیریت بدهی‌ها و اقساط با تقویم شمسی، یادآوری (آلارم)، گزارش‌های ماهانه و تجمعی، قفل با رمز عبور و ورود بیومتریک.
 
-- **پکیج:** `com.debtmanager.app` • **نسخه:** `1.2.2` (versionCode 5)
+- **پکیج:** `com.debtmanager.app` • **نسخه:** `1.3.0` (versionCode 6)
 - **حداقل نسخه اندروید:** 7.0 (API 24) — **هدف:** Android 14 (API 34)
 - **زبان:** Java (بدون هیچ کتابخانه خارجی؛ فقط APIهای خود اندروید)
 - **ذخیره‌سازی:** SQLite محلی (کاملاً آفلاین)
@@ -101,7 +101,7 @@ DebtManager/
 powershell -ExecutionPolicy Bypass -File tools\build.ps1
 ```
 
-خروجی: `build\DebtManager-1.2.2.apk` — برای جزئیات به [docs/build.md](docs/build.md) مراجعه کنید.
+خروجی: `build\DebtManager-1.3.0.apk` — برای جزئیات به [docs/build.md](docs/build.md) مراجعه کنید.
 
 ---
 
