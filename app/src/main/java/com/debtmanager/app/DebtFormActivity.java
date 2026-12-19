@@ -52,7 +52,7 @@ public class DebtFormActivity extends Activity {
     private Debt editing;
 
     private EditText etTitle, etAmount, etCount, etRate, etNotes, etReminderText, etReminderPhone;
-    private TextView tvCat, tvCatHint, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvCountLabel, tvTypeHint;
+    private TextView tvCat, tvCatHint, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvCountLabel, tvTypeHint, tvCountHint, btnCountPlus, btnCountMinus;
     private View catDot;
     private FrameLayout catBadge;
     private TextView tvTypeTitle;
@@ -238,12 +238,36 @@ public class DebtFormActivity extends Activity {
         boxAmount.addView(etAmount);
         card.addView(boxAmount);
 
-        // تعداد ماه / تعداد اقساط
+        // تعداد ماه / تعداد اقساط (قابل تایپ یا کم/زیاد کردن با دکمه‌ها)
         boxCount = Ui.col(this);
         tvCountLabel = addField(boxCount, "تعداد ماه *");
+        LinearLayout countRow = Ui.row(this);
+        countRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        countRow.setBackground(Ui.roundStroke(this, Col.CARD, 0xFFD3DAE8, 1.2f, 14));
+        Ui.pad(countRow, 8, 7, 8, 7);
+        btnCountPlus = stepButton("+", Col.PRIMARY);
+        countRow.addView(btnCountPlus);
         etCount = Ui.numberInput(this, "مثلاً: ۱۲");
         etCount.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});
-        boxCount.addView(etCount);
+        etCount.setGravity(Gravity.CENTER);
+        etCount.setTextDirection(View.TEXT_DIRECTION_LTR);
+        etCount.setTextColor(Col.PRIMARY);
+        etCount.setTypeface(Ui.BOLD);
+        etCount.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17);
+        etCount.setBackground(Ui.round(this, Col.SOFT, 12));
+        Ui.pad(etCount, 8, 11, 8, 11);
+        LinearLayout.LayoutParams eclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        eclp.setMarginStart(Ui.dp(this, 8));
+        eclp.setMarginEnd(Ui.dp(this, 8));
+        countRow.addView(etCount, eclp);
+        btnCountMinus = stepButton("−", Col.PRIMARY);
+        countRow.addView(btnCountMinus);
+        boxCount.addView(countRow);
+        tvCountHint = Ui.text(this, "", 10.5f, Col.MUTED, false);
+        tvCountHint.setGravity(Gravity.RIGHT);
+        tvCountHint.setTextDirection(View.TEXT_DIRECTION_RTL);
+        Ui.pad(tvCountHint, 2, 7, 2, 0);
+        boxCount.addView(tvCountHint);
         card.addView(boxCount);
 
         // بانکی: درصد وام + فاصله اقساط
@@ -456,6 +480,25 @@ public class DebtFormActivity extends Activity {
         return root;
     }
 
+    private TextView stepButton(String label, int color) {
+        TextView b = Ui.text(this, label, 21, color, true);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(Ui.round(this, Ui.alpha(color, 0.12f), 12));
+        Ui.pad(b, 0, 0, 0, 2);
+        b.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
+        return b;
+    }
+
+    /** تغییر تعداد ماه با دکمه‌های + و − (۲ تا ۱۲۰ برای اقساط متفاوت، تا ۳۶۰ برای سایر انواع) */
+    private void nudgeCount(int delta) {
+        int max = type == 3 ? 120 : 360;
+        int cur = (int) Fmt.parse(etCount.getText().toString());
+        int base = cur <= 0 ? 12 : cur;
+        int next = Math.max(2, Math.min(max, base + delta));
+        etCount.setText(String.valueOf(next));
+        etCount.setSelection(etCount.getText().length());
+    }
+
     private TextView addField(LinearLayout parent, String label) {
         TextView t = Ui.text(this, label, 12, Col.TEXT, true);
         Ui.pad(t, 2, 14, 0, 6);
@@ -555,9 +598,26 @@ public class DebtFormActivity extends Activity {
                 if (filling) return;
                 if (type == 3) {
                     int n = monthsValue();
-                    if (n >= 2) syncVaryRows(n);
+                    if (n >= 2 && n <= 120) {
+                        etCount.setError(null);
+                        syncVaryRows(n);
+                    } else if (n > 120) {
+                        etCount.setError("حداکثر ۱۲۰ ماه");
+                    }
                 }
                 updateSummary();
+            }
+        });
+        Ui.click(btnCountPlus, new Runnable() {
+            @Override
+            public void run() {
+                nudgeCount(1);
+            }
+        });
+        Ui.click(btnCountMinus, new Runnable() {
+            @Override
+            public void run() {
+                nudgeCount(-1);
             }
         });
         etRate.addTextChangedListener(new TextWatcher() {
@@ -603,7 +663,12 @@ public class DebtFormActivity extends Activity {
         if (editing != null && editing.paidCount > 0) return;
         if (c.debtType != type) {
             type = c.debtType;
-            if (type != 0 && etCount.getText().toString().trim().length() == 0) etCount.setText("12");
+            if (type == 3) {
+                int cur = (int) Fmt.parse(etCount.getText().toString());
+                if (cur < 2 || cur > 120) etCount.setText("12");
+            } else if (type != 0 && etCount.getText().toString().trim().length() == 0) {
+                etCount.setText("12");
+            }
         }
     }
 
@@ -618,12 +683,22 @@ public class DebtFormActivity extends Activity {
         dueBoxOuter.setVisibility(vary ? View.GONE : View.VISIBLE);
         tvAmountLabel.setText(single ? "مبلغ (تومان) *" : monthly ? "مبلغ پرداختی هر ماه (تومان) *" : "کل مبلغ وام (تومان) *");
         tvCountLabel.setText((monthly || vary) ? "تعداد ماه *" : "تعداد اقساط *");
+        if (vary) {
+            tvCountHint.setText("تعداد ماه را می‌توانید تایپ کنید یا با دکمه‌های + و − تغییر دهید؛ با تغییر آن، ردیف‌های اقساط خودکار اضافه یا کم می‌شوند.");
+        } else if (monthly) {
+            tvCountHint.setText("تعداد ماه را می‌توانید تایپ کنید یا با دکمه‌های + و − تغییر دهید (۲ تا ۳۶۰ ماه).");
+        } else if (bank) {
+            tvCountHint.setText("تعداد اقساط را می‌توانید تایپ کنید یا با دکمه‌های + و − تغییر دهید (۲ تا ۳۶۰ قسط).");
+        } else {
+            tvCountHint.setText("");
+        }
+        tvCountHint.setVisibility(single ? View.GONE : View.VISIBLE);
         tvDueLabel.setText(single ? "تاریخ سررسید *" : "تاریخ سررسید اولین قسط *");
         tvDue.setText(Jalali.withWeekday(dueAt));
         syncSelects();
         if (vary) {
             int n = monthsValue();
-            if (n >= 2) syncVaryRows(n);
+            if (n >= 2 && n <= 120) syncVaryRows(n);
         }
         syncReminder();
         updateSummary();

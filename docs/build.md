@@ -54,4 +54,4 @@ adb install -r build\DebtManager-1.0.0.apk
 
 ## ساختار خروجی APK
 - `AndroidManifest.xml` (باینری)، `resources.arsc`، `res/`، `assets/fonts/`، `classes.dex`، `META-INF/` (امضا)
-- نام پکیج: `com.debtmanager.app` • `versionCode=7` • `versionName=1.3.1` • `minSdk=24` • `targetSdk=34`
+- نام پکیج: `com.debtmanager.app` • `versionCode=8` • `versionName=1.3.2` • `minSdk=24` • `targetSdk=34`
