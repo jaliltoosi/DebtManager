@@ -37,7 +37,7 @@ public class AboutScreen {
         TextView name = Ui.text(a, "مدیریت بدهی", 20, Col.TEXT, true);
         Ui.pad(name, 0, 14, 0, 0);
         hero.addView(name);
-        TextView ver = Ui.text(a, "نسخه " + Jalali.faNum("1.0.0") + " • طراحی شده برای مدیریت آسان اقساط و بدهی‌ها", 11.5f, Col.MUTED, false);
+        TextView ver = Ui.text(a, "نسخه " + Jalali.faNum("1.2.0") + " • طراحی شده برای مدیریت آسان اقساط و بدهی‌ها", 11.5f, Col.MUTED, false);
         ver.setGravity(Gravity.CENTER);
         Ui.pad(ver, 0, 6, 0, 0);
         hero.addView(ver);
@@ -46,7 +46,7 @@ public class AboutScreen {
         // درباره برنامه
         page.addView(Ui.space(a, 16));
         LinearLayout about = Ui.card(a);
-        about.addView(Ui.text(a, "درباره برنامه", 14, Col.TEXT, true));
+        about.addView(cardHeader("درباره برنامه", "راهنمای درباره ما", Help.ABOUT_HELP));
         TextView p = Ui.text(a, "«مدیریت بدهی» یک برنامه ساده، سریع و کاملاً آفلاین برای ثبت، پیگیری و مدیریت بدهی‌ها و اقساط است. با این برنامه می‌توانید همه بدهی‌های خود — از قرض‌های شخصی و اقساط بانکی تا اشتراک سرویس‌های اینترنتی — را در یک جا ثبت کنید، سررسید هر یک را ببینید، پرداخت‌ها را علامت بزنید و با گزارش‌های دقیق ماهانه و تجمعی، برنامه مالی خود را بهتر مدیریت کنید.\n\nتمام اطلاعات به‌صورت محلی روی گوشی شما ذخیره می‌شود و هیچ داده‌ای به اینترنت ارسال نمی‌گردد.", 12.5f, Col.TEXT, false);
         Ui.pad(p, 0, 10, 0, 0);
         about.addView(p);
@@ -55,17 +55,19 @@ public class AboutScreen {
         // امکانات
         page.addView(Ui.space(a, 12));
         LinearLayout feats = Ui.card(a);
-        feats.addView(Ui.text(a, "امکانات برنامه", 14, Col.TEXT, true));
-        Ui.pad(feats, 16, 14, 16, 8);
+        feats.addView(cardHeader("امکانات برنامه", "راهنمای امکانات", Help.ABOUT_FEATURES));
+        Ui.pad(feats, 16, 10, 16, 8);
         String[] items = {
                 "تعریف انواع سرفصل‌های بدهی (بدهی به اشخاص، اقساط بانکی، سرویس‌های اینترنتی و ...) و امکان افزودن سرفصل دلخواه",
+                "انتخاب نوع بدهی برای هر سرفصل همراه با توضیح نحوه کار هر نوع برای کاربر",
                 "ثبت بدهی در چهار نوع: یک‌جا، ماهانه، بانکی ماهانه (با محاسبه خودکار مبلغ قسط) و ماهانه با اقساط متفاوت",
                 "آلارم و یادآوری قبل از سررسید با متن دلخواه و امکان ارسال پیامک یادآوری به شماره انتخابی",
-                "خروجی کامل JSON با ذخیره روی حافظه گوشی، خروجی CSV و بارگذاری پشتیبان با مدیریت موارد تکراری",
+                "خروجی کامل JSON، خروجی یک بدهی، خروجی CSV، اشتراک‌گذاری کل بدهی‌ها یا یک سرفصل خاص و بارگذاری پشتیبان با مدیریت موارد تکراری (در تنظیمات ← داده‌ها)",
                 "گزارش ماهانه بدهی‌ها به تفکیک سرفصل، گزارش جمع کل تا تاریخ دلخواه و نمودار روند ۶ ماه اخیر",
                 "قفل برنامه با رمز عبور عددی و امکان ورود با اثر انگشت یا چهره (بیومتریک)",
                 "ثبت پرداخت هر قسط و محاسبه خودکار باقی‌مانده و درصد پیشرفت",
                 "تقویم کامل شمسی (جلالی) در تمام بخش‌های برنامه",
+                "تور معرفی بخش‌های برنامه در اولین اجرا و آیکون راهنما (؟) در همه بخش‌ها",
         };
         for (String s : items) {
             LinearLayout r = Ui.row(a);
@@ -88,7 +90,7 @@ public class AboutScreen {
         // بازخورد
         page.addView(Ui.space(a, 12));
         LinearLayout fb = Ui.card(a);
-        fb.addView(Ui.text(a, "ارسال بازخورد و پیشنهاد", 14, Col.TEXT, true));
+        fb.addView(cardHeader("ارسال بازخورد و پیشنهاد", "راهنمای ارسال بازخورد", Help.ABOUT_FEEDBACK));
         TextView ft = Ui.text(a, "نظر، پیشنهاد یا مشکل خود را درباره برنامه از طریق ایمیل برای ما بنویسید. پیام شما مستقیماً به صندوق پشتیبانی ارسال می‌شود و در بهبود برنامه مؤثر است.", 12.5f, Col.TEXT, false);
         Ui.pad(ft, 0, 9, 0, 12);
         fb.addView(ft);
@@ -116,7 +118,7 @@ public class AboutScreen {
         // اشتراک‌گذاری
         page.addView(Ui.space(a, 12));
         LinearLayout sh = Ui.card(a);
-        sh.addView(Ui.text(a, "معرفی برنامه به دوستان", 14, Col.TEXT, true));
+        sh.addView(cardHeader("معرفی برنامه به دوستان", "راهنمای اشتراک‌گذاری برنامه", Help.ABOUT_SHARE));
         TextView sht = Ui.text(a, "اگر این برنامه برایتان مفید بود، آن را به دوستان و خانواده خود معرفی کنید.", 12.5f, Col.TEXT, false);
         Ui.pad(sht, 0, 9, 0, 12);
         sh.addView(sht);
@@ -138,6 +140,16 @@ public class AboutScreen {
         return Ui.scroll(a, page);
     }
 
+    /** عنوان کارت همراه با آیکون راهنما */
+    private LinearLayout cardHeader(String title, String helpTitle, String helpBody) {
+        LinearLayout r = Ui.row(a);
+        TextView t = Ui.text(a, title, 14, Col.TEXT, true);
+        t.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.addView(t);
+        r.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 28, helpTitle, helpBody));
+        return r;
+    }
+
     private void sendFeedback() {
         String subject = "بازخورد برنامه مدیریت بدهی";
         String body = "سلام،\n"
@@ -148,7 +160,7 @@ public class AboutScreen {
                 + "• پیشنهاد برای بهبود برنامه: \n"
                 + "• مشکلی که مشاهده کردم (در صورت وجود): \n\n"
                 + "— — — — — — — — — —\n"
-                + "نسخه برنامه: " + Jalali.faNum("1.0.0") + "\n"
+                + "نسخه برنامه: " + Jalali.faNum("1.2.0") + "\n"
                 + "دستگاه: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
                 + "نسخه اندروید: " + Jalali.faNum(Build.VERSION.RELEASE) + "\n"
                 + "لطفاً متن بازخورد خود را در بخش بالا بنویسید و ایمیل را ارسال کنید. سپاسگزارم!";

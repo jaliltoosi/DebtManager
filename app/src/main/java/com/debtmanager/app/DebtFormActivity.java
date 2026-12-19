@@ -44,12 +44,6 @@ public class DebtFormActivity extends Activity {
     private static final long DAY = 86400000L;
     private static final int[] INTERVAL_VALUES = {1, 2, 3, 6, 12};
     private static final String[] INTERVAL_NAMES = {"ماهانه (هر ۱ ماه)", "هر ۲ ماه", "هر ۳ ماه", "هر ۶ ماه", "سالانه (هر ۱۲ ماه)"};
-    private static final String[] TYPE_HINTS = {
-            "یک قسط: مبلغ، تاریخ سررسید و توضیحات",
-            "مبلغ ثابت هر ماه × تعداد ماه؛ تاریخ سررسید اولین قسط",
-            "کل مبلغ وام، درصد وام، تعداد و فاصله اقساط؛ مبلغ هر قسط خودکار محاسبه می‌شود",
-            "برای هر ماه، مبلغ قسط و تاریخ سررسید آن را جداگانه وارد کنید"
-    };
     private static final int REQ_SMS = 701;
 
     private Db db;
@@ -58,7 +52,7 @@ public class DebtFormActivity extends Activity {
     private Debt editing;
 
     private EditText etTitle, etAmount, etCount, etRate, etNotes, etReminderText, etReminderPhone;
-    private TextView tvCat, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvCountLabel, tvTypeHint;
+    private TextView tvCat, tvCatHint, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvCountLabel, tvTypeHint;
     private View catDot;
     private TextView[] typeBtns = new TextView[4];
     private LinearLayout boxAmount, boxCount, boxBank, boxVary, varyBox, dueBoxOuter;
@@ -97,21 +91,13 @@ public class DebtFormActivity extends Activity {
         }
         dueAt = Jalali.startOfDay(System.currentTimeMillis()) + 7 * DAY;
         if (editing == null) {
-            type = suggestTypeFor(cats.isEmpty() ? "" : cats.get(0).name);
+            type = cats.isEmpty() ? 0 : cats.get(0).debtType;
         }
 
         setContentView(buildUi());
         if (editing != null) fill();
         attachListeners();
         syncUi();
-    }
-
-    /** پیشنهاد نوع بدهی بر اساس سرفصل انتخابی */
-    private int suggestTypeFor(String name) {
-        String n = name == null ? "" : name;
-        if (n.contains("بانک") || n.contains("وام") || n.contains("تسهیلات")) return 2;
-        if (n.contains("اینترنت") || n.contains("سرویس") || n.contains("قبض") || n.contains("اجاره")) return 1;
-        return 0;
     }
 
     private View buildUi() {
@@ -140,6 +126,21 @@ public class DebtFormActivity extends Activity {
         tlp.setMarginStart(Ui.dp(this, 12));
         title.setLayoutParams(tlp);
         hrow.addView(title);
+
+        FrameLayout help = new FrameLayout(this);
+        help.setBackground(Ui.round(this, 0x33FFFFFF, 20));
+        LinearLayout.LayoutParams helpLp = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40));
+        helpLp.setMarginStart(Ui.dp(this, 8));
+        help.setLayoutParams(helpLp);
+        help.addView(Ui.icon(this, R.drawable.ic_help, Color.WHITE, 22),
+                new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
+        Ui.click(help, new Runnable() {
+            @Override
+            public void run() {
+                Help.show(DebtFormActivity.this, "راهنمای ثبت بدهی", Help.FORM);
+            }
+        });
+        hrow.addView(help);
         header.addView(hrow);
         root.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -155,7 +156,12 @@ public class DebtFormActivity extends Activity {
 
         // ---------- کارت اطلاعات بدهی ----------
         LinearLayout card = Ui.card(this);
-        card.addView(Ui.text(this, "اطلاعات بدهی", 14, Col.TEXT, true));
+        LinearLayout infoHead = Ui.row(this);
+        TextView infoTitle = Ui.text(this, "اطلاعات بدهی", 14, Col.TEXT, true);
+        infoTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        infoHead.addView(infoTitle);
+        infoHead.addView(Help.iconButton(this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 28, "راهنمای ثبت بدهی", Help.FORM));
+        card.addView(infoHead);
         card.addView(Ui.space(this, 4));
 
         addField(card, "عنوان بدهی *");
@@ -176,9 +182,9 @@ public class DebtFormActivity extends Activity {
         catCol.setLayoutParams(cclp);
         tvCat = Ui.text(this, "", 15, Col.TEXT, true);
         catCol.addView(tvCat);
-        TextView catHint = Ui.text(this, "برای انتخاب سرفصل، این کادر را بزنید", 10.5f, Col.MUTED, false);
-        Ui.pad(catHint, 0, 4, 0, 0);
-        catCol.addView(catHint);
+        tvCatHint = Ui.text(this, "", 10.5f, Col.MUTED, false);
+        Ui.pad(tvCatHint, 0, 4, 0, 0);
+        catCol.addView(tvCatHint);
         catBox.addView(catCol);
         catBox.addView(Ui.icon(this, R.drawable.ic_expand_more, Col.PRIMARY, 26));
         Ui.click(catBox, new Runnable() {
@@ -191,7 +197,7 @@ public class DebtFormActivity extends Activity {
 
         // نوع بدهی
         addField(card, "نوع بدهی *");
-        TextView typeSub = Ui.text(this, "نوع بدهی بر اساس سرفصل انتخابی پیشنهاد می‌شود و قابل تغییر است", 11, Col.MUTED, false);
+        TextView typeSub = Ui.text(this, "نوع بدهی از روی سرفصل انتخابی تعیین می‌شود (در تنظیمات ← سرفصل‌های بدهی قابل تغییر است) و در صورت نیاز می‌توانید آن را عوض کنید", 11, Col.MUTED, false);
         Ui.pad(typeSub, 2, 0, 0, 8);
         card.addView(typeSub);
         for (int i = 0; i < 4; i++) typeBtns[i] = makeTypeBtn(i);
@@ -206,9 +212,17 @@ public class DebtFormActivity extends Activity {
         trow2.addView(typeBtns[2], weightLp(1f, 0));
         trow2.addView(typeBtns[3], weightLp(1f, 8));
         card.addView(trow2);
-        tvTypeHint = Ui.text(this, "", 11, Col.PRIMARY, false);
-        Ui.pad(tvTypeHint, 2, 8, 0, 0);
-        card.addView(tvTypeHint);
+        LinearLayout typeInfo = Ui.col(this);
+        typeInfo.setBackground(Ui.round(this, Ui.alpha(Col.PRIMARY, 0.07f), 12));
+        Ui.pad(typeInfo, 12, 10, 12, 10);
+        TextView typeInfoTitle = Ui.text(this, "این نوع بدهی چگونه کار می‌کند؟", 11, Col.PRIMARY, true);
+        typeInfo.addView(typeInfoTitle);
+        tvTypeHint = Ui.text(this, "", 11.5f, Col.TEXT, false);
+        Ui.pad(tvTypeHint, 0, 5, 0, 0);
+        typeInfo.addView(tvTypeHint);
+        LinearLayout.LayoutParams tilp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tilp.topMargin = Ui.dp(this, 10);
+        card.addView(typeInfo, tilp);
 
         // مبلغ (یک‌جا / ماهانه / بانکی)
         boxAmount = Ui.col(this);
@@ -314,6 +328,11 @@ public class DebtFormActivity extends Activity {
         Ui.pad(rsub, 0, 4, 0, 0);
         rc.addView(rsub);
         r1.addView(rc);
+        View remHelp = Help.iconButton(this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, "راهنمای یادآوری", Help.FORM_REMINDER);
+        LinearLayout.LayoutParams rhlp = new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30));
+        rhlp.setMarginEnd(Ui.dp(this, 8));
+        remHelp.setLayoutParams(rhlp);
+        r1.addView(remHelp);
         swRemind = new Switch(this);
         r1.addView(swRemind);
         rem.addView(r1);
@@ -589,7 +608,7 @@ public class DebtFormActivity extends Activity {
             b.setTextColor(sel ? Color.WHITE : Col.TEXT);
             b.setTypeface(sel ? Ui.BOLD : Ui.REG);
         }
-        tvTypeHint.setText(TYPE_HINTS[type]);
+        tvTypeHint.setText(Debt.TYPE_DESCRIPTIONS[type]);
         boxAmount.setVisibility(vary ? View.GONE : View.VISIBLE);
         boxCount.setVisibility(single ? View.GONE : View.VISIBLE);
         boxBank.setVisibility(bank ? View.VISIBLE : View.GONE);
@@ -613,6 +632,7 @@ public class DebtFormActivity extends Activity {
         if (selInterval < 0 || selInterval >= INTERVAL_NAMES.length) selInterval = 0;
         Category c = cats.get(selCat);
         tvCat.setText(c.name);
+        tvCatHint.setText("نوع این سرفصل: " + c.typeName() + " • برای تغییر بزنید");
         catDot.setBackground(Ui.round(this, c.color, 6));
         tvInterval.setText(INTERVAL_NAMES[selInterval]);
     }
@@ -645,22 +665,26 @@ public class DebtFormActivity extends Activity {
             dot.setBackground(Ui.round(this, c.color, 6));
             dot.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 12), Ui.dp(this, 12)));
             r.addView(dot);
-            TextView nm = Ui.text(this, c.name, 14, Col.TEXT, selected);
+            LinearLayout nameCol = Ui.col(this);
             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             nlp.setMarginStart(Ui.dp(this, 10));
-            nm.setLayoutParams(nlp);
-            r.addView(nm);
+            nameCol.setLayoutParams(nlp);
+            nameCol.addView(Ui.text(this, c.name, 14, Col.TEXT, selected));
+            TextView typeTv = Ui.text(this, "نوع بدهی: " + c.typeName(), 10.5f, Col.MUTED, false);
+            Ui.pad(typeTv, 0, 3, 0, 0);
+            nameCol.addView(typeTv);
+            r.addView(nameCol);
             if (selected) r.addView(Ui.icon(this, R.drawable.ic_check, Col.PRIMARY, 20));
             Ui.click(r, new Runnable() {
                 @Override
                 public void run() {
                     selCat = idx;
                     if (lastPickDialog != null) lastPickDialog.dismiss();
-                    // پیشنهاد خودکار نوع بدهی بر اساس سرفصل (فقط برای بدهی جدید و تا وقتی کاربر نوع را دستی تغییر نداده)
-                    if (editing == null && !typeTouched) {
-                        int suggested = suggestTypeFor(c.name);
-                        if (suggested != type) {
-                            type = suggested;
+                    // نوع بدهی برای بدهی جدید از روی نوع تعریف‌شده برای سرفصل تعیین می‌شود
+                    if (editing == null) {
+                        typeTouched = false;
+                        if (c.debtType != type) {
+                            type = c.debtType;
                             if (type != 0 && etCount.getText().toString().trim().length() == 0) etCount.setText("12");
                         }
                     }

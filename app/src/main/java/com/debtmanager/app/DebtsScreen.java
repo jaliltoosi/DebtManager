@@ -67,72 +67,13 @@ public class DebtsScreen {
         hsv.addView(chipsRow, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         top.addView(hsv);
 
+        LinearLayout countRow = Ui.row(a);
+        Ui.pad(countRow, 2, 10, 0, 0);
         countTv = Ui.text(a, "", 11, Col.MUTED, false);
-        Ui.pad(countTv, 2, 10, 0, 0);
-        top.addView(countTv);
-
-        // خروجی گرفتن و اشتراک‌گذاری بدهی‌ها
-        LinearLayout exportRow = Ui.row(a);
-        LinearLayout.LayoutParams erlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        erlp.topMargin = Ui.dp(a, 10);
-        exportRow.setLayoutParams(erlp);
-        TextView shareAll = Ui.outlineButton(a, "اشتراک‌گذاری بدهی‌ها", Col.PRIMARY);
-        shareAll.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        shareAll.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView csvBtn = Ui.outlineButton(a, "خروجی CSV", Col.TEAL);
-        csvBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        LinearLayout.LayoutParams csvlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.62f);
-        csvlp.setMarginStart(Ui.dp(a, 8));
-        csvBtn.setLayoutParams(csvlp);
-        Ui.click(shareAll, new Runnable() {
-            @Override
-            public void run() {
-                List<Debt> current = a.db.debts(query, categoryId);
-                if (current.isEmpty()) {
-                    Ui.toast(a, "بدهی‌ای برای اشتراک‌گذاری وجود ندارد");
-                    return;
-                }
-                Export.shareText(a, "اشتراک‌گذاری بدهی‌ها", Export.allText(a, current));
-            }
-        });
-        Ui.click(csvBtn, new Runnable() {
-            @Override
-            public void run() {
-                Export.exportCsv(a, a.db);
-            }
-        });
-        exportRow.addView(shareAll);
-        exportRow.addView(csvBtn);
-        top.addView(exportRow);
-
-        // خروجی و بارگذاری کامل بدهی‌ها و سرفصل‌ها (JSON)
-        LinearLayout backupRow = Ui.row(a);
-        LinearLayout.LayoutParams brlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        brlp.topMargin = Ui.dp(a, 8);
-        backupRow.setLayoutParams(brlp);
-        TextView jsonOut = Ui.outlineButton(a, "خروجی کامل (JSON)", Col.PRIMARY);
-        jsonOut.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        jsonOut.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView jsonIn = Ui.outlineButton(a, "بارگذاری از فایل (JSON)", Col.ORANGE);
-        jsonIn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
-        LinearLayout.LayoutParams jilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        jilp.setMarginStart(Ui.dp(a, 8));
-        jsonIn.setLayoutParams(jilp);
-        Ui.click(jsonOut, new Runnable() {
-            @Override
-            public void run() {
-                Export.exportBackup(a, a.db);
-            }
-        });
-        Ui.click(jsonIn, new Runnable() {
-            @Override
-            public void run() {
-                a.startImportBackup();
-            }
-        });
-        backupRow.addView(jsonOut);
-        backupRow.addView(jsonIn);
-        top.addView(backupRow);
+        countTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        countRow.addView(countTv);
+        countRow.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, "راهنمای بدهی‌ها", Help.DEBTS_HELP));
+        top.addView(countRow);
         root.addView(top);
 
         ScrollView scroll = new ScrollView(a);

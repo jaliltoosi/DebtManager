@@ -42,7 +42,12 @@ public class HomeScreen {
         hero.setBackground(Ui.gradient(a, Col.PRIMARY, Col.PURPLE, 22));
         hero.setElevation(Ui.dp(a, 4));
         Ui.pad(hero, 18, 18, 18, 18);
-        hero.addView(Ui.text(a, "کل بدهی باقی‌مانده", 12, 0xCCFFFFFF, false));
+        LinearLayout heroTop = Ui.row(a);
+        TextView heroLabel = Ui.text(a, "کل بدهی باقی‌مانده", 12, 0xCCFFFFFF, false);
+        heroLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        heroTop.addView(heroLabel);
+        heroTop.addView(Help.iconButton(a, Color.WHITE, 0x33FFFFFF, 30, "راهنمای خلاصه وضعیت", Help.HOME_SUMMARY));
+        hero.addView(heroTop);
         TextView big = Ui.text(a, Fmt.money(all.remaining()), 25, Color.WHITE, true);
         Ui.pad(big, 0, 8, 0, 0);
         hero.addView(big);
@@ -80,6 +85,11 @@ public class HomeScreen {
         TextView st = Ui.text(a, "اقساط پیش رو", 15, Col.TEXT, true);
         st.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         sec.addView(st);
+        View upHelp = Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, "راهنمای اقساط پیش رو", Help.HOME_UPCOMING);
+        LinearLayout.LayoutParams uhlp = new LinearLayout.LayoutParams(Ui.dp(a, 30), Ui.dp(a, 30));
+        uhlp.setMarginEnd(Ui.dp(a, 10));
+        upHelp.setLayoutParams(uhlp);
+        sec.addView(upHelp);
         TextView more = Ui.text(a, "همه بدهی‌ها", 12, Col.PRIMARY, true);
         Ui.click(more, new Runnable() {
             @Override

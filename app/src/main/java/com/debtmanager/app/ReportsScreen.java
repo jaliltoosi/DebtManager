@@ -62,9 +62,14 @@ public class ReportsScreen {
         // کادر انتخاب سرفصل گزارش: سفید با حاشیه، نقطه رنگی، فلش رو به پایین و راهنمای لمس
         LinearLayout filter = Ui.col(a);
         Ui.pad(filter, 0, 12, 0, 0);
+        LinearLayout flRow = Ui.row(a);
         TextView fl = Ui.text(a, "سرفصل گزارش", 12, Col.TEXT, true);
-        Ui.pad(fl, 2, 0, 0, 6);
-        filter.addView(fl);
+        fl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        flRow.addView(fl);
+        flRow.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, "راهنمای گزارش‌ها", Help.TAB_HELP[2]));
+        LinearLayout.LayoutParams frlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        frlp.bottomMargin = Ui.dp(a, 4);
+        filter.addView(flRow, frlp);
         LinearLayout catBox = Ui.row(a);
         catBox.setBackground(Ui.roundStroke(a, Col.CARD, 0xFFD3DAE8, 1.2f, 14));
         Ui.pad(catBox, 14, 10, 12, 10);
@@ -236,7 +241,12 @@ public class ReportsScreen {
         sum.setElevation(Ui.dp(a, 3));
         Ui.pad(sum, 16, 16, 16, 16);
         String cap = mode == 0 ? "جمع کل بدهی‌های " + Jalali.monthTitle(jy, jm) : "جمع کل بدهی تا " + Jalali.format(endDate);
-        sum.addView(Ui.text(a, cap, 12, 0xCCFFFFFF, false));
+        LinearLayout sumTop = Ui.row(a);
+        TextView capTv = Ui.text(a, cap, 12, 0xCCFFFFFF, false);
+        capTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        sumTop.addView(capTv);
+        sumTop.addView(Help.iconButton(a, Color.WHITE, 0x33FFFFFF, 30, "راهنمای خلاصه گزارش", Help.REPORTS_SUMMARY));
+        sum.addView(sumTop);
         TextView big = Ui.text(a, Fmt.money(total), 21, Color.WHITE, true);
         Ui.pad(big, 0, 7, 0, 0);
         sum.addView(big);

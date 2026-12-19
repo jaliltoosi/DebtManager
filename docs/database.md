@@ -1,6 +1,6 @@
 # پایگاه داده و مدل داده
 
-فایل: `debt_manager.db` (SQLite، نسخه ۲) — پیاده‌سازی در `Db.java`.
+فایل: `debt_manager.db` (SQLite، نسخه ۳) — پیاده‌سازی در `Db.java`.
 
 ## نمودار رابطه‌ها
 
@@ -19,11 +19,12 @@ categories (1) ────< (N) debts (1) ────< (N) installments
 | `_id` | INTEGER PK AUTOINCREMENT | شناسه |
 | `name` | TEXT NOT NULL | نام سرفصل |
 | `color` | INTEGER NOT NULL | رنگ ARGB (برای نمایش در فهرست‌ها و گزارش) |
+| `debt_type` | INTEGER NOT NULL DEFAULT 0 | نوع بدهی پیش‌فرض این سرفصل: `0` یک‌جا، `1` ماهانه، `2` بانکی ماهانه، `3` اقساط متفاوت (نسخه ۳) |
 
-سرفصل‌های پیش‌فرض هنگام ساخت دیتابیس درج می‌شوند:
-بدهی به اشخاص (`#4C6FFF`)، اقساط بانکی (`#00C2A8`)، سرویس‌های اینترنتی (`#FF9F43`)، وام و تسهیلات (`#A55EEA`)، اجاره و قبوض (`#E5484D`)، سایر (`#7A869A`).
+سرفصل‌های پیش‌فرض هنگام ساخت دیتابیس درج می‌شوند (نام، رنگ، نوع بدهی):
+بدهی به اشخاص (`#4C6FFF`، یک‌جا)، اقساط بانکی (`#00C2A8`، بانکی ماهانه)، سرویس‌های اینترنتی (`#FF9F43`، ماهانه)، وام و تسهیلات (`#A55EEA`، بانکی ماهانه)، اجاره و قبوض (`#E5484D`، ماهانه)، سایر (`#7A869A`، یک‌جا).
 
-**عملیات:** `categories()`، `category(id)`، `addCategory`، `updateCategory`، `deleteCategory` (بدهی‌های سرفصل حذفشده به اولین سرفصل دیگر منتقل می‌شوند؛ حذف آخرین سرفصل در UI مجاز نیست)، `countDebtsInCategory`.
+**عملیات:** `categories()`، `category(id)`، `addCategory(name, color[, debtType])`، `updateCategory(id, name, color[, debtType])`، `deleteCategory` (بدهی‌های سرفصل حذفشده به اولین سرفصل دیگر منتقل می‌شوند؛ حذف آخرین سرفصل در UI مجاز نیست)، `countDebtsInCategory`.
 
 ## جدول `debts` — بدهی‌ها
 
@@ -44,8 +45,10 @@ categories (1) ────< (N) debts (1) ────< (N) installments
 | `created_at` | INTEGER | زمان ثبت |
 | `archived` | INTEGER | رزرو برای آرشیو (فعلاً همیشه ۰) |
 
-### مهاجرت نسخه ۱ → ۲ (`onUpgrade`)
-ستون‌های `reminder_text`، `reminder_phone` و `debt_type` با `ALTER TABLE` اضافه می‌شوند و `debt_type` برای بدهی‌های قبلی از روی `kind` مقداردهی می‌شود (`kind=1` → ماهانه، در غیر این صورت یک‌جا). داده‌های قبلی حفظ می‌شوند.
+### مهاجرت‌ها (`onUpgrade`)
+- **نسخه ۱ → ۲:** ستون‌های `reminder_text`، `reminder_phone` و `debt_type` جدول `debts` با `ALTER TABLE` اضافه می‌شوند و `debt_type` برای بدهی‌های قبلی از روی `kind` مقداردهی می‌شود (`kind=1` → ماهانه، در غیر این صورت یک‌جا).
+- **نسخه ۲ → ۳:** ستون `debt_type` به جدول `categories` اضافه می‌شود (`ALTER TABLE categories ADD COLUMN debt_type INTEGER NOT NULL DEFAULT 0`) و برای سرفصل‌های قبلی بر اساس نامشان مقداردهی می‌شود (نام‌های شامل بانک/وام/تسهیلات → بانکی ماهانه، نام‌های شامل اینترنت/سرویس/قبض/اجاره → ماهانه، بقیه یک‌جا).
+- داده‌های قبلی در هر دو مهاجرت حفظ می‌شوند.
 
 ## جدول `installments` — اقساط
 

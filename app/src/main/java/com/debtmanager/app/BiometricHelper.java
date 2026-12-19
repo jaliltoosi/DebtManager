@@ -20,13 +20,11 @@ public final class BiometricHelper {
             BiometricPrompt.Builder b = new BiometricPrompt.Builder(act)
                     .setTitle(title)
                     .setSubtitle(subtitle);
-            if (negative != null) {
-                b.setNegativeButton(negative, act.getMainExecutor(), new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        // کاربر استفاده از رمز را انتخاب کرد
-                    }
-                });
+            // در اندروید ۱۰+ فقط احراز هویت بیومتریک (اثر انگشت/چهره) درخواست می‌شود.
+            // دکمه منفی وقتی DEVICE_CREDENTIAL فعال باشد مجاز نیست و باعث خطای ساخت پنجره می‌شد؛
+            // بنابراین از دکمه منفی سیستمی استفاده می‌کنیم و آن را تنظیم نمی‌کنیم.
+            if (Build.VERSION.SDK_INT >= 30) {
+                b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK);
             }
             BiometricPrompt bp = b.build();
             bp.authenticate(null, act.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {

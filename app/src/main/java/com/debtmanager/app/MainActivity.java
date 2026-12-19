@@ -69,8 +69,19 @@ public class MainActivity extends Activity {
         } else {
             unlocked = true;
             selectTab(TAB_HOME);
+            scheduleTour();
         }
         handleIntent(getIntent());
+    }
+
+    /** نمایش تور معرفی بخش‌ها در اولین اجرای برنامه */
+    private void scheduleTour() {
+        root.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (unlocked && !isFinishing()) Tour.startIfNeeded(MainActivity.this);
+            }
+        }, 450);
     }
 
     @Override
@@ -154,6 +165,24 @@ public class MainActivity extends Activity {
             }
         });
         hrow.addView(add);
+
+        // دکمه راهنمای بخش فعلی
+        FrameLayout help = new FrameLayout(this);
+        GradientDrawable helpBg = Ui.round(this, 0x33FFFFFF, 21);
+        help.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), helpBg, null));
+        LinearLayout.LayoutParams helpLp = new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42));
+        helpLp.setMarginStart(Ui.dp(this, 8));
+        help.setLayoutParams(helpLp);
+        help.addView(Ui.icon(this, R.drawable.ic_help, Color.WHITE, 23),
+                new FrameLayout.LayoutParams(Ui.dp(this, 23), Ui.dp(this, 23), Gravity.CENTER));
+        Ui.click(help, new Runnable() {
+            @Override
+            public void run() {
+                Help.show(MainActivity.this, HEAD_TITLES[tab] + " — راهنما", Help.TAB_HELP[Math.max(0, Math.min(4, tab))]);
+            }
+        });
+        hrow.addView(help);
+
         header.addView(hrow);
         addBtn = add;
 
@@ -526,6 +555,8 @@ public class MainActivity extends Activity {
             long id = pendingDebt;
             pendingDebt = 0;
             openDebt(id);
+        } else {
+            scheduleTour();
         }
     }
 
@@ -601,8 +632,13 @@ public class MainActivity extends Activity {
             box.addView(rr);
         }
 
-        box.addView(Ui.space(this, 16));
-        box.addView(Ui.text(this, "اقساط", 14, Col.TEXT, true));
+        box.addView(Ui.space(this, 12));
+        LinearLayout instHead = Ui.row(this);
+        TextView instTitle = Ui.text(this, "اقساط", 14, Col.TEXT, true);
+        instTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        instHead.addView(instTitle);
+        instHead.addView(Help.iconButton(this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, "راهنمای اقساط", Help.DETAIL_INSTALLMENTS));
+        box.addView(instHead);
         box.addView(Ui.space(this, 8));
 
         long today = Jalali.startOfDay(System.currentTimeMillis());

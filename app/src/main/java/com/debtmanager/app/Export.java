@@ -85,9 +85,14 @@ public final class Export {
 
     /** متن قابل اشتراک‌گذاری فهرست بدهی‌ها با جمع‌های کلی */
     public static String allText(Context c, List<Debt> list) {
+        return allText(c, list, null);
+    }
+
+    /** مثل allText ولی با عنوان دلخواه (مثلاً برای اشتراک‌گذاری یک سرفصل خاص) */
+    public static String allText(Context c, List<Debt> list, String heading) {
         StringBuilder b = new StringBuilder();
         long now = System.currentTimeMillis();
-        b.append("📋 گزارش بدهی‌ها\n");
+        b.append("📋 گزارش بدهی‌ها").append(heading != null && heading.length() > 0 ? " — " + heading : "").append("\n");
         b.append(Jalali.withWeekday(now)).append(" • ساعت ").append(Jalali.formatTime(now)).append("\n");
         b.append("──────────────────\n");
         long total = 0, paid = 0;
@@ -248,11 +253,12 @@ public final class Export {
     // =====================================================================
 
     public static final String BACKUP_FORMAT = "debtmanager-backup";
-    public static final int BACKUP_VERSION = 2;
+    public static final int BACKUP_VERSION = 3;
 
     public static class BackupCat {
         public String name = "";
         public int color = Col.PRIMARY;
+        public int debtType = 0;
     }
 
     public static class BackupInst {
@@ -294,6 +300,14 @@ public final class Export {
 
     /** ساخت محتوای فایل خروجی (JSON) شامل سرفصل‌ها، بدهی‌ها و همه اقساط */
     public static String buildBackupJson(Db db) throws Exception {
+        return buildBackupJson(db, 0);
+    }
+
+    /**
+     * ساخت محتوای خروجی JSON برای همه بدهی‌ها (onlyDebtId=0)
+     * یا فقط یک بدهی مشخص (onlyDebtId>0).
+     */
+    public static String buildBackupJson(Db db, long onlyDebtId) throws Exception {
         JSONObject root = new JSONObject();
         root.put("app", "DebtManager");
         root.put("format", BACKUP_FORMAT);
@@ -302,17 +316,30 @@ public final class Export {
         root.put("exported_at", now);
         root.put("exported_at_text", Jalali.formatDateTime(now));
 
+        List<Debt> debts = db.debts("", 0);
+        if (onlyDebtId > 0) {
+            List<Debt> one = new ArrayList<>();
+            for (Debt d : debts) if (d.id == onlyDebtId) one.add(d);
+            debts = one;
+        }
+
         JSONArray jc = new JSONArray();
         for (Category c : db.categories()) {
+            if (onlyDebtId > 0) {
+                boolean used = false;
+                for (Debt d : debts) if (d.categoryId == c.id) used = true;
+                if (!used) continue;
+            }
             JSONObject o = new JSONObject();
             o.put("name", c.name);
             o.put("color", c.color);
+            o.put("debt_type", c.debtType);
             jc.put(o);
         }
         root.put("categories", jc);
 
         JSONArray jd = new JSONArray();
-        for (Debt d : db.debts("", 0)) {
+        for (Debt d : debts) {
             JSONObject o = new JSONObject();
             o.put("title", d.title);
             o.put("category", d.categoryName);
@@ -345,11 +372,18 @@ public final class Export {
         return root.toString(2);
     }
 
-    /** ذخیره فایل خروجی JSON در Downloads/DebtManager (اندروید ۱۰+) یا پوشه برنامه */
+    /** ذخیره فایل خروجی JSON همه بدهی‌ها در Downloads/DebtManager (اندروید ۱۰+) یا پوشه برنامه */
     public static void exportBackup(Activity a, Db db) {
-        String name = "debtmanager-backup-" + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date()) + ".json";
+        exportBackup(a, db, 0);
+    }
+
+    /** ذخیره فایل خروجی JSON یک بدهی مشخص (debtId>0) یا همه بدهی‌ها (debtId=0) */
+    public static void exportBackup(Activity a, Db db, long debtId) {
+        String prefix = debtId > 0 ? "debtmanager-debt-" : "debtmanager-backup-";
+        String name = prefix + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date()) + ".json";
+        String what = debtId > 0 ? "خروجی بدهی" : "خروجی بدهی‌ها و سرفصل‌ها";
         try {
-            byte[] body = buildBackupJson(db).getBytes(java.nio.charset.Charset.forName("UTF-8"));
+            byte[] body = buildBackupJson(db, debtId).getBytes(java.nio.charset.Charset.forName("UTF-8"));
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.Downloads.DISPLAY_NAME, name);
@@ -362,7 +396,7 @@ public final class Export {
                 os.write(body);
                 os.flush();
                 os.close();
-                Ui.toast(a, "خروجی بدهی‌ها و سرفصل‌ها ذخیره شد: Download/DebtManager/" + name);
+                Ui.toast(a, what + " ذخیره شد: Download/DebtManager/" + name);
                 shareFile(a, uri, name, "application/json");
             } else {
                 File dir = a.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
@@ -373,7 +407,8 @@ public final class Export {
                 fos.write(body);
                 fos.flush();
                 fos.close();
-                Ui.toast(a, "خروجی بدهی‌ها و سرفصل‌ها ذخیره شد: " + f.getAbsolutePath());
+                Ui.toast(a, what + " ذخیره شد: " + f.getAbsolutePath());
+                shareFile(a, Uri.fromFile(f), name, "application/json");
             }
         } catch (Throwable t) {
             Ui.toast(a, "خطا در ذخیره خروجی: " + t.getMessage());
@@ -400,6 +435,9 @@ public final class Export {
                 BackupCat bc = new BackupCat();
                 bc.name = o.optString("name", "").trim();
                 bc.color = o.optInt("color", Col.PRIMARY);
+                int dt = o.optInt("debt_type", -1);
+                if (dt < 0 || dt > 3) dt = Debt.suggestTypeForCategory(bc.name);
+                bc.debtType = dt;
                 if (bc.name.length() > 0) b.cats.add(bc);
             }
         }
@@ -585,18 +623,18 @@ public final class Export {
             Category ex = findCategory(db, key);
             if (ex != null) {
                 if (replace) {
-                    db.updateCategory(ex.id, name, bc.color);
+                    db.updateCategory(ex.id, name, bc.color, bc.debtType);
                     catIds.put(key, ex.id);
                     catsReplaced++;
                 } else {
                     String nn = uniqueName(db, name, true);
-                    long id = db.addCategory(nn, bc.color);
+                    long id = db.addCategory(nn, bc.color, bc.debtType);
                     catIds.put(key, id);
                     catsRenamed++;
                     catsAdded++;
                 }
             } else {
-                long id = db.addCategory(name, bc.color);
+                long id = db.addCategory(name, bc.color, bc.debtType);
                 catIds.put(key, id);
                 catsAdded++;
             }

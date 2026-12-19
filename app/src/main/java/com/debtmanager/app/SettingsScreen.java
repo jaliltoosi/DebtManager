@@ -19,12 +19,14 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.TimePicker;
 
 import com.debtmanager.app.Models.Category;
+import com.debtmanager.app.Models.Debt;
 
 import java.util.List;
 
@@ -44,7 +46,7 @@ public class SettingsScreen {
         final boolean bioAvail = LockManager.isBiometricAvailable(a);
 
         // ---------- امنیت ----------
-        page.addView(sectionTitle("امنیت"));
+        page.addView(sectionTitle("امنیت", Help.SETTINGS_SECURITY));
         LinearLayout sec = Ui.card(a);
 
         // رمز عبور
@@ -156,7 +158,7 @@ public class SettingsScreen {
         page.addView(sec);
 
         // ---------- یادآوری ----------
-        page.addView(sectionTitle("یادآوری و اعلان‌ها"));
+        page.addView(sectionTitle("یادآوری و اعلان‌ها", Help.SETTINGS_REMINDERS));
         LinearLayout rem = Ui.card(a);
 
         LinearLayout rr1 = Ui.row(a);
@@ -259,7 +261,7 @@ public class SettingsScreen {
         page.addView(rem);
 
         // ---------- سرفصل‌ها ----------
-        page.addView(sectionTitle("سرفصل‌های بدهی"));
+        page.addView(sectionTitle("سرفصل‌های بدهی", Help.SETTINGS_CATEGORIES));
         final List<Category> cats = a.db.categories();
         LinearLayout catCard = Ui.card(a);
         for (int i = 0; i < cats.size(); i++) {
@@ -280,7 +282,7 @@ public class SettingsScreen {
             mid.setLayoutParams(mlp);
             mid.addView(Ui.text(a, c.name, 13.5f, Col.TEXT, true));
             int cnt = a.db.countDebtsInCategory(c.id);
-            mid.addView(sub(cnt > 0 ? Jalali.faNum(cnt) + " بدهی" : "بدون بدهی"));
+            mid.addView(sub("نوع: " + c.typeName() + " • " + (cnt > 0 ? Jalali.faNum(cnt) + " بدهی" : "بدون بدهی")));
             r.addView(mid);
             FrameLayout edit = miniBtn(R.drawable.ic_edit, Col.PRIMARY);
             Ui.click(edit, new Runnable() {
@@ -312,13 +314,15 @@ public class SettingsScreen {
         page.addView(catCard);
 
         // ---------- داده‌ها ----------
-        page.addView(sectionTitle("داده‌ها"));
+        page.addView(sectionTitle("داده‌ها", Help.SETTINGS_DATA));
 
-        // خروجی گرفتن و بارگذاری بدهی‌ها و سرفصل‌ها (JSON)
+        // خروجی گرفتن، اشتراک‌گذاری و بارگذاری
         LinearLayout backupCard = Ui.card(a);
-        backupCard.addView(Ui.text(a, "خروجی گرفتن بدهی‌ها و سرفصل‌ها", 13.5f, Col.TEXT, true));
-        backupCard.addView(sub("ذخیره همه سرفصل‌ها، بدهی‌ها و اقساط (با وضعیت پرداخت) در یک فایل JSON و بارگذاری مجدد آن در همین یا هر گوشی دیگر"));
-        TextView expJson = Ui.button(a, "ذخیره فایل خروجی (JSON)", Col.PRIMARY, Color.WHITE);
+        backupCard.addView(cardHeader("خروجی، اشتراک‌گذاری و بارگذاری بدهی‌ها",
+                "راهنمای خروجی و بارگذاری", Help.SETTINGS_DATA));
+        backupCard.addView(sub("ذخیره یا اشتراک‌گذاری بدهی‌ها و سرفصل‌ها و بارگذاری مجدد فایل خروجی در همین یا هر گوشی دیگر"));
+
+        TextView expJson = Ui.button(a, "خروجی کامل همه بدهی‌ها و سرفصل‌ها (JSON)", Col.PRIMARY, Color.WHITE);
         LinearLayout.LayoutParams ejlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ejlp.topMargin = Ui.dp(a, 12);
         Ui.click(expJson, new Runnable() {
@@ -328,7 +332,57 @@ public class SettingsScreen {
             }
         });
         backupCard.addView(expJson, ejlp);
-        TextView impJson = Ui.outlineButton(a, "بارگذاری از فایل خروجی (JSON)", Col.PRIMARY);
+
+        TextView expOne = Ui.outlineButton(a, "خروجی یک بدهی (JSON)", Col.PRIMARY);
+        LinearLayout.LayoutParams eolp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        eolp.topMargin = Ui.dp(a, 8);
+        Ui.click(expOne, new Runnable() {
+            @Override
+            public void run() {
+                pickDebtForExport();
+            }
+        });
+        backupCard.addView(expOne, eolp);
+
+        TextView expCsv = Ui.outlineButton(a, "خروجی CSV همه اقساط", Col.TEAL);
+        LinearLayout.LayoutParams eclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        eclp.topMargin = Ui.dp(a, 8);
+        Ui.click(expCsv, new Runnable() {
+            @Override
+            public void run() {
+                Export.exportCsv(a, a.db);
+            }
+        });
+        backupCard.addView(expCsv, eclp);
+
+        TextView shareAll = Ui.outlineButton(a, "اشتراک‌گذاری کل بدهی‌ها (متن)", Col.PRIMARY);
+        LinearLayout.LayoutParams salp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        salp.topMargin = Ui.dp(a, 8);
+        Ui.click(shareAll, new Runnable() {
+            @Override
+            public void run() {
+                List<Debt> all = a.db.debts("", 0);
+                if (all.isEmpty()) {
+                    Ui.toast(a, "بدهی‌ای برای اشتراک‌گذاری وجود ندارد");
+                    return;
+                }
+                Export.shareText(a, "اشتراک‌گذاری کل بدهی‌ها", Export.allText(a, all));
+            }
+        });
+        backupCard.addView(shareAll, salp);
+
+        TextView shareCat = Ui.outlineButton(a, "اشتراک‌گذاری بدهی‌های یک سرفصل خاص (متن)", Col.VIOLET);
+        LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sclp.topMargin = Ui.dp(a, 8);
+        Ui.click(shareCat, new Runnable() {
+            @Override
+            public void run() {
+                pickCategoryForShare();
+            }
+        });
+        backupCard.addView(shareCat, sclp);
+
+        TextView impJson = Ui.outlineButton(a, "بارگذاری بدهی از فایل خروجی (JSON)", Col.ORANGE);
         LinearLayout.LayoutParams ijlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ijlp.topMargin = Ui.dp(a, 8);
         Ui.click(impJson, new Runnable() {
@@ -372,11 +426,90 @@ public class SettingsScreen {
         dataCard.addView(dr);
         page.addView(dataCard);
 
-        TextView ver = Ui.text(a, "مدیریت بدهی • نسخه " + Jalali.faNum("1.0.0"), 11, Col.MUTED, false);
+        // ---------- راهنما و آموزش ----------
+        page.addView(sectionTitle("راهنما و آموزش", Help.SETTINGS_TOUR));
+        LinearLayout guideCard = Ui.card(a);
+        guideCard.addView(cardHeader("تور معرفی برنامه", "راهنمای تور معرفی", Help.SETTINGS_TOUR));
+        guideCard.addView(sub("در اولین اجرا، بخش‌های مختلف برنامه در قالب یک تور کوتاه معرفی می‌شود. می‌توانید هر زمان آن را دوباره ببینید."));
+        TextView tourBtn = Ui.button(a, "نمایش دوباره تور معرفی برنامه", Ui.alpha(Col.PRIMARY, 0.1f), Col.PRIMARY);
+        LinearLayout.LayoutParams tblp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tblp.topMargin = Ui.dp(a, 12);
+        Ui.click(tourBtn, new Runnable() {
+            @Override
+            public void run() {
+                Tour.start(a);
+            }
+        });
+        guideCard.addView(tourBtn, tblp);
+        page.addView(guideCard);
+
+        TextView ver = Ui.text(a, "مدیریت بدهی • نسخه " + Jalali.faNum("1.2.0"), 11, Col.MUTED, false);
         ver.setGravity(Gravity.CENTER);
         Ui.pad(ver, 0, 24, 0, 0);
         page.addView(ver);
         return Ui.scroll(a, page);
+    }
+
+    // ---------------- خروجی و اشتراک‌گذاری ----------------
+
+    /** انتخاب یک بدهی برای گرفتن خروجی JSON */
+    private void pickDebtForExport() {
+        final List<Debt> debts = a.db.debts("", 0);
+        if (debts.isEmpty()) {
+            Ui.toast(a, "بدهی‌ای برای خروجی گرفتن وجود ندارد");
+            return;
+        }
+        String[] items = new String[debts.size()];
+        for (int i = 0; i < debts.size(); i++) {
+            Debt d = debts.get(i);
+            items[i] = d.title + "\n" + d.categoryName + " • " + Fmt.money(d.total);
+        }
+        final AlertDialog dlg = new AlertDialog.Builder(a)
+                .setTitle("انتخاب بدهی برای خروجی JSON")
+                .setItems(items, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        Export.exportBackup(a, a.db, debts.get(which).id);
+                    }
+                })
+                .setNegativeButton("انصراف", null)
+                .create();
+        dlg.show();
+        if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+    }
+
+    /** انتخاب یک سرفصل برای اشتراک‌گذاری متنی بدهی‌های آن */
+    private void pickCategoryForShare() {
+        final List<Category> cats = a.db.categories();
+        if (cats.isEmpty()) {
+            Ui.toast(a, "سرفصلی وجود ندارد");
+            return;
+        }
+        String[] items = new String[cats.size()];
+        for (int i = 0; i < cats.size(); i++) {
+            Category c = cats.get(i);
+            int cnt = a.db.countDebtsInCategory(c.id);
+            items[i] = c.name + " (" + Jalali.faNum(cnt) + " بدهی)";
+        }
+        final AlertDialog dlg = new AlertDialog.Builder(a)
+                .setTitle("انتخاب سرفصل برای اشتراک‌گذاری")
+                .setItems(items, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        Category c = cats.get(which);
+                        List<Debt> list = a.db.debts("", c.id);
+                        if (list.isEmpty()) {
+                            Ui.toast(a, "در سرفصل «" + c.name + "» بدهی‌ای وجود ندارد");
+                            return;
+                        }
+                        Export.shareText(a, "اشتراک‌گذاری بدهی‌های سرفصل «" + c.name + "»",
+                                Export.allText(a, list, "سرفصل «" + c.name + "»"));
+                    }
+                })
+                .setNegativeButton("انصراف", null)
+                .create();
+        dlg.show();
+        if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     }
 
     private boolean notifGranted() {
@@ -397,10 +530,25 @@ public class SettingsScreen {
         }
     }
 
-    private TextView sectionTitle(String s) {
+    /** عنوان بخش تنظیمات همراه با آیکون راهنمای همان بخش */
+    private LinearLayout sectionTitle(String s, String helpBody) {
+        LinearLayout r = Ui.row(a);
+        Ui.pad(r, 4, 16, 0, 4);
         TextView t = Ui.text(a, s, 13.5f, Col.TEXT, true);
-        Ui.pad(t, 4, 18, 0, 8);
-        return t;
+        t.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.addView(t);
+        r.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, s + " — راهنما", helpBody));
+        return r;
+    }
+
+    /** عنوان کارت به همراه آیکون راهنما */
+    private LinearLayout cardHeader(String title, String helpTitle, String helpBody) {
+        LinearLayout r = Ui.row(a);
+        TextView t = Ui.text(a, title, 13.5f, Col.TEXT, true);
+        t.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.addView(t);
+        r.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 28, helpTitle, helpBody));
+        return r;
     }
 
     private TextView sub(String s) {
@@ -534,8 +682,13 @@ public class SettingsScreen {
     private void categoryDialog(final Category cat) {
         final int[] palette = {Col.PRIMARY, Col.TEAL, Col.ORANGE, Col.VIOLET, Col.RED, Col.GREEN, Col.PURPLE, Col.GRAY};
         final int[] selColor = {cat != null ? cat.color : Col.PRIMARY};
+        final int[] selType = {cat != null ? cat.debtType : 0};
+
+        ScrollView sv = new ScrollView(a);
         LinearLayout box = Ui.col(a);
-        Ui.pad(box, 22, 10, 22, 0);
+        Ui.pad(box, 22, 10, 22, 4);
+        sv.addView(box);
+
         final EditText name = Ui.input(a, "نام سرفصل (مثلاً: قسط خودرو)");
         if (cat != null) name.setText(cat.name);
         box.addView(name);
@@ -572,9 +725,57 @@ public class SettingsScreen {
         buildColors[0].run();
         box.addView(colorRow);
 
+        // نوع بدهی این سرفصل همراه با توضیح هر چهار نوع
+        LinearLayout tlRow = Ui.row(a);
+        Ui.pad(tlRow, 0, 12, 0, 0);
+        TextView tl = Ui.text(a, "نوع بدهی این سرفصل *", 12, Col.MUTED, false);
+        tl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tlRow.addView(tl);
+        tlRow.addView(Help.iconButton(a, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 26, "راهنمای نوع بدهی سرفصل", Help.SETTINGS_CATEGORIES));
+        box.addView(tlRow);
+        TextView th = Ui.text(a, "نوع انتخابی، نوع پیش‌فرض هنگام ثبت بدهی در این سرفصل است و توضیح آن به کاربر نمایش داده می‌شود.", 10.5f, Col.MUTED, false);
+        Ui.pad(th, 0, 4, 0, 8);
+        box.addView(th);
+        final LinearLayout typeBox = Ui.col(a);
+        box.addView(typeBox);
+        final Runnable[] buildTypes = new Runnable[1];
+        buildTypes[0] = new Runnable() {
+            @Override
+            public void run() {
+                typeBox.removeAllViews();
+                for (int i = 0; i < 4; i++) {
+                    final int idx = i;
+                    final boolean sel = selType[0] == idx;
+                    LinearLayout r = Ui.col(a);
+                    r.setBackground(sel ? Ui.roundStroke(a, Ui.alpha(Col.PRIMARY, 0.09f), Col.PRIMARY, 1.6f, 12) : Ui.round(a, Col.SOFT, 12));
+                    Ui.pad(r, 12, 10, 12, 10);
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    if (i > 0) lp.topMargin = Ui.dp(a, 8);
+                    LinearLayout head = Ui.row(a);
+                    TextView nm = Ui.text(a, Debt.TYPE_NAMES[i], 13, sel ? Col.PRIMARY : Col.TEXT, true);
+                    nm.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    head.addView(nm);
+                    if (sel) head.addView(Ui.icon(a, R.drawable.ic_check, Col.PRIMARY, 18));
+                    r.addView(head);
+                    TextView ds = Ui.text(a, Debt.TYPE_DESCRIPTIONS[i], 10.5f, Col.MUTED, false);
+                    Ui.pad(ds, 0, 4, 0, 0);
+                    r.addView(ds);
+                    Ui.click(r, new Runnable() {
+                        @Override
+                        public void run() {
+                            selType[0] = idx;
+                            buildTypes[0].run();
+                        }
+                    });
+                    typeBox.addView(r, lp);
+                }
+            }
+        };
+        buildTypes[0].run();
+
         final AlertDialog dlg = new AlertDialog.Builder(a)
                 .setTitle(cat == null ? "افزودن سرفصل" : "ویرایش سرفصل")
-                .setView(box)
+                .setView(sv)
                 .setPositiveButton("ذخیره", null)
                 .setNegativeButton("انصراف", null)
                 .create();
@@ -587,8 +788,8 @@ public class SettingsScreen {
                     name.setError("نام سرفصل را وارد کنید");
                     return;
                 }
-                if (cat == null) a.db.addCategory(n, selColor[0]);
-                else a.db.updateCategory(cat.id, n, selColor[0]);
+                if (cat == null) a.db.addCategory(n, selColor[0], selType[0]);
+                else a.db.updateCategory(cat.id, n, selColor[0], selType[0]);
                 dlg.dismiss();
                 Ui.toast(a, "سرفصل ذخیره شد");
                 a.refresh();

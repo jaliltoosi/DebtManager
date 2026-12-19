@@ -19,7 +19,7 @@ import java.util.List;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "debt_manager.db";
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     private static Db instance;
 
     public static synchronized Db get(Context c) {
@@ -42,7 +42,8 @@ public class Db extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE categories(" +
                 "_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "name TEXT NOT NULL, " +
-                "color INTEGER NOT NULL)");
+                "color INTEGER NOT NULL, " +
+                "debt_type INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE debts(" +
                 "_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "title TEXT NOT NULL, " +
@@ -74,17 +75,18 @@ public class Db extends SQLiteOpenHelper {
 
     private void seedCategories(SQLiteDatabase db) {
         Object[][] seed = {
-                {"بدهی به اشخاص", Col.PRIMARY},
-                {"اقساط بانکی", Col.TEAL},
-                {"سرویس‌های اینترنتی", Col.ORANGE},
-                {"وام و تسهیلات", Col.VIOLET},
-                {"اجاره و قبوض", Col.RED},
-                {"سایر", Col.GRAY},
+                {"بدهی به اشخاص", Col.PRIMARY, 0},
+                {"اقساط بانکی", Col.TEAL, 2},
+                {"سرویس‌های اینترنتی", Col.ORANGE, 1},
+                {"وام و تسهیلات", Col.VIOLET, 2},
+                {"اجاره و قبوض", Col.RED, 1},
+                {"سایر", Col.GRAY, 0},
         };
         for (Object[] s : seed) {
             ContentValues v = new ContentValues();
             v.put("name", (String) s[0]);
             v.put("color", (Integer) s[1]);
+            v.put("debt_type", (Integer) s[2]);
             db.insert("categories", null, v);
         }
     }
@@ -107,30 +109,51 @@ public class Db extends SQLiteOpenHelper {
             } catch (Exception ignored) {
             }
         }
+        // نسخه ۳: نوع بدهی پیش‌فرض برای هر سرفصل
+        if (oldVersion < 3) {
+            try {
+                db.execSQL("ALTER TABLE categories ADD COLUMN debt_type INTEGER NOT NULL DEFAULT 0");
+            } catch (Exception ignored) {
+            }
+            try {
+                db.execSQL("UPDATE categories SET debt_type=2 WHERE name LIKE '%بانک%' OR name LIKE '%وام%' OR name LIKE '%تسهیلات%'");
+                db.execSQL("UPDATE categories SET debt_type=1 WHERE debt_type=0 AND (name LIKE '%اینترنت%' OR name LIKE '%سرویس%' OR name LIKE '%قبض%' OR name LIKE '%اجاره%')");
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     // ---------------- سرفصل‌ها ----------------
 
+    private Category readCategory(Cursor c) {
+        int type = c.getColumnCount() > 3 ? c.getInt(3) : Debt.suggestTypeForCategory(c.getString(1));
+        return new Category(c.getLong(0), c.getString(1), c.getInt(2), type);
+    }
+
     public List<Category> categories() {
         List<Category> out = new ArrayList<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT _id, name, color FROM categories ORDER BY _id ASC", null);
-        while (c.moveToNext()) out.add(new Category(c.getLong(0), c.getString(1), c.getInt(2)));
+        Cursor c = getReadableDatabase().rawQuery("SELECT _id, name, color, debt_type FROM categories ORDER BY _id ASC", null);
+        while (c.moveToNext()) out.add(readCategory(c));
         c.close();
         return out;
     }
 
     public Category category(long id) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT _id, name, color FROM categories WHERE _id=?", new String[]{String.valueOf(id)});
-        Category cat = null;
-        if (c.moveToFirst()) cat = new Category(c.getLong(0), c.getString(1), c.getInt(2));
+        Cursor c = getReadableDatabase().rawQuery("SELECT _id, name, color, debt_type FROM categories WHERE _id=?", new String[]{String.valueOf(id)});
+        Category cat = c.moveToFirst() ? readCategory(c) : null;
         c.close();
         return cat;
     }
 
     public long addCategory(String name, int color) {
+        return addCategory(name, color, Debt.suggestTypeForCategory(name));
+    }
+
+    public long addCategory(String name, int color, int debtType) {
         ContentValues v = new ContentValues();
         v.put("name", name);
         v.put("color", color);
+        v.put("debt_type", Math.max(0, Math.min(3, debtType)));
         return getWritableDatabase().insert("categories", null, v);
     }
 
@@ -138,6 +161,14 @@ public class Db extends SQLiteOpenHelper {
         ContentValues v = new ContentValues();
         v.put("name", name);
         v.put("color", color);
+        getWritableDatabase().update("categories", v, "_id=?", new String[]{String.valueOf(id)});
+    }
+
+    public void updateCategory(long id, String name, int color, int debtType) {
+        ContentValues v = new ContentValues();
+        v.put("name", name);
+        v.put("color", color);
+        v.put("debt_type", Math.max(0, Math.min(3, debtType)));
         getWritableDatabase().update("categories", v, "_id=?", new String[]{String.valueOf(id)});
     }
 
