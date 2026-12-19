@@ -1,9 +1,11 @@
 package com.debtmanager.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.TimePickerDialog;
 import android.content.DialogInterface;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
@@ -15,7 +17,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -24,34 +25,61 @@ import android.widget.TimePicker;
 
 import com.debtmanager.app.Models.Category;
 import com.debtmanager.app.Models.Debt;
+import com.debtmanager.app.Models.Inst;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
-/** فرم ثبت و ویرایش بدهی */
+/**
+ * فرم ثبت و ویرایش بدهی با چهار نوع بدهی:
+ * ۱) یک‌جا: مبلغ، تاریخ سررسید، توضیحات
+ * ۲) ماهانه: مبلغ پرداختی هر ماه، تعداد ماه، تاریخ سررسید، توضیحات
+ * ۳) بانکی ماهانه: کل مبلغ وام، درصد وام، تعداد و فاصله اقساط، تاریخ سررسید اولین قسط (مبلغ هر قسط خودکار)
+ * ۴) ماهانه با اقساط متفاوت: تعداد ماه و برای هر ماه مبلغ و تاریخ سررسید جداگانه
+ * در همه انواع: یادآوری با متن دلخواه و ارسال پیامک به شماره انتخابی
+ */
 public class DebtFormActivity extends Activity {
 
     private static final long DAY = 86400000L;
     private static final int[] INTERVAL_VALUES = {1, 2, 3, 6, 12};
     private static final String[] INTERVAL_NAMES = {"ماهانه (هر ۱ ماه)", "هر ۲ ماه", "هر ۳ ماه", "هر ۶ ماه", "سالانه (هر ۱۲ ماه)"};
+    private static final String[] TYPE_HINTS = {
+            "یک قسط: مبلغ، تاریخ سررسید و توضیحات",
+            "مبلغ ثابت هر ماه × تعداد ماه؛ تاریخ سررسید اولین قسط",
+            "کل مبلغ وام، درصد وام، تعداد و فاصله اقساط؛ مبلغ هر قسط خودکار محاسبه می‌شود",
+            "برای هر ماه، مبلغ قسط و تاریخ سررسید آن را جداگانه وارد کنید"
+    };
+    private static final int REQ_SMS = 701;
 
     private Db db;
     private List<Category> cats;
     private long editId = 0;
     private Debt editing;
 
-    private EditText etTitle, etAmount, etCount, etNotes;
-    private TextView tvCat, tvInterval;
+    private EditText etTitle, etAmount, etCount, etRate, etNotes, etReminderText, etReminderPhone;
+    private TextView tvCat, tvInterval, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave, tvAmountLabel, tvCountLabel, tvTypeHint;
     private View catDot;
-    private int selCat = 0, selInterval = 0;
-    private TextView tvKindSingle, tvKindInstall, tvDue, tvDueLabel, tvReminder, tvSummary, tvSave;
-    private LinearLayout boxInstall, reminderBox;
-    private Switch swRemind;
+    private TextView[] typeBtns = new TextView[4];
+    private LinearLayout boxAmount, boxCount, boxBank, boxVary, varyBox, dueBoxOuter;
+    private LinearLayout reminderBox, phoneBox;
+    private Switch swRemind, swSms;
 
-    private int kind = 0;
+    private int selCat = 0, selInterval = 0, type = 0;
+    private boolean typeTouched = false, smsOn = false;
     private long dueAt;
     private long reminderAt = 0;
-    private boolean reminderOn = false, reminderTouched = false, formatting = false;
+    private boolean reminderOn = false, reminderTouched = false, formatting = false, filling = false, pendingSave = false, varySyncing = false;
+    private AlertDialog lastPickDialog;
+
+    private static class VaryRow {
+        EditText amount;
+        TextView dueTv;
+        long dueAt;
+        String amountText = "";
+    }
+
+    private final List<VaryRow> varyRows = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,12 +95,23 @@ public class DebtFormActivity extends Activity {
                 return;
             }
         }
-        dueAt = Jalali.startOfDay(System.currentTimeMillis()) + 7 * DAY + 12 * 3600000L;
+        dueAt = Jalali.startOfDay(System.currentTimeMillis()) + 7 * DAY;
+        if (editing == null) {
+            type = suggestTypeFor(cats.isEmpty() ? "" : cats.get(0).name);
+        }
 
         setContentView(buildUi());
         if (editing != null) fill();
         attachListeners();
         syncUi();
+    }
+
+    /** پیشنهاد نوع بدهی بر اساس سرفصل انتخابی */
+    private int suggestTypeFor(String name) {
+        String n = name == null ? "" : name;
+        if (n.contains("بانک") || n.contains("وام") || n.contains("تسهیلات")) return 2;
+        if (n.contains("اینترنت") || n.contains("سرویس") || n.contains("قبض") || n.contains("اجاره")) return 1;
+        return 0;
     }
 
     private View buildUi() {
@@ -125,7 +164,6 @@ public class DebtFormActivity extends Activity {
         card.addView(etTitle);
 
         addField(card, "سرفصل بدهی *");
-        // کادر انتخاب سرفصل: برخلاف EditText، سفید با حاشیه، نقطه رنگی، فلش رو به پایین و راهنمای لمس است
         LinearLayout catBox = Ui.row(this);
         catBox.setBackground(selectBg());
         Ui.pad(catBox, 14, 10, 12, 10);
@@ -151,52 +189,53 @@ public class DebtFormActivity extends Activity {
         });
         card.addView(catBox);
 
-        addField(card, "نوع بدهی");
-        LinearLayout kindRow = Ui.row(this);
-        tvKindSingle = Ui.text(this, "یکجا (یک قسط)", 13, Col.TEXT, false);
-        tvKindSingle.setGravity(Gravity.CENTER);
-        Ui.pad(tvKindSingle, 8, 12, 8, 12);
-        kindRow.addView(tvKindSingle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        tvKindInstall = Ui.text(this, "اقساط ماهانه", 13, Col.TEXT, false);
-        tvKindInstall.setGravity(Gravity.CENTER);
-        Ui.pad(tvKindInstall, 8, 12, 8, 12);
-        LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        klp.setMarginStart(Ui.dp(this, 8));
-        kindRow.addView(tvKindInstall, klp);
-        card.addView(kindRow);
+        // نوع بدهی
+        addField(card, "نوع بدهی *");
+        TextView typeSub = Ui.text(this, "نوع بدهی بر اساس سرفصل انتخابی پیشنهاد می‌شود و قابل تغییر است", 11, Col.MUTED, false);
+        Ui.pad(typeSub, 2, 0, 0, 8);
+        card.addView(typeSub);
+        for (int i = 0; i < 4; i++) typeBtns[i] = makeTypeBtn(i);
+        LinearLayout trow1 = Ui.row(this);
+        trow1.addView(typeBtns[0], weightLp(1f, 0));
+        trow1.addView(typeBtns[1], weightLp(1f, 8));
+        card.addView(trow1);
+        LinearLayout trow2 = Ui.row(this);
+        LinearLayout.LayoutParams tr2lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tr2lp.topMargin = Ui.dp(this, 8);
+        trow2.setLayoutParams(tr2lp);
+        trow2.addView(typeBtns[2], weightLp(1f, 0));
+        trow2.addView(typeBtns[3], weightLp(1f, 8));
+        card.addView(trow2);
+        tvTypeHint = Ui.text(this, "", 11, Col.PRIMARY, false);
+        Ui.pad(tvTypeHint, 2, 8, 0, 0);
+        card.addView(tvTypeHint);
 
-        addField(card, "مبلغ کل (تومان) *");
+        // مبلغ (یک‌جا / ماهانه / بانکی)
+        boxAmount = Ui.col(this);
+        tvAmountLabel = addField(boxAmount, "مبلغ (تومان) *");
         etAmount = Ui.numberInput(this, "مثلاً: 12,000,000");
         etAmount.setFilters(new InputFilter[]{new InputFilter.LengthFilter(18)});
-        card.addView(etAmount);
+        boxAmount.addView(etAmount);
+        card.addView(boxAmount);
 
-        tvDueLabel = addField(card, "تاریخ سررسید *");
-        LinearLayout dueBox = Ui.row(this);
-        dueBox.setBackground(Ui.round(this, Col.SOFT, 14));
-        Ui.pad(dueBox, 14, 13, 14, 13);
-        dueBox.addView(Ui.icon(this, R.drawable.ic_calendar, Col.PRIMARY, 19));
-        tvDue = Ui.text(this, "", 15, Col.TEXT, true);
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        dlp.setMarginStart(Ui.dp(this, 10));
-        tvDue.setLayoutParams(dlp);
-        dueBox.addView(tvDue);
-        Ui.click(dueBox, new Runnable() {
-            @Override
-            public void run() {
-                pickDue();
-            }
-        });
-        card.addView(dueBox);
-
-        boxInstall = Ui.col(this);
-        LinearLayout rowI = Ui.row(this);
-        LinearLayout colCount = Ui.col(this);
-        colCount.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        addField(colCount, "تعداد اقساط *");
+        // تعداد ماه / تعداد اقساط
+        boxCount = Ui.col(this);
+        tvCountLabel = addField(boxCount, "تعداد ماه *");
         etCount = Ui.numberInput(this, "مثلاً: ۱۲");
         etCount.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});
-        colCount.addView(etCount);
-        rowI.addView(colCount);
+        boxCount.addView(etCount);
+        card.addView(boxCount);
+
+        // بانکی: درصد وام + فاصله اقساط
+        boxBank = Ui.row(this);
+        LinearLayout colRate = Ui.col(this);
+        colRate.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        addField(colRate, "درصد وام (اختیاری)");
+        etRate = Ui.numberInput(this, "مثلاً: 18");
+        etRate.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
+        etRate.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        colRate.addView(etRate);
+        boxBank.addView(colRate);
         LinearLayout colInt = Ui.col(this);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         ilp.setMarginStart(Ui.dp(this, 10));
@@ -216,12 +255,42 @@ public class DebtFormActivity extends Activity {
             }
         });
         colInt.addView(intBox);
-        rowI.addView(colInt);
-        boxInstall.addView(rowI);
+        boxBank.addView(colInt);
+        card.addView(boxBank);
+
+        // اقساط متفاوت
+        boxVary = Ui.col(this);
+        TextView varyHint = Ui.text(this, "برای هر ماه/قسط، مبلغ و تاریخ سررسید آن را وارد کنید:", 11.5f, Col.MUTED, false);
+        Ui.pad(varyHint, 2, 6, 0, 6);
+        boxVary.addView(varyHint);
+        varyBox = Ui.col(this);
+        boxVary.addView(varyBox);
+        card.addView(boxVary);
+
+        // تاریخ سررسید (یک‌جا / ماهانه / بانکی)
+        dueBoxOuter = Ui.col(this);
+        tvDueLabel = addField(dueBoxOuter, "تاریخ سررسید *");
+        LinearLayout dueBox = Ui.row(this);
+        dueBox.setBackground(Ui.round(this, Col.SOFT, 14));
+        Ui.pad(dueBox, 14, 13, 14, 13);
+        dueBox.addView(Ui.icon(this, R.drawable.ic_calendar, Col.PRIMARY, 19));
+        tvDue = Ui.text(this, "", 15, Col.TEXT, true);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        dlp.setMarginStart(Ui.dp(this, 10));
+        tvDue.setLayoutParams(dlp);
+        dueBox.addView(tvDue);
+        Ui.click(dueBox, new Runnable() {
+            @Override
+            public void run() {
+                pickDue();
+            }
+        });
+        dueBoxOuter.addView(dueBox);
+        card.addView(dueBoxOuter);
+
         tvSummary = Ui.text(this, "", 12, Col.PRIMARY, true);
         Ui.pad(tvSummary, 2, 10, 2, 0);
-        boxInstall.addView(tvSummary);
-        card.addView(boxInstall);
+        card.addView(tvSummary);
 
         addField(card, "توضیحات (اختیاری)");
         etNotes = Ui.input(this, "هر توضیح دیگری درباره این بدهی...");
@@ -241,7 +310,7 @@ public class DebtFormActivity extends Activity {
         LinearLayout rc = Ui.col(this);
         rc.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         rc.addView(Ui.text(this, "یادآوری قبل از سررسید", 13.5f, Col.TEXT, true));
-        TextView rsub = Ui.text(this, "در تاریخ و ساعت دلخواه، اعلان یادآوری ارسال می‌شود", 11, Col.MUTED, false);
+        TextView rsub = Ui.text(this, "در تاریخ و ساعت دلخواه، آلارم و اعلان با متن دلخواه شما ارسال می‌شود", 11, Col.MUTED, false);
         Ui.pad(rsub, 0, 4, 0, 0);
         rc.addView(rsub);
         r1.addView(rc);
@@ -272,6 +341,38 @@ public class DebtFormActivity extends Activity {
         TextView rhint = Ui.text(this, "برای تغییر تاریخ و ساعت یادآوری روی کادر بالا بزنید.", 11, Col.MUTED, false);
         Ui.pad(rhint, 2, 7, 0, 0);
         reminderBox.addView(rhint);
+
+        TextView ctLabel = Ui.text(this, "متن دلخواه یادآوری (اختیاری)", 12, Col.TEXT, true);
+        Ui.pad(ctLabel, 2, 12, 0, 6);
+        reminderBox.addView(ctLabel);
+        etReminderText = Ui.input(this, "مثلاً: قسط وام مسکن را پرداخت کن");
+        etReminderText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});
+        reminderBox.addView(etReminderText);
+
+        LinearLayout smsRow = Ui.row(this);
+        LinearLayout.LayoutParams srlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        srlp.topMargin = Ui.dp(this, 12);
+        LinearLayout srl = Ui.col(this);
+        srl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        srl.addView(Ui.text(this, "ارسال پیامک یادآوری", 13, Col.TEXT, true));
+        TextView smsHint = Ui.text(this, "در زمان یادآوری، پیامک به شماره زیر ارسال می‌شود", 11, Col.MUTED, false);
+        Ui.pad(smsHint, 0, 4, 0, 0);
+        srl.addView(smsHint);
+        smsRow.addView(srl);
+        swSms = new Switch(this);
+        smsRow.addView(swSms);
+        reminderBox.addView(smsRow, srlp);
+
+        phoneBox = Ui.col(this);
+        etReminderPhone = Ui.input(this, "شماره موبایل، مثلاً 09121234567");
+        etReminderPhone.setInputType(InputType.TYPE_CLASS_PHONE);
+        etReminderPhone.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        etReminderPhone.setFilters(new InputFilter[]{new InputFilter.LengthFilter(20)});
+        phoneBox.addView(etReminderPhone);
+        LinearLayout.LayoutParams phlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        phlp.topMargin = Ui.dp(this, 8);
+        reminderBox.addView(phoneBox, phlp);
+
         rem.addView(reminderBox);
         page.addView(rem);
 
@@ -311,6 +412,31 @@ public class DebtFormActivity extends Activity {
         return root;
     }
 
+    private LinearLayout.LayoutParams weightLp(float w, int startMarginDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, w);
+        if (startMarginDp > 0) lp.setMarginStart(Ui.dp(this, startMarginDp));
+        return lp;
+    }
+
+    private TextView makeTypeBtn(final int idx) {
+        TextView t = Ui.text(this, Debt.TYPE_NAMES[idx], 13, Col.TEXT, true);
+        t.setGravity(Gravity.CENTER);
+        Ui.pad(t, 6, 11, 6, 11);
+        Ui.click(t, new Runnable() {
+            @Override
+            public void run() {
+                typeTouched = true;
+                if (type == idx) return;
+                type = idx;
+                if (idx != 0 && etCount.getText().toString().trim().length() == 0) {
+                    etCount.setText("12");
+                }
+                syncUi();
+            }
+        });
+        return t;
+    }
+
     private TextView addField(LinearLayout parent, String label) {
         TextView t = Ui.text(this, label, 12, Col.TEXT, true);
         Ui.pad(t, 2, 14, 0, 6);
@@ -318,41 +444,62 @@ public class DebtFormActivity extends Activity {
         return t;
     }
 
+    // ---------------- پر کردن فرم در حالت ویرایش ----------------
+
     private void fill() {
+        filling = true;
+        typeTouched = true;
         etTitle.setText(editing.title);
         etNotes.setText(editing.notes);
         for (int i = 0; i < cats.size(); i++) {
             if (cats.get(i).id == editing.categoryId) selCat = i;
         }
-        kind = editing.kind == 1 ? 1 : 0;
+        type = Math.max(0, Math.min(3, editing.debtType));
         dueAt = editing.firstDue;
         reminderOn = editing.reminderAt > 0;
         reminderAt = editing.reminderAt;
         reminderTouched = reminderOn;
-        etAmount.setText(Fmt.group(editing.total));
-        if (editing.count > 1) etCount.setText(String.valueOf(editing.count));
+        etReminderText.setText(editing.reminderText == null ? "" : editing.reminderText);
+        smsOn = editing.reminderPhone != null && editing.reminderPhone.trim().length() > 0;
+        etReminderPhone.setText(editing.reminderPhone == null ? "" : editing.reminderPhone);
         for (int i = 0; i < INTERVAL_VALUES.length; i++) {
             if (INTERVAL_VALUES[i] == editing.interval) selInterval = i;
         }
-        swRemind.setChecked(reminderOn);
+        if (type == 0) {
+            etAmount.setText(Fmt.group(editing.total));
+        } else if (type == 1) {
+            int m = Math.max(1, editing.count);
+            etCount.setText(String.valueOf(m));
+            etAmount.setText(Fmt.group(editing.total / m));
+        } else if (type == 2) {
+            etCount.setText(String.valueOf(Math.max(2, editing.count)));
+            etAmount.setText(Fmt.group(editing.total));
+            etRate.setText("");
+        } else {
+            int m = Math.max(1, editing.count);
+            etCount.setText(String.valueOf(m));
+            varyRows.clear();
+            for (Inst i : db.installments(editing.id)) {
+                VaryRow r = new VaryRow();
+                r.dueAt = i.dueAt;
+                r.amountText = Fmt.group(i.amount);
+                varyRows.add(r);
+            }
+            if (varyRows.isEmpty() && !cats.isEmpty()) {
+                // بدون قسط: ردیف‌های پیش‌فرض
+                for (int i = 0; i < m; i++) {
+                    VaryRow r = new VaryRow();
+                    r.dueAt = i == 0 ? dueAt : Jalali.plusMonths(dueAt, i);
+                    varyRows.add(r);
+                }
+            }
+            rebuildVaryViews();
+        }
         tvSave.setText("ذخیره تغییرات");
+        filling = false;
     }
 
     private void attachListeners() {
-        tvKindSingle.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                kind = 0;
-                syncUi();
-            }
-        });
-        tvKindInstall.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                kind = 1;
-                syncUi();
-            }
-        });
         etAmount.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -387,6 +534,26 @@ public class DebtFormActivity extends Activity {
 
             @Override
             public void afterTextChanged(Editable s) {
+                if (filling) return;
+                if (type == 3) {
+                    int n = monthsValue();
+                    if (n >= 2) syncVaryRows(n);
+                }
+                updateSummary();
+            }
+        });
+        etRate.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (filling) return;
                 updateSummary();
             }
         });
@@ -398,27 +565,47 @@ public class DebtFormActivity extends Activity {
                 syncReminder();
             }
         });
-    }
-
-    private void syncUi() {
-        // نوع بدهی
-        boolean single = kind == 0;
-        tvKindSingle.setBackground(single ? Ui.round(this, Col.PRIMARY, 12) : Ui.round(this, Col.SOFT, 12));
-        tvKindSingle.setTextColor(single ? Color.WHITE : Col.TEXT);
-        tvKindSingle.setTypeface(single ? Ui.BOLD : Ui.REG);
-        tvKindInstall.setBackground(!single ? Ui.round(this, Col.PRIMARY, 12) : Ui.round(this, Col.SOFT, 12));
-        tvKindInstall.setTextColor(!single ? Color.WHITE : Col.TEXT);
-        tvKindInstall.setTypeface(!single ? Ui.BOLD : Ui.REG);
-        boxInstall.setVisibility(single ? View.GONE : View.VISIBLE);
-        tvDueLabel.setText(single ? "تاریخ سررسید *" : "تاریخ اولین قسط *");
-        tvDue.setText(Jalali.withWeekday(dueAt));
-        syncSelects();
-        syncReminder();
-        updateSummary();
+        swSms.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                smsOn = isChecked;
+                syncReminder();
+            }
+        });
     }
 
     private android.graphics.drawable.GradientDrawable selectBg() {
         return Ui.roundStroke(this, Col.CARD, 0xFFD3DAE8, 1.2f, 14);
+    }
+
+    // ---------------- همگام‌سازی رابط کاربری ----------------
+
+    private void syncUi() {
+        boolean single = type == 0, monthly = type == 1, bank = type == 2, vary = type == 3;
+        for (int i = 0; i < 4; i++) {
+            boolean sel = i == type;
+            TextView b = typeBtns[i];
+            b.setBackground(sel ? Ui.round(this, Col.PRIMARY, 12) : Ui.round(this, Col.SOFT, 12));
+            b.setTextColor(sel ? Color.WHITE : Col.TEXT);
+            b.setTypeface(sel ? Ui.BOLD : Ui.REG);
+        }
+        tvTypeHint.setText(TYPE_HINTS[type]);
+        boxAmount.setVisibility(vary ? View.GONE : View.VISIBLE);
+        boxCount.setVisibility(single ? View.GONE : View.VISIBLE);
+        boxBank.setVisibility(bank ? View.VISIBLE : View.GONE);
+        boxVary.setVisibility(vary ? View.VISIBLE : View.GONE);
+        dueBoxOuter.setVisibility(vary ? View.GONE : View.VISIBLE);
+        tvAmountLabel.setText(single ? "مبلغ (تومان) *" : monthly ? "مبلغ پرداختی هر ماه (تومان) *" : "کل مبلغ وام (تومان) *");
+        tvCountLabel.setText((monthly || vary) ? "تعداد ماه *" : "تعداد اقساط *");
+        tvDueLabel.setText(single ? "تاریخ سررسید *" : "تاریخ سررسید اولین قسط *");
+        tvDue.setText(Jalali.withWeekday(dueAt));
+        syncSelects();
+        if (vary) {
+            int n = monthsValue();
+            if (n >= 2) syncVaryRows(n);
+        }
+        syncReminder();
+        updateSummary();
     }
 
     private void syncSelects() {
@@ -430,7 +617,19 @@ public class DebtFormActivity extends Activity {
         tvInterval.setText(INTERVAL_NAMES[selInterval]);
     }
 
-    /** دیالوگ انتخاب سرفصل با نمایش رنگ و علامت انتخاب */
+    private void syncReminder() {
+        if (swRemind.isChecked() != reminderOn) swRemind.setChecked(reminderOn);
+        reminderBox.setVisibility(reminderOn ? View.VISIBLE : View.GONE);
+        if (reminderAt > 0) {
+            tvReminder.setText(Jalali.withWeekday(reminderAt) + " • ساعت " + Jalali.formatTime(reminderAt));
+        }
+        if (swSms.isChecked() != smsOn) swSms.setChecked(smsOn);
+        phoneBox.setVisibility(smsOn ? View.VISIBLE : View.GONE);
+    }
+
+    // ---------------- انتخاب‌گرها ----------------
+
+    /** دیالوگ انتخاب سرفصل با نمایش رنگ و علامت انتخاب (و پیشنهاد نوع بدهی) */
     private void pickCategory() {
         LinearLayout box = Ui.col(this);
         Ui.pad(box, 8, 6, 8, 6);
@@ -456,8 +655,16 @@ public class DebtFormActivity extends Activity {
                 @Override
                 public void run() {
                     selCat = idx;
-                    syncSelects();
-                    lastPickDialog.dismiss();
+                    if (lastPickDialog != null) lastPickDialog.dismiss();
+                    // پیشنهاد خودکار نوع بدهی بر اساس سرفصل (فقط برای بدهی جدید و تا وقتی کاربر نوع را دستی تغییر نداده)
+                    if (editing == null && !typeTouched) {
+                        int suggested = suggestTypeFor(c.name);
+                        if (suggested != type) {
+                            type = suggested;
+                            if (type != 0 && etCount.getText().toString().trim().length() == 0) etCount.setText("12");
+                        }
+                    }
+                    syncUi();
                 }
             });
             box.addView(r);
@@ -475,10 +682,8 @@ public class DebtFormActivity extends Activity {
         if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     }
 
-    private AlertDialog lastPickDialog;
-
     private void pickInterval() {
-        final AlertDialog dlg = new AlertDialog.Builder(this)
+        AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle("انتخاب فاصله اقساط")
                 .setSingleChoiceItems(INTERVAL_NAMES, selInterval, new DialogInterface.OnClickListener() {
                     @Override
@@ -495,38 +700,190 @@ public class DebtFormActivity extends Activity {
         if (dlg.getWindow() != null) dlg.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     }
 
-    private void syncReminder() {
-        swRemind.setChecked(reminderOn);
-        reminderBox.setVisibility(reminderOn ? View.VISIBLE : View.GONE);
-        if (reminderAt > 0) {
-            tvReminder.setText(Jalali.withWeekday(reminderAt) + " • ساعت " + Jalali.formatTime(reminderAt));
+    private int monthsValue() {
+        return (int) Fmt.parse(etCount.getText().toString());
+    }
+
+    private int intervalValue() {
+        return INTERVAL_VALUES[Math.max(0, Math.min(selInterval, INTERVAL_VALUES.length - 1))];
+    }
+
+    private double rateValue() {
+        String s = etRate.getText().toString();
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch >= '0' && ch <= '9') b.append(ch);
+            else if (ch >= '۰' && ch <= '۹') b.append((char) ('0' + (ch - '۰')));
+            else if (ch >= '٠' && ch <= '٩') b.append((char) ('0' + (ch - '٠')));
+            else if (ch == '.' || ch == '٫' || ch == ',') {
+                if (b.indexOf(".") < 0) b.append('.');
+            }
         }
+        if (b.length() == 0) return 0;
+        try {
+            return Double.parseDouble(b.toString());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    // ---------------- ردیف‌های اقساط متفاوت ----------------
+
+    private void syncVaryRows(int n) {
+        int target = Math.max(0, Math.min(n, 120));
+        long base = dueAt > 0 ? dueAt : Jalali.startOfDay(System.currentTimeMillis());
+        while (varyRows.size() > target) varyRows.remove(varyRows.size() - 1);
+        while (varyRows.size() < target) {
+            int idx = varyRows.size();
+            VaryRow r = new VaryRow();
+            r.dueAt = idx == 0 ? base : Jalali.plusMonths(base, idx);
+            varyRows.add(r);
+        }
+        rebuildVaryViews();
+    }
+
+    private void rebuildVaryViews() {
+        if (varyBox == null) return;
+        varySyncing = true;
+        varyBox.removeAllViews();
+        for (int i = 0; i < varyRows.size(); i++) {
+            final int idx = i;
+            final VaryRow r = varyRows.get(i);
+            LinearLayout row = Ui.row(this);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = Ui.dp(this, 8);
+            row.setLayoutParams(rlp);
+            TextView num = Ui.text(this, "قسط " + Jalali.faNum(i + 1), 11.5f, Col.MUTED, true);
+            num.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 50), ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(num);
+            final EditText amt = Ui.numberInput(this, "مبلغ");
+            amt.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            amt.setFilters(new InputFilter[]{new InputFilter.LengthFilter(16)});
+            amt.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    r.amountText = s.toString();
+                    if (!varySyncing) updateSummary();
+                }
+            });
+            if (r.amountText.length() > 0) amt.setText(r.amountText);
+            r.amount = amt;
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            row.addView(amt, alp);
+
+            final TextView dt = Ui.text(this, Jalali.formatShort(r.dueAt), 12, Col.PRIMARY, true);
+            dt.setGravity(Gravity.CENTER);
+            dt.setBackground(Ui.round(this, Col.SOFT, 10));
+            Ui.pad(dt, 6, 10, 6, 10);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(Ui.dp(this, 98), ViewGroup.LayoutParams.WRAP_CONTENT);
+            dlp.setMarginStart(Ui.dp(this, 8));
+            row.addView(dt, dlp);
+            r.dueTv = dt;
+            Ui.click(dt, new Runnable() {
+                @Override
+                public void run() {
+                    pickVaryDate(idx);
+                }
+            });
+            varyBox.addView(row);
+        }
+        varySyncing = false;
+    }
+
+    private void pickVaryDate(final int idx) {
+        if (idx < 0 || idx >= varyRows.size()) return;
+        final VaryRow r = varyRows.get(idx);
+        JalaliPicker.pick(this, "تاریخ سررسید قسط " + Jalali.faNum(idx + 1), r.dueAt, new JalaliPicker.Callback() {
+            @Override
+            public void onPick(long millis) {
+                r.dueAt = millis;
+                if (r.dueTv != null) r.dueTv.setText(Jalali.formatShort(r.dueAt));
+                if (idx == 0) {
+                    dueAt = millis;
+                    if (reminderOn && !reminderTouched) reminderAt = defaultReminder(dueAt);
+                    syncReminder();
+                }
+                updateSummary();
+            }
+        });
+    }
+
+    // ---------------- خلاصه و محاسبات ----------------
+
+    private void updateSummary() {
+        if (tvSummary == null) return;
+        if (type == 0) {
+            tvSummary.setVisibility(View.GONE);
+            return;
+        }
+        tvSummary.setVisibility(View.VISIBLE);
+        if (type == 1) {
+            long per = Fmt.parse(etAmount.getText().toString());
+            int months = monthsValue();
+            if (per <= 0 || months < 2) {
+                tvSummary.setText("برای مشاهده مبلغ کل و آخرین قسط، مبلغ هر ماه و تعداد ماه را وارد کنید.");
+                return;
+            }
+            long total = per * months;
+            long last = Jalali.plusMonths(dueAt, months - 1);
+            tvSummary.setText("مبلغ کل: " + Fmt.money(total) + "\nمبلغ هر قسط: " + Fmt.money(per) + "\nآخرین قسط: " + Jalali.format(last));
+        } else if (type == 2) {
+            long loan = Fmt.parse(etAmount.getText().toString());
+            int n = monthsValue();
+            int interval = intervalValue();
+            double rate = rateValue();
+            if (loan <= 0 || n < 2) {
+                tvSummary.setText("برای محاسبه خودکار مبلغ هر قسط، کل مبلغ وام، تعداد اقساط و درصد وام را وارد کنید.");
+                return;
+            }
+            long total = Math.round(loan * (1.0 + rate / 100.0));
+            long base = total / n;
+            long lastAmt = total - base * (n - 1);
+            long lastDue = Jalali.plusMonths(dueAt, (n - 1) * interval);
+            StringBuilder sb = new StringBuilder();
+            sb.append("مبلغ هر قسط: ").append(Fmt.money(base));
+            if (lastAmt != base) sb.append("  |  آخرین قسط: ").append(Fmt.money(lastAmt));
+            sb.append("\nکل مبلغ بازپرداخت: ").append(Fmt.money(total));
+            if (rate > 0) sb.append("  |  درصد وام: ").append(Jalali.faNum(trimNum(rate))).append("٪");
+            sb.append("\nآخرین قسط: ").append(Jalali.format(lastDue));
+            tvSummary.setText(sb.toString());
+        } else if (type == 3) {
+            long sum = 0;
+            int filled = 0;
+            for (VaryRow r : varyRows) {
+                long a = Fmt.parse(r.amountText);
+                if (a > 0) {
+                    sum += a;
+                    filled++;
+                }
+            }
+            if (varyRows.isEmpty()) {
+                tvSummary.setText("تعداد ماه را وارد کنید تا ردیف‌های هر قسط نمایش داده شود.");
+            } else {
+                tvSummary.setText("تعداد اقساط: " + Jalali.faNum(varyRows.size()) + "  •  جمع مبالغ واردشده: " + Fmt.money(sum)
+                        + " (" + Jalali.faNum(filled) + " از " + Jalali.faNum(varyRows.size()) + ")");
+            }
+        }
+    }
+
+    private static String trimNum(double d) {
+        if (d == Math.rint(d)) return String.valueOf((long) d);
+        return String.valueOf(d);
     }
 
     private long defaultReminder(long due) {
         long t = Jalali.startOfDay(due) - Reminders.defaultDays(this) * DAY;
         int[] j = Jalali.of(t);
         return Jalali.millis(j[0], j[1], j[2], Reminders.defaultHour(this), Reminders.defaultMinute(this));
-    }
-
-    private void updateSummary() {
-        if (tvSummary == null) return;
-        if (kind != 1) {
-            tvSummary.setVisibility(View.GONE);
-            return;
-        }
-        tvSummary.setVisibility(View.VISIBLE);
-        long total = Fmt.parse(etAmount.getText().toString());
-        int count = (int) Fmt.parse(etCount.getText().toString());
-        int pos = Math.max(0, Math.min(selInterval, INTERVAL_VALUES.length - 1));
-        int interval = INTERVAL_VALUES[pos];
-        if (total <= 0 || count < 2) {
-            tvSummary.setText("برای مشاهده مبلغ هر قسط، مبلغ کل و تعداد اقساط را وارد کنید.");
-            return;
-        }
-        long per = total / count;
-        long last = Jalali.plusMonths(dueAt, (count - 1) * interval);
-        tvSummary.setText("مبلغ هر قسط: " + Fmt.money(per) + "\nآخرین قسط: " + Jalali.format(last));
     }
 
     private void pickDue() {
@@ -561,6 +918,75 @@ public class DebtFormActivity extends Activity {
         });
     }
 
+    // ---------------- اعتبارسنجی و ذخیره ----------------
+
+    private boolean validateFields() {
+        boolean locked = editing != null && editing.paidCount > 0;
+        if (locked) return true;
+        if (type == 0) {
+            if (Fmt.parse(etAmount.getText().toString()) <= 0) {
+                etAmount.setError("مبلغ بدهی را وارد کنید");
+                etAmount.requestFocus();
+                return false;
+            }
+        } else if (type == 1) {
+            if (Fmt.parse(etAmount.getText().toString()) <= 0) {
+                etAmount.setError("مبلغ پرداختی هر ماه را وارد کنید");
+                etAmount.requestFocus();
+                return false;
+            }
+            int m = monthsValue();
+            if (m < 2 || m > 360) {
+                etCount.setError("تعداد ماه باید بین ۲ تا ۳۶۰ باشد");
+                etCount.requestFocus();
+                return false;
+            }
+        } else if (type == 2) {
+            if (Fmt.parse(etAmount.getText().toString()) <= 0) {
+                etAmount.setError("کل مبلغ وام را وارد کنید");
+                etAmount.requestFocus();
+                return false;
+            }
+            int n = monthsValue();
+            if (n < 2 || n > 360) {
+                etCount.setError("تعداد اقساط باید بین ۲ تا ۳۶۰ باشد");
+                etCount.requestFocus();
+                return false;
+            }
+            double rate = rateValue();
+            if (rate < 0 || rate > 300) {
+                etRate.setError("درصد وام باید بین ۰ تا ۳۰۰ باشد");
+                etRate.requestFocus();
+                return false;
+            }
+        } else if (type == 3) {
+            int m = monthsValue();
+            if (m < 2 || m > 120) {
+                etCount.setError("تعداد ماه باید بین ۲ تا ۱۲۰ باشد");
+                etCount.requestFocus();
+                return false;
+            }
+            if (varyRows.size() != m) syncVaryRows(m);
+            for (int i = 0; i < varyRows.size(); i++) {
+                VaryRow r = varyRows.get(i);
+                if (Fmt.parse(r.amountText) <= 0) {
+                    String msg = "مبلغ قسط " + Jalali.faNum(i + 1) + " را وارد کنید";
+                    if (r.amount != null) {
+                        r.amount.setError(msg);
+                        r.amount.requestFocus();
+                    }
+                    Ui.toast(this, msg);
+                    return false;
+                }
+                if (r.dueAt <= 0) {
+                    Ui.toast(this, "تاریخ سررسید قسط " + Jalali.faNum(i + 1) + " را انتخاب کنید");
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     private void save() {
         String title = etTitle.getText().toString().trim();
         if (title.length() == 0) {
@@ -568,30 +994,27 @@ public class DebtFormActivity extends Activity {
             etTitle.requestFocus();
             return;
         }
-        boolean lockedInstallments = editing != null && editing.paidCount > 0;
-        long total = Fmt.parse(etAmount.getText().toString());
-        int count = 1;
-        int interval = 1;
-        if (!lockedInstallments) {
-            if (total <= 0) {
-                etAmount.setError("مبلغ کل را به تومان وارد کنید");
-                etAmount.requestFocus();
+        if (!validateFields()) return;
+
+        // بررسی پیامک یادآوری و مجوز ارسال پیامک
+        if (reminderOn && smsOn) {
+            String phone = etReminderPhone.getText().toString().trim();
+            if (!Sms.isValidPhone(phone)) {
+                etReminderPhone.setError("شماره موبایل معتبر وارد کنید (مثلاً 09121234567)");
+                etReminderPhone.requestFocus();
+                Ui.toast(this, "شماره پیامک یادآوری معتبر نیست");
                 return;
             }
-            if (kind == 1) {
-                count = (int) Fmt.parse(etCount.getText().toString());
-                if (count < 2 || count > 360) {
-                    etCount.setError("تعداد اقساط باید بین ۲ تا ۳۶۰ باشد");
-                    etCount.requestFocus();
-                    return;
-                }
-                interval = INTERVAL_VALUES[Math.max(0, Math.min(selInterval, INTERVAL_VALUES.length - 1))];
+            if (!Sms.hasPermission(this)) {
+                pendingSave = true;
+                requestPermissions(new String[]{Manifest.permission.SEND_SMS}, REQ_SMS);
+                return;
             }
         }
         if (reminderOn && reminderAt <= System.currentTimeMillis()) {
             new AlertDialog.Builder(this)
                     .setTitle("زمان یادآوری گذشته است")
-                    .setMessage("تاریخ و ساعت یادآوری انتخابی قبل از زمان فعلی است و اعلانی ارسال نمی‌شود. آیا بدهی ذخیره شود؟")
+                    .setMessage("تاریخ و ساعت یادآوری انتخابی قبل از زمان فعلی است و اعلان/پیامکی ارسال نمی‌شود. آیا بدهی ذخیره شود؟")
                     .setPositiveButton("ذخیره", new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface d, int w) {
@@ -605,16 +1028,77 @@ public class DebtFormActivity extends Activity {
         persist();
     }
 
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_SMS && pendingSave) {
+            pendingSave = false;
+            boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (!ok) Ui.toast(this, "مجوز ارسال پیامک داده نشد؛ یادآوری پیامکی ارسال نمی‌شود");
+            persist();
+        }
+    }
+
+    private List<Inst> evenInsts(long total, int count, int interval, long firstDue) {
+        List<Inst> out = new ArrayList<>();
+        long base = total / count;
+        for (int i = 0; i < count; i++) {
+            Inst ins = new Inst();
+            ins.seq = i + 1;
+            ins.amount = (i == count - 1) ? (total - base * (count - 1)) : base;
+            ins.dueAt = i == 0 ? firstDue : Jalali.plusMonths(firstDue, i * interval);
+            out.add(ins);
+        }
+        return out;
+    }
+
     private void persist() {
+        boolean locked = editing != null && editing.paidCount > 0;
         String title = etTitle.getText().toString().trim();
-        long total = Fmt.parse(etAmount.getText().toString());
+        long total;
         int count = 1;
         int interval = 1;
-        if (kind == 1) {
-            count = (int) Fmt.parse(etCount.getText().toString());
-            if (count < 2) count = 1;
-            interval = INTERVAL_VALUES[Math.max(0, Math.min(selInterval, INTERVAL_VALUES.length - 1))];
+        long firstDue = dueAt;
+        List<Inst> insts = new ArrayList<>();
+
+        if (locked) {
+            total = editing.total;
+            count = editing.count;
+            interval = editing.interval;
+            firstDue = editing.firstDue;
+        } else if (type == 0) {
+            total = Fmt.parse(etAmount.getText().toString());
+            insts = evenInsts(total, 1, 1, dueAt);
+        } else if (type == 1) {
+            long per = Fmt.parse(etAmount.getText().toString());
+            count = monthsValue();
+            total = per * count;
+            insts = evenInsts(total, count, 1, dueAt);
+        } else if (type == 2) {
+            long loan = Fmt.parse(etAmount.getText().toString());
+            count = monthsValue();
+            interval = intervalValue();
+            double rate = rateValue();
+            total = Math.round(loan * (1.0 + rate / 100.0));
+            insts = evenInsts(total, count, interval, dueAt);
+        } else {
+            count = varyRows.size();
+            interval = 1;
+            long sum = 0;
+            for (int i = 0; i < varyRows.size(); i++) {
+                VaryRow r = varyRows.get(i);
+                long a = Fmt.parse(r.amountText);
+                sum += a;
+                Inst ins = new Inst();
+                ins.seq = i + 1;
+                ins.amount = a;
+                ins.dueAt = r.dueAt;
+                insts.add(ins);
+            }
+            total = sum;
+            firstDue = varyRows.isEmpty() ? dueAt : varyRows.get(0).dueAt;
         }
+
         int catPos = Math.max(0, Math.min(selCat, cats.size() - 1));
         long catId = cats.get(catPos).id;
 
@@ -623,17 +1107,20 @@ public class DebtFormActivity extends Activity {
         d.categoryId = catId;
         d.total = total;
         d.notes = etNotes.getText().toString().trim();
-        d.kind = kind == 1 && count > 1 ? 1 : 0;
-        d.count = count;
-        d.interval = interval;
-        d.firstDue = dueAt;
+        d.kind = type == 0 ? 0 : 1;
+        d.debtType = type;
+        d.count = Math.max(1, count);
+        d.interval = Math.max(1, interval);
+        d.firstDue = firstDue;
         d.reminderAt = reminderOn ? reminderAt : 0;
+        d.reminderText = reminderOn ? etReminderText.getText().toString().trim() : "";
+        d.reminderPhone = (reminderOn && smsOn) ? Sms.normalizePhone(etReminderPhone.getText().toString().trim()) : "";
 
         if (editing != null) {
-            boolean regen = db.updateDebt(d);
+            boolean regen = db.updateDebtFull(d, insts);
             Ui.toast(this, regen ? "بدهی به‌روزرسانی شد" : "اطلاعات به‌روزرسانی شد؛ اقساط پرداخت‌شده حفظ شد");
         } else {
-            db.addDebt(d);
+            db.importDebt(d, insts);
             Ui.toast(this, "بدهی با موفقیت ثبت شد");
         }
         Reminders.rescheduleAll(this);

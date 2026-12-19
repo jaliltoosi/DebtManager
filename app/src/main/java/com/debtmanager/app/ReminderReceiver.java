@@ -26,8 +26,17 @@ public class ReminderReceiver extends BroadcastReceiver {
             Debt d = db.debt(debtId);
             if (d == null || d.settled()) return;
             String when = d.nextDue > 0 ? "سررسید بعدی: " + Jalali.format(d.nextDue) : "";
-            String text = "مبلغ باقی‌مانده: " + Fmt.money(d.remaining()) + (when.isEmpty() ? "" : "\n" + when);
+            String custom = d.reminderText == null ? "" : d.reminderText.trim();
+            String base = "مبلغ باقی‌مانده: " + Fmt.money(d.remaining()) + (when.isEmpty() ? "" : "\n" + when);
+            String text = custom.isEmpty() ? base : custom + "\n" + base;
             notify(context, req, "یادآوری بدهی: " + d.title, text, debtId);
+            // ارسال پیامک یادآوری به شماره انتخابی کاربر
+            if (d.reminderPhone != null && d.reminderPhone.trim().length() > 0) {
+                String smsText = custom.isEmpty()
+                        ? "یادآوری بدهی «" + d.title + "»\n" + base
+                        : custom + "\nبدهی «" + d.title + "»\n" + base;
+                Sms.send(context, d.reminderPhone, smsText);
+            }
         } else {
             Inst i = db.installment(req);
             if (i == null || i.paid) return;
@@ -37,7 +46,19 @@ public class ReminderReceiver extends BroadcastReceiver {
                     : "قسط «" + i.title + "» " + Jalali.relative(days) + " سررسید شده است";
             String text = (i.seq > 1 || i.title != null ? "قسط " + Jalali.faNum(i.seq) + " • " : "") +
                     Fmt.money(i.amount) + "\nتاریخ سررسید: " + Jalali.format(i.dueAt);
+            Debt owner = db.debt(i.debtId);
+            String custom = owner != null && owner.reminderText != null ? owner.reminderText.trim() : "";
+            if (custom.length() > 0) {
+                text = custom + "\n" + text;
+            }
             notify(context, req, head, text, i.debtId);
+            // ارسال پیامک یادآوری قسط به شماره انتخابی کاربر (در صورت فعال بودن)
+            if (owner != null && owner.reminderPhone != null && owner.reminderPhone.trim().length() > 0) {
+                String smsText = (custom.length() > 0 ? custom + "\n" : "")
+                        + "یادآوری قسط «" + i.title + "» (قسط " + Jalali.faNum(i.seq) + ")\n"
+                        + Fmt.money(i.amount) + " • سررسید: " + Jalali.format(i.dueAt);
+                Sms.send(context, owner.reminderPhone, smsText);
+            }
         }
         // زمان‌بندی مجدد برای اطمینان
         Reminders.rescheduleAll(context);

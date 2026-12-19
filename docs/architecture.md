@@ -54,7 +54,8 @@
 - **Db.java** تنها منبع دسترسی به SQLite است (Singleton). همه کوئری‌ها با `rawQuery` پارامتری نوشته شده‌اند. جزئیات در [database.md](database.md).
 
 ### ۴) سرویس‌های سیستمی
-- **Reminders / ReminderReceiver / BootReceiver**: آلارم‌ها با `AlarmManager`، اعلان با `NotificationManager`. جزئیات در [reminders.md](reminders.md).
+- **Reminders / ReminderReceiver / Sms / BootReceiver**: آلارم‌ها با `AlarmManager`، اعلان با `NotificationManager` و ارسال پیامک یادآوری با `SmsManager` (کلاس `Sms`). جزئیات در [reminders.md](reminders.md).
+- **Export**: خروجی متن، CSV و JSON، ذخیره فایل خروجی کامل روی حافظه گوشی (`Download/DebtManager` در اندروید ۱۰+) و بارگذاری پشتیبان با مدیریت موارد تکراری. جزئیات در [backup.md](backup.md).
 - **LockManager / BiometricHelper**: رمز عبور هش‌شده و بیومتریک. جزئیات در [security.md](security.md).
 
 ## جریان‌های اصلی

@@ -33,8 +33,17 @@ public final class Models {
         public int count = 1;
         public int paidCount;
         public int interval = 1; // فاصله ماهانه اقساط
+        public int debtType; // 0 = یکجا، 1 = ماهانه، 2 = بانکی ماهانه، 3 = اقساط متفاوت
         public long reminderAt; // 0 = بدون یادآوری
+        public String reminderText = ""; // متن دلخواه یادآوری
+        public String reminderPhone = ""; // شماره پیامک یادآوری
         public long createdAt;
+
+        public static final String[] TYPE_NAMES = {"یک‌جا", "ماهانه", "بانکی ماهانه", "اقساط متفاوت"};
+
+        public String typeName() {
+            return TYPE_NAMES[Math.max(0, Math.min(3, debtType))];
+        }
 
         public long remaining() {
             return Math.max(0, total - paid);

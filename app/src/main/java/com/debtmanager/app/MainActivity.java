@@ -547,7 +547,7 @@ public class MainActivity extends Activity {
         top.addView(Ui.pill(this, d.categoryName, d.color));
         box.addView(top);
 
-        TextView created = Ui.text(this, "ثبت شده در " + Jalali.formatShort(d.createdAt) + " • " + Jalali.faNum(insts.size()) + " قسط", 11, Col.MUTED, false);
+        TextView created = Ui.text(this, "نوع: " + d.typeName() + " • ثبت شده در " + Jalali.formatShort(d.createdAt) + " • " + Jalali.faNum(insts.size()) + " قسط", 11, Col.MUTED, false);
         Ui.pad(created, 0, 6, 0, 0);
         box.addView(created);
         box.addView(Ui.space(this, 14));
@@ -589,7 +589,14 @@ public class MainActivity extends Activity {
             box.addView(Ui.space(this, 12));
             LinearLayout rr = Ui.row(this);
             rr.addView(Ui.icon(this, R.drawable.ic_bell, Col.ORANGE, 16));
-            TextView rt = Ui.text(this, "  یادآوری: " + Jalali.formatDateTime(d.reminderAt), 12, Col.TEXT, false);
+            String rtText = "  یادآوری: " + Jalali.formatDateTime(d.reminderAt);
+            if (d.reminderText != null && d.reminderText.trim().length() > 0) {
+                rtText += "\n  متن: " + d.reminderText.trim();
+            }
+            if (d.reminderPhone != null && d.reminderPhone.trim().length() > 0) {
+                rtText += "\n  پیامک به: " + d.reminderPhone.trim();
+            }
+            TextView rt = Ui.text(this, rtText, 12, Col.TEXT, false);
             rr.addView(rt);
             box.addView(rr);
         }

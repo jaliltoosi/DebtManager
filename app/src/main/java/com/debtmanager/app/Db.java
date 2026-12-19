@@ -19,7 +19,7 @@ import java.util.List;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "debt_manager.db";
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static Db instance;
 
     public static synchronized Db get(Context c) {
@@ -53,6 +53,9 @@ public class Db extends SQLiteOpenHelper {
                 "interval_months INTEGER NOT NULL DEFAULT 1, " +
                 "first_due INTEGER NOT NULL, " +
                 "reminder_at INTEGER NOT NULL DEFAULT 0, " +
+                "reminder_text TEXT NOT NULL DEFAULT '', " +
+                "reminder_phone TEXT NOT NULL DEFAULT '', " +
+                "debt_type INTEGER NOT NULL DEFAULT 0, " +
                 "created_at INTEGER NOT NULL, " +
                 "archived INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE installments(" +
@@ -88,10 +91,22 @@ public class Db extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS installments");
-        db.execSQL("DROP TABLE IF EXISTS debts");
-        db.execSQL("DROP TABLE IF EXISTS categories");
-        onCreate(db);
+        // نسخه ۲: نوع بدهی و تنظیمات یادآوری (متن دلخواه و شماره پیامک)
+        if (oldVersion < 2) {
+            try {
+                db.execSQL("ALTER TABLE debts ADD COLUMN reminder_text TEXT NOT NULL DEFAULT ''");
+            } catch (Exception ignored) {
+            }
+            try {
+                db.execSQL("ALTER TABLE debts ADD COLUMN reminder_phone TEXT NOT NULL DEFAULT ''");
+            } catch (Exception ignored) {
+            }
+            try {
+                db.execSQL("ALTER TABLE debts ADD COLUMN debt_type INTEGER NOT NULL DEFAULT 0");
+                db.execSQL("UPDATE debts SET debt_type = CASE WHEN kind=1 THEN 1 ELSE 0 END");
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     // ---------------- سرفصل‌ها ----------------
@@ -152,7 +167,8 @@ public class Db extends SQLiteOpenHelper {
                     "(SELECT IFNULL(SUM(amount),0) FROM installments i WHERE i.debt_id=d._id AND i.paid=1) AS paid, " +
                     "(SELECT IFNULL(MIN(due_at),0) FROM installments i WHERE i.debt_id=d._id AND i.paid=0) AS next_due, " +
                     "(SELECT COUNT(*) FROM installments i WHERE i.debt_id=d._id) AS cnt, " +
-                    "(SELECT COUNT(*) FROM installments i WHERE i.debt_id=d._id AND i.paid=1) AS pcnt ";
+                    "(SELECT COUNT(*) FROM installments i WHERE i.debt_id=d._id AND i.paid=1) AS pcnt, " +
+                    "d.debt_type, IFNULL(d.reminder_text,''), IFNULL(d.reminder_phone,'') ";
 
     private Debt readDebt(Cursor c) {
         Debt d = new Debt();
@@ -172,6 +188,14 @@ public class Db extends SQLiteOpenHelper {
         d.nextDue = c.getLong(13);
         d.count = c.getInt(14);
         d.paidCount = c.getInt(15);
+        if (c.getColumnCount() > 18) {
+            d.debtType = c.getInt(16);
+            d.reminderText = c.getString(17);
+            d.reminderPhone = c.getString(18);
+            if (d.debtType <= 0 && d.kind == 1) d.debtType = 1;
+        }
+        if (d.reminderText == null) d.reminderText = "";
+        if (d.reminderPhone == null) d.reminderPhone = "";
         return d;
     }
 
@@ -218,6 +242,9 @@ public class Db extends SQLiteOpenHelper {
             v.put("interval_months", d.kind == 1 ? Math.max(1, d.interval) : 1);
             v.put("first_due", d.firstDue);
             v.put("reminder_at", d.reminderAt);
+            v.put("reminder_text", d.reminderText == null ? "" : d.reminderText);
+            v.put("reminder_phone", d.reminderPhone == null ? "" : d.reminderPhone);
+            v.put("debt_type", d.debtType);
             v.put("created_at", d.createdAt > 0 ? d.createdAt : System.currentTimeMillis());
             v.put("archived", 0);
             long id = db.insert("debts", null, v);
@@ -244,6 +271,9 @@ public class Db extends SQLiteOpenHelper {
             v.put("interval_months", d.kind == 1 ? Math.max(1, d.interval) : 1);
             v.put("first_due", d.firstDue);
             v.put("reminder_at", d.reminderAt);
+            v.put("reminder_text", d.reminderText == null ? "" : d.reminderText);
+            v.put("reminder_phone", d.reminderPhone == null ? "" : d.reminderPhone);
+            v.put("debt_type", d.debtType);
             v.put("created_at", d.createdAt > 0 ? d.createdAt : System.currentTimeMillis());
             v.put("archived", 0);
             long id = db.insert("debts", null, v);
@@ -324,15 +354,74 @@ public class Db extends SQLiteOpenHelper {
             v.put("category_id", d.categoryId);
             v.put("notes", d.notes == null ? "" : d.notes);
             v.put("reminder_at", d.reminderAt);
+            v.put("reminder_text", d.reminderText == null ? "" : d.reminderText);
+            v.put("reminder_phone", d.reminderPhone == null ? "" : d.reminderPhone);
             boolean regen = paid == 0;
             if (regen) {
                 v.put("total", d.total);
                 v.put("kind", d.kind);
+                v.put("debt_type", d.debtType);
                 v.put("interval_months", d.kind == 1 ? Math.max(1, d.interval) : 1);
                 v.put("first_due", d.firstDue);
                 db.update("debts", v, "_id=?", new String[]{String.valueOf(d.id)});
                 db.delete("installments", "debt_id=?", new String[]{String.valueOf(d.id)});
                 createInstallments(db, d);
+            } else {
+                db.update("debts", v, "_id=?", new String[]{String.valueOf(d.id)});
+            }
+            db.setTransactionSuccessful();
+            return regen;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    /**
+     * مثل updateDebt اما در صورت نبود قسط پرداخت‌شده، اقساط را با لیست داده‌شده جایگزین می‌کند
+     * (برای انواع بدهی با مبالغ یا تاریخ‌های متفاوت).
+     *
+     * @return true اگر اقساط بازسازی شدند
+     */
+    public boolean updateDebtFull(Debt d, List<Inst> insts) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            int paid = 0;
+            Cursor c = db.rawQuery("SELECT COUNT(*) FROM installments WHERE debt_id=? AND paid=1", new String[]{String.valueOf(d.id)});
+            if (c.moveToFirst()) paid = c.getInt(0);
+            c.close();
+            ContentValues v = new ContentValues();
+            v.put("title", d.title);
+            v.put("category_id", d.categoryId);
+            v.put("notes", d.notes == null ? "" : d.notes);
+            v.put("reminder_at", d.reminderAt);
+            v.put("reminder_text", d.reminderText == null ? "" : d.reminderText);
+            v.put("reminder_phone", d.reminderPhone == null ? "" : d.reminderPhone);
+            boolean regen = paid == 0;
+            if (regen) {
+                v.put("total", d.total);
+                v.put("kind", d.kind);
+                v.put("debt_type", d.debtType);
+                v.put("interval_months", d.kind == 1 ? Math.max(1, d.interval) : 1);
+                v.put("first_due", d.firstDue);
+                db.update("debts", v, "_id=?", new String[]{String.valueOf(d.id)});
+                db.delete("installments", "debt_id=?", new String[]{String.valueOf(d.id)});
+                if (insts != null && !insts.isEmpty()) {
+                    int seq = 1;
+                    for (Inst i : insts) {
+                        ContentValues iv = new ContentValues();
+                        iv.put("debt_id", d.id);
+                        iv.put("seq", i.seq > 0 ? i.seq : seq);
+                        iv.put("amount", i.amount);
+                        iv.put("due_at", i.dueAt);
+                        iv.put("paid", 0);
+                        iv.put("paid_at", 0);
+                        db.insert("installments", null, iv);
+                        seq++;
+                    }
+                } else {
+                    createInstallments(db, d);
+                }
             } else {
                 db.update("debts", v, "_id=?", new String[]{String.valueOf(d.id)});
             }

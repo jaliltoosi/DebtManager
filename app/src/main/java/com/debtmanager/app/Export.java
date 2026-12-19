@@ -48,7 +48,7 @@ public final class Export {
     public static String debtText(Context c, Debt d, List<Inst> insts) {
         StringBuilder b = new StringBuilder();
         b.append("📌 ").append(d.title).append("\n");
-        b.append("سرفصل: ").append(d.categoryName).append("\n");
+        b.append("سرفصل: ").append(d.categoryName).append(" • نوع: ").append(d.typeName()).append("\n");
         b.append("وضعیت: ").append(status(d)).append("\n");
         b.append("مبلغ کل: ").append(Fmt.money(d.total)).append("\n");
         b.append("پرداخت‌شده: ").append(Fmt.money(d.paid)).append(" (").append(Jalali.faNum(d.progress())).append("٪)\n");
@@ -61,6 +61,12 @@ public final class Export {
         }
         if (d.reminderAt > 0) {
             b.append("یادآوری: ").append(Jalali.formatDateTime(d.reminderAt)).append("\n");
+        }
+        if (d.reminderText != null && d.reminderText.trim().length() > 0) {
+            b.append("متن یادآوری: ").append(d.reminderText.trim()).append("\n");
+        }
+        if (d.reminderPhone != null && d.reminderPhone.trim().length() > 0) {
+            b.append("پیامک یادآوری به: ").append(d.reminderPhone.trim()).append("\n");
         }
         if (d.notes != null && d.notes.trim().length() > 0) {
             b.append("توضیحات: ").append(d.notes.trim()).append("\n");
@@ -91,7 +97,7 @@ public final class Export {
             paid += d.paid;
             if (d.settled()) settled++;
             b.append("\n▪ ").append(d.title).append("\n");
-            b.append("   سرفصل: ").append(d.categoryName).append(" • وضعیت: ").append(status(d)).append("\n");
+            b.append("   سرفصل: ").append(d.categoryName).append(" • نوع: ").append(d.typeName()).append(" • وضعیت: ").append(status(d)).append("\n");
             b.append("   کل: ").append(Fmt.money(d.total)).append("\n");
             b.append("   پرداخت‌شده: ").append(Fmt.money(d.paid)).append(" (").append(Jalali.faNum(d.progress())).append("٪)\n");
             b.append("   باقی‌مانده: ").append(Fmt.money(d.remaining())).append("\n");
@@ -103,6 +109,12 @@ public final class Export {
             }
             if (d.reminderAt > 0) {
                 b.append("   یادآوری: ").append(Jalali.formatDateTime(d.reminderAt)).append("\n");
+            }
+            if (d.reminderText != null && d.reminderText.trim().length() > 0) {
+                b.append("   متن یادآوری: ").append(d.reminderText.trim()).append("\n");
+            }
+            if (d.reminderPhone != null && d.reminderPhone.trim().length() > 0) {
+                b.append("   پیامک یادآوری به: ").append(d.reminderPhone.trim()).append("\n");
             }
             if (d.notes != null && d.notes.trim().length() > 0) {
                 b.append("   توضیحات: ").append(d.notes.trim()).append("\n");
@@ -145,12 +157,14 @@ public final class Export {
     /** CSV همه اقساط همه بدهی‌ها (سازگار با اکسل) */
     public static String buildCsv(Db db) {
         StringBuilder b = new StringBuilder();
-        b.append("عنوان بدهی,سرفصل,نوع,شماره قسط,تعداد اقساط,مبلغ قسط (تومان),تاریخ سررسید (شمسی),وضعیت,مبلغ کل (تومان),پرداخت‌شده (تومان),باقی‌مانده (تومان),یادآوری,توضیحات\n");
+        b.append("عنوان بدهی,سرفصل,نوع,شماره قسط,تعداد اقساط,مبلغ قسط (تومان),تاریخ سررسید (شمسی),وضعیت,مبلغ کل (تومان),پرداخت‌شده (تومان),باقی‌مانده (تومان),یادآوری,متن یادآوری,شماره پیامک یادآوری,توضیحات\n");
         List<Debt> list = db.debts("", 0);
         for (Debt d : list) {
             List<Inst> insts = db.installments(d.id);
-            String kind = d.kind == 1 ? "اقساطی" : "یکجا";
+            String kind = d.typeName();
             String rem = d.reminderAt > 0 ? jDate(d.reminderAt) + " " + Jalali.formatTime(d.reminderAt) : "";
+            String remText = d.reminderText == null ? "" : d.reminderText.replace("\r", " ").replace("\n", " ").trim();
+            String remPhone = d.reminderPhone == null ? "" : d.reminderPhone.trim();
             String notes = d.notes == null ? "" : d.notes.replace("\r", " ").replace("\n", " ").trim();
             for (Inst i : insts) {
                 b.append(csv(d.title)).append(',')
@@ -165,6 +179,8 @@ public final class Export {
                         .append(d.paid).append(',')
                         .append(d.remaining()).append(',')
                         .append(csv(rem)).append(',')
+                        .append(csv(remText)).append(',')
+                        .append(csv(remPhone)).append(',')
                         .append(csv(notes)).append('\n');
             }
         }
@@ -232,7 +248,7 @@ public final class Export {
     // =====================================================================
 
     public static final String BACKUP_FORMAT = "debtmanager-backup";
-    public static final int BACKUP_VERSION = 1;
+    public static final int BACKUP_VERSION = 2;
 
     public static class BackupCat {
         public String name = "";
@@ -253,10 +269,13 @@ public final class Export {
         public String notes = "";
         public long total;
         public int kind;
+        public int debtType;
         public int count = 1;
         public int interval = 1;
         public long firstDue;
         public long reminderAt;
+        public String reminderText = "";
+        public String reminderPhone = "";
         public long createdAt;
         public List<BackupInst> insts = new ArrayList<>();
     }
@@ -300,10 +319,14 @@ public final class Export {
             o.put("total", d.total);
             o.put("notes", d.notes == null ? "" : d.notes);
             o.put("kind", d.kind);
+            o.put("debt_type", d.debtType);
+            o.put("type_name", d.typeName());
             o.put("count", d.count);
             o.put("interval", d.interval);
             o.put("first_due", d.firstDue);
             o.put("reminder_at", d.reminderAt);
+            o.put("reminder_text", d.reminderText == null ? "" : d.reminderText);
+            o.put("reminder_phone", d.reminderPhone == null ? "" : d.reminderPhone);
             o.put("created_at", d.createdAt);
             JSONArray ji = new JSONArray();
             for (Inst i : db.installmentsForBackup(d.id)) {
@@ -396,7 +419,16 @@ public final class Export {
                 bd.interval = Math.max(1, o.optInt("interval", 1));
                 bd.firstDue = o.optLong("first_due", 0);
                 bd.reminderAt = o.optLong("reminder_at", 0);
+                bd.reminderText = o.optString("reminder_text", "");
+                bd.reminderPhone = o.optString("reminder_phone", "");
                 bd.createdAt = o.optLong("created_at", 0);
+                // نسخه ۱ فایل خروجی فیلد debt_type نداشت؛ نوع از روی kind و فاصله اقساط حدس زده می‌شود
+                int dt = o.optInt("debt_type", -1);
+                if (dt < 0 || dt > 3) {
+                    if (bd.kind == 0) dt = 0;
+                    else dt = bd.interval > 1 ? 2 : 1;
+                }
+                bd.debtType = dt;
                 JSONArray ji = o.optJSONArray("installments");
                 if (ji != null) {
                     for (int k = 0; k < ji.length(); k++) {
@@ -580,10 +612,13 @@ public final class Export {
             d.total = bd.total;
             d.notes = bd.notes == null ? "" : bd.notes;
             d.kind = bd.kind;
+            d.debtType = Math.max(0, Math.min(3, bd.debtType));
             d.count = Math.max(1, bd.count);
             d.interval = Math.max(1, bd.interval);
             d.firstDue = bd.firstDue;
             d.reminderAt = bd.reminderAt;
+            d.reminderText = bd.reminderText == null ? "" : bd.reminderText;
+            d.reminderPhone = bd.reminderPhone == null ? "" : bd.reminderPhone;
             d.createdAt = bd.createdAt;
             List<Inst> list = new ArrayList<>();
             int seq = 1;
