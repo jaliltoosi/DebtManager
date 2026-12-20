@@ -25,3 +25,5 @@ build-gradle/
 
 # پشتیبان‌های داده گوشی کاربر (نباید در گیت ذخیره شوند)
 backups/
+
+data-for-second-phone/

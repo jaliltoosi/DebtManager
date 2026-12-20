@@ -369,51 +369,57 @@ public class SettingsScreen {
         // ---------- اقساط صفحه اصلی ----------
         page.addView(sectionTitle(T.t("اقساط صفحه اصلی"), Help.SETTINGS_HOME_INST));
         LinearLayout homeInst = Ui.card(a);
-        final String curMode = HomeScreen.mode(a);
         final int curDays = HomeScreen.days(a);
 
+        // حالت ۱: اقساط موعد گذشته
         LinearLayout hr1 = Ui.row(a);
-        hr1.addView(iconBox(R.drawable.ic_list, Col.PRIMARY));
+        hr1.addView(iconBox(R.drawable.ic_list, Col.RED));
         LinearLayout hc1 = Ui.col(a);
         LinearLayout.LayoutParams hc1lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         hc1lp.setMarginStart(Ui.dp(a, 11));
         hc1.setLayoutParams(hc1lp);
-        hc1.addView(Ui.text(a, T.t("نمایش اقساط پیش رو"), 13.5f, Col.TEXT, true));
-        hc1.addView(sub(HomeScreen.modeLabel(curMode, curDays)));
+        hc1.addView(Ui.text(a, T.t("اقساط موعد گذشته"), 13.5f, Col.TEXT, true));
+        hc1.addView(sub(T.t("نمایش اقساط پرداخت‌نشده با سررسید گذشته در صفحه اصلی")));
         hr1.addView(hc1);
-        TextView modeBtn = Ui.outlineButton(a, T.t("تغییر"), Col.PRIMARY);
-        Ui.click(modeBtn, new Runnable() {
-            @Override
-            public void run() {
-                int cur = 0;
-                for (int i = 0; i < HomeScreen.MODES.length; i++) if (HomeScreen.MODES[i].equals(HomeScreen.mode(a))) cur = i;
-                Dialogs.list(a, R.drawable.ic_list, Col.PRIMARY, T.t("نمایش اقساط پیش رو"),
-                        T.t("نوع اقساط نمایش‌داده‌شده در صفحه اصلی را انتخاب کنید"),
-                        HomeScreen.modeOptions(HomeScreen.days(a)), cur, new Dialogs.OnPick() {
-                            @Override
-                            public void onPick(int index) {
-                                HomeScreen.setMode(a, HomeScreen.MODES[index]);
-                                a.recreate();
-                            }
-                        });
-            }
-        });
-        hr1.addView(modeBtn);
+        final Switch swOverdue = new Switch(a);
+        swOverdue.setChecked(HomeScreen.showOverdue(a));
+        hr1.addView(swOverdue);
         homeInst.addView(hr1);
 
         homeInst.addView(Ui.space(a, 12));
         homeInst.addView(Ui.divider(a));
         homeInst.addView(Ui.space(a, 12));
 
+        // حالت ۲: اقساط روزهای پیش رو
         LinearLayout hr2 = Ui.row(a);
-        hr2.addView(iconBox(R.drawable.ic_clock, Col.ORANGE));
+        hr2.addView(iconBox(R.drawable.ic_calendar, Col.PRIMARY));
         LinearLayout hc2 = Ui.col(a);
         LinearLayout.LayoutParams hc2lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         hc2lp.setMarginStart(Ui.dp(a, 11));
         hc2.setLayoutParams(hc2lp);
-        hc2.addView(Ui.text(a, T.t("تعداد روز اقساط جاری"), 13.5f, Col.TEXT, true));
-        hc2.addView(sub(Jalali.faNum(curDays) + T.t(" روز آینده")));
+        hc2.addView(Ui.text(a, T.t("اقساط روزهای پیش رو"), 13.5f, Col.TEXT, true));
+        hc2.addView(sub(T.t("نمایش اقساط پرداخت‌نشده روزهای آینده در صفحه اصلی")));
         hr2.addView(hc2);
+        final Switch swUpcoming = new Switch(a);
+        swUpcoming.setChecked(HomeScreen.showUpcoming(a));
+        hr2.addView(swUpcoming);
+        homeInst.addView(hr2);
+
+        homeInst.addView(Ui.space(a, 12));
+        homeInst.addView(Ui.divider(a));
+        homeInst.addView(Ui.space(a, 12));
+
+        // تعداد روزهای پیش رو (۱ تا ۳۶۵)
+        LinearLayout hr3 = Ui.row(a);
+        hr3.addView(iconBox(R.drawable.ic_clock, Col.ORANGE));
+        LinearLayout hc3 = Ui.col(a);
+        LinearLayout.LayoutParams hc3lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        hc3lp.setMarginStart(Ui.dp(a, 11));
+        hc3.setLayoutParams(hc3lp);
+        final TextView tvDaysSub = sub(Jalali.faNum(curDays) + T.t(" روز آینده"));
+        hc3.addView(Ui.text(a, T.t("تعداد روزهای پیش رو"), 13.5f, Col.TEXT, true));
+        hc3.addView(tvDaysSub);
+        hr3.addView(hc3);
         TextView daysBtn = Ui.outlineButton(a, T.t("تغییر"), Col.ORANGE);
         Ui.click(daysBtn, new Runnable() {
             @Override
@@ -427,7 +433,7 @@ public class SettingsScreen {
                 et.setText(Jalali.faNum(HomeScreen.days(a)));
                 et.setSelectAllOnFocus(true);
                 box.addView(et);
-                Dialogs.form(a, R.drawable.ic_clock, Col.ORANGE, T.t("تعداد روز اقساط جاری"),
+                Dialogs.form(a, R.drawable.ic_clock, Col.ORANGE, T.t("تعداد روزهای پیش رو"),
                         T.t("عدد بین ۱ تا ۳۶۵ روز را وارد کنید"), box, 0.5f, T.t("ذخیره"), Col.PRIMARY,
                         new Dialogs.OnOk() {
                             @Override
@@ -440,14 +446,45 @@ public class SettingsScreen {
                                     return false;
                                 }
                                 HomeScreen.setDays(a, d);
-                                a.recreate();
+                                tvDaysSub.setText(Jalali.faNum(d) + T.t(" روز آینده"));
                                 return true;
                             }
                         }, T.t("انصراف"));
             }
         });
-        hr2.addView(daysBtn);
-        homeInst.addView(hr2);
+        hr3.addView(daysBtn);
+        homeInst.addView(hr3);
+
+        // امکان انتخاب هر دو حالت هم‌زمان؛ حداقل یکی باید فعال بماند
+        final boolean[] guard = {false};
+        swOverdue.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                if (guard[0]) return;
+                if (!isChecked && !HomeScreen.showUpcoming(a)) {
+                    guard[0] = true;
+                    swOverdue.setChecked(true);
+                    guard[0] = false;
+                    Ui.toast(a, T.t("حداقل یکی از دو حالت باید فعال باشد"));
+                    return;
+                }
+                HomeScreen.setShowOverdue(a, isChecked);
+            }
+        });
+        swUpcoming.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                if (guard[0]) return;
+                if (!isChecked && !HomeScreen.showOverdue(a)) {
+                    guard[0] = true;
+                    swUpcoming.setChecked(true);
+                    guard[0] = false;
+                    Ui.toast(a, T.t("حداقل یکی از دو حالت باید فعال باشد"));
+                    return;
+                }
+                HomeScreen.setShowUpcoming(a, isChecked);
+            }
+        });
         page.addView(homeInst);
 
         // ---------- به‌روزرسانی و اطلاع‌رسانی ----------

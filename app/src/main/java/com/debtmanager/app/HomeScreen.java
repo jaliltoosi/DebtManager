@@ -18,14 +18,12 @@ import java.util.List;
 /** صفحه اصلی */
 public class HomeScreen {
 
-    /** حالت‌های نمایش بخش «اقساط پیش رو» در صفحه اصلی */
-    public static final String MODE_CURRENT = "current";
-    public static final String MODE_OVERDUE = "overdue";
-    public static final String MODE_TEN_MONTHS = "ten_months";
-    public static final String[] MODES = {MODE_CURRENT, MODE_OVERDUE, MODE_TEN_MONTHS};
+    /** دو حالت قابل انتخاب (هم‌زمان) برای بخش «اقساط پیش رو»: موعد گذشته و روزهای پیش رو */
     public static final int DEFAULT_DAYS = 30, MIN_DAYS = 1, MAX_DAYS = 365;
 
-    private static final String PREF_MODE = "home_inst_mode";
+    private static final String PREF_LEGACY_MODE = "home_inst_mode";
+    private static final String PREF_OVERDUE = "home_show_overdue";
+    private static final String PREF_UPCOMING = "home_show_upcoming";
     private static final String PREF_DAYS = "home_inst_days";
     private static final long DAY = 86400000L;
 
@@ -37,22 +35,52 @@ public class HomeScreen {
 
     // ---------------- تنظیمات بخش اقساط پیش رو (در تنظیمات قابل تغییر است) ----------------
 
-    public static String mode(Context c) {
-        String m = Reminders.prefs(c).getString(PREF_MODE, MODE_CURRENT);
-        for (String x : MODES) if (x.equals(m)) return m;
-        return MODE_CURRENT;
-    }
-
-    public static void setMode(Context c, String m) {
-        for (String x : MODES) {
-            if (x.equals(m)) {
-                Reminders.prefs(c).edit().putString(PREF_MODE, m).apply();
-                return;
-            }
+    /** مهاجرت از تنظیم تک‌حالته نسخه قبل به دو حالت قابل انتخاب */
+    private static void migrate(Context c) {
+        android.content.SharedPreferences p = Reminders.prefs(c);
+        if (p.contains(PREF_OVERDUE) || p.contains(PREF_UPCOMING)) return;
+        String legacy = p.getString(PREF_LEGACY_MODE, null);
+        boolean ov = true, up = true;
+        int days = Math.max(MIN_DAYS, Math.min(MAX_DAYS, p.getInt(PREF_DAYS, DEFAULT_DAYS)));
+        if ("overdue".equals(legacy)) {
+            ov = true;
+            up = false;
+        } else if ("ten_months".equals(legacy)) {
+            ov = false;
+            up = true;
+            days = 300;
+        } else {
+            // "current" یا بدون تنظیم قبلی: هر دو حالت فعال (قابل تغییر در تنظیمات)
+            ov = true;
+            up = true;
         }
+        p.edit().putBoolean(PREF_OVERDUE, ov).putBoolean(PREF_UPCOMING, up)
+                .putInt(PREF_DAYS, days).remove(PREF_LEGACY_MODE).apply();
     }
 
-    /** تعداد روز بازه «اقساط جاری» (۱ تا ۳۶۵، پیش‌فرض ۳۰) */
+    /** نمایش اقساط موعد گذشته در بخش «اقساط پیش رو» (پیش‌فرض: روشن) */
+    public static boolean showOverdue(Context c) {
+        migrate(c);
+        return Reminders.prefs(c).getBoolean(PREF_OVERDUE, true);
+    }
+
+    public static void setShowOverdue(Context c, boolean on) {
+        migrate(c);
+        Reminders.prefs(c).edit().putBoolean(PREF_OVERDUE, on).apply();
+    }
+
+    /** نمایش اقساط روزهای پیش رو در بخش «اقساط پیش رو» (پیش‌فرض: روشن) */
+    public static boolean showUpcoming(Context c) {
+        migrate(c);
+        return Reminders.prefs(c).getBoolean(PREF_UPCOMING, true);
+    }
+
+    public static void setShowUpcoming(Context c, boolean on) {
+        migrate(c);
+        Reminders.prefs(c).edit().putBoolean(PREF_UPCOMING, on).apply();
+    }
+
+    /** تعداد روزهای پیش رو (۱ تا ۳۶۵، پیش‌فرض ۳۰) */
     public static int days(Context c) {
         int d = Reminders.prefs(c).getInt(PREF_DAYS, DEFAULT_DAYS);
         return Math.max(MIN_DAYS, Math.min(MAX_DAYS, d));
@@ -63,20 +91,18 @@ public class HomeScreen {
         Reminders.prefs(c).edit().putInt(PREF_DAYS, d).apply();
     }
 
-    /** عنوان کوتاه حالت فعال به‌همراه تعداد روز (برای نمایش در تنظیمات و صفحه اصلی) */
-    public static String modeLabel(String mode, int days) {
-        if (MODE_OVERDUE.equals(mode)) return T.t("موعد گذشته");
-        if (MODE_TEN_MONTHS.equals(mode)) return T.t("۱۰ ماه آینده");
-        return T.t("اقساط جاری") + " • " + Jalali.faNum(days) + T.t(" روز آینده");
-    }
-
-    /** گزینه‌های دیالوگ انتخاب حالت نمایش (خط اول عنوان، خط دوم توضیح) */
-    public static String[] modeOptions(int days) {
-        return new String[]{
-                T.t("اقساط جاری") + "\n" + T.t("اقساط پرداخت‌نشده از امروز تا ") + Jalali.faNum(days) + T.t(" روز آینده"),
-                T.t("موعد گذشته") + "\n" + T.t("اقساط پرداخت‌نشده با تاریخ سررسید گذشته"),
-                T.t("۱۰ ماه آینده") + "\n" + T.t("اقساط پرداخت‌نشده از امروز تا ۱۰ ماه آینده")
-        };
+    /** عنوان حالت‌های فعال به‌همراه تعداد روز (برای نمایش در صفحه اصلی) */
+    public static String modeLabel(boolean showOverdue, boolean showUpcoming, int days) {
+        String s;
+        if (showOverdue && showUpcoming) {
+            s = T.t("اقساط موعد گذشته") + " + " + T.t("اقساط روزهای پیش رو");
+        } else if (showOverdue) {
+            s = T.t("اقساط موعد گذشته");
+        } else {
+            s = T.t("اقساط روزهای پیش رو");
+        }
+        if (showUpcoming) s += " • " + Jalali.faNum(days) + T.t(" روز آینده");
+        return s;
     }
 
     public View build() {
@@ -156,23 +182,20 @@ public class HomeScreen {
         sec.addView(more);
         page.addView(sec);
 
-        // انتخاب حالت نمایش «اقساط پیش رو»: اقساط جاری (N روز آینده) / موعد گذشته / ۱۰ ماه آینده
-        String mode = mode(a);
-        int days = days(a);
+        // دو حالت قابل انتخاب هم‌زمان: اقساط موعد گذشته و/یا اقساط روزهای پیش رو (N روز آینده)
+        final boolean showOverdue = showOverdue(a);
+        final boolean showUpcoming = showUpcoming(a);
+        final int days = days(a);
         List<Inst> items = new ArrayList<>();
-        if (MODE_OVERDUE.equals(mode)) {
-            items.addAll(db.overdueInsts(today));
-        } else if (MODE_TEN_MONTHS.equals(mode)) {
-            long to = Jalali.plusMonths(today, 10);
-            items.addAll(db.unpaidRange(today, to));
-        } else {
+        if (showOverdue) items.addAll(db.overdueInsts(today));
+        if (showUpcoming) {
             long to = today + (long) days * DAY;
             items.addAll(db.unpaidRange(today, to));
         }
-        // عنوان حالت فعال زیر سرتیتر بخش (مثلاً «اقساط جاری • ۳۰ روز آینده» + تعداد اقلام)
+        // عنوان حالت‌های فعال زیر سرتیتر بخش (مثلاً «اقساط موعد گذشته + اقساط روزهای پیش رو • ۳۰ روز آینده • ۲ قسط»)
         LinearLayout modeRow = Ui.row(a);
         modeRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView modeTv = Ui.text(a, modeLabel(mode, days) + T.t(" • ") + Jalali.faNum(items.size()) + T.t(" قسط"), 11.5f, Col.PRIMARY, true);
+        TextView modeTv = Ui.text(a, modeLabel(showOverdue, showUpcoming, days) + T.t(" • ") + Jalali.faNum(items.size()) + T.t(" قسط"), 11.5f, Col.PRIMARY, true);
         modeTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         modeRow.addView(modeTv);
         TextView modeEdit = Ui.text(a, T.t("تغییر"), 11.5f, Col.PRIMARY, true);
@@ -216,11 +239,11 @@ public class HomeScreen {
             if (unpaid == 0) {
                 msg = T.t("هیچ قسط باقی‌مانده‌ای ندارید؛ همه بدهی‌ها تسویه شده‌اند. 🎉");
                 msgColor = Col.GREEN;
-            } else if (MODE_OVERDUE.equals(mode)) {
+            } else if (showOverdue && !showUpcoming) {
                 msg = T.t("هیچ قسط معوقی ندارید. 🎉");
                 msgColor = Col.GREEN;
-            } else if (MODE_TEN_MONTHS.equals(mode)) {
-                msg = T.t("در ۱۰ ماه آینده قسطی ندارید.");
+            } else if (showOverdue && showUpcoming) {
+                msg = T.t("در حالت‌های انتخاب‌شده قسطی برای نمایش وجود ندارد.");
                 msgColor = Col.MUTED;
             } else {
                 msg = T.t("در این بازه قسطی برای نمایش وجود ندارد.");
@@ -287,8 +310,9 @@ public class HomeScreen {
 
         LinearLayout end = Ui.col(a);
         end.setGravity(Gravity.END);
+        end.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView amt = Ui.text(a, Fmt.money(inst.amount), 12.5f, Col.TEXT, true);
-        end.addView(amt);
+        end.addView(amt, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         int days = Jalali.daysUntil(inst.dueAt);
         int chipColor = days < 0 ? Col.RED : days == 0 ? Col.ORANGE : days <= 3 ? Col.ORANGE : Col.PRIMARY;
         TextView chip = Ui.pill(a, Jalali.relative(days), chipColor);
