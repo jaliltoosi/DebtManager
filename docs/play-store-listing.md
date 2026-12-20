@@ -11,7 +11,7 @@
 | نام برنامه (انگلیسی) | `Qistly — Debt Manager` |
 | نام بسته | `com.debtmanager.app` |
 | دسته‌بندی | `Finance` (مالی) |
-| نوع برنامه | رایگان (Free) — بدون خرید درون‌برنامه‌ای و بدون تبلیغات |
+| نوع برنامه | رایگان (Free) با تبلیغات Google AdMob — بدون خرید درون‌برنامه‌ای |
 | ایمیل پشتیبانی | `sarbazvatan1396@gmail.com` |
 | نشانی سیاست حریم خصوصی | `https://jaliltoosi.github.io/DebtManager/privacy.html` (پس از فعال‌سازی GitHub Pages — [privacy.html](privacy.html)) |
 | زبان پیش‌فرض صفحه فروشگاه | انگلیسی (English) + ترجمه برای فارسی و عربی |
@@ -44,9 +44,9 @@ Qistly یک برنامه ساده، سریع و کاملاً آفلاین برا
 
 حریم خصوصی شما مهم است:
 • همه اطلاعات بدهی‌ها فقط روی گوشی خودتان ذخیره می‌شود و هیچ حسابی نیاز نیست.
-• هیچ اطلاعاتی از بدهی‌ها یا حساب‌های شما جمع‌آوری یا ارسال نمی‌شود.
-• برنامه فقط برای بررسی نسخه جدید یک درخواست اینترنتی عمومی می‌فرستد.
-• بدون تبلیغات و بدون ابزار ردیابی.
+• اطلاعات بدهی‌ها یا حساب‌های شما نزد ما نگهداری نمی‌شود و به سرور ما ارسال نمی‌گردد.
+• برنامه رایگان است و هزینه‌های آن از محل تبلیغات Google AdMob تأمین می‌شود؛ اطلاعات تبلیغاتی طبق سیاست حریم خصوصی پردازش می‌شود.
+• برنامه برای بررسی نسخه جدید و نمایش تبلیغات از اینترنت استفاده می‌کند.
 
 Qistly را امتحان کنید و مدیریت بدهی‌ها و اقساط خود را ساده‌تر کنید.
 ```
@@ -72,9 +72,9 @@ Qistly تطبيق بسيط وسريع ويعمل دون إنترنت لتسجي�
 
 خصوصيتك تهمنا:
 • تُحفظ كل معلومات الديون على هاتفك فقط ولا حاجة إلى أي حساب.
-• لا تُجمع أو تُرسل أي معلومات عن ديونك أو حساباتك.
-• يرسل التطبيق طلب إنترنت عاماً فقط للتحقق من الإصدارات الجديدة.
-• بدون إعلانات وبدون أدوات تتبع.
+• لا تُحفظ معلومات ديونك أو حساباتك لدينا ولا تُرسل إلى خادمنا.
+• التطبيق مجاني وتُغطى تكاليفه بإعلانات Google AdMob؛ وتُعالج معلومات الإعلانات وفق سياسة الخصوصية.
+• يستخدم التطبيق الإنترنت للتحقق من الإصدارات الجديدة وعرض الإعلانات.
 ```
 
 ### انگلیسی (en-US)
@@ -98,9 +98,9 @@ Key features:
 
 Your privacy matters:
 • All debt data is stored only on your own phone; no account is needed.
-• No information about your debts or accounts is collected or sent anywhere.
-• The app only makes a general internet request to check for new versions.
-• No ads, no tracking tools.
+• Your debt or account information is not stored on our servers or sent to them.
+• The app is free and funded by Google AdMob ads; advertising information is processed according to the privacy policy.
+• The app uses the internet to check for new versions and to show ads.
 
 Try Qistly and make managing your debts and installments easier.
 ```

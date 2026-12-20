@@ -19,7 +19,8 @@
 - AGP `8.7.3`، التزام `compileSdk 36` و `targetSdk 36` (الزام Google Play برای برنامه‌های جدید/به‌روزرسانی از ۳۱ اوت ۲۰۲۶)، `minSdk 24`، `versionCode 12`، `versionName "0.1"`.
 - مخازن Maven: Aliyun (`https://maven.aliyun.com/repository/google`، `/public`، `/gradle-plugin`) + `mavenCentral()` + `google()`.
 - `android.useAndroidX=true` (به‌دلیل وابستگی Play Core)؛ `org.gradle.daemon=false`.
-- وابستگی: `com.google.android.play:app-update:2.1.0` (Play In-App Updates).
+- وابستگی‌ها: `com.google.android.play:app-update:2.1.0` (Play In-App Updates)، `com.google.android.gms:play-services-ads:25.6.0` (Google Mobile Ads / AdMob) و `com.google.android.ump:user-messaging-platform:3.2.0` (در عمل نسخه 4.0.0 توسط SDK تبلیغات انتخاب می‌شود) برای رضایت‌گیری UMP.
+- شناسه‌های AdMob در `app/src/main/res/values/strings.xml` (`admob_app_id`، `admob_banner_home`، `admob_interstitial_save`) قرار دارند و مقادیر فعلی **شناسه‌های آزمایشی Google** هستند؛ پیش از انتشار، شناسه‌های واقعی AdMob را جایگزین کنید ([admob-setup.md](admob-setup.md)).
 - امضا: `signing/release.keystore` (alias `debtmanager`، رمزها در `app/build.gradle`؛ این فایل در git نیست).
 - خروجی‌ها در `build-gradle/` (در `.gitignore`) ساخته می‌شوند.
 
@@ -69,7 +70,7 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1            # بیلد +
 powershell -ExecutionPolicy Bypass -File tools\build.ps1 -NoInstall # فقط بیلد
 ```
 - خروجی: `build\DebtManager-0.1.apk`
-- از آنجا که این روش `app-update` (Play Core) را بسته‌بندی نمی‌کند، `PlayUpdate` با بازتاب بی‌صدا غیرفعال می‌ماند و بررسی به‌روزرسانی از طریق `version.json` و اعلان/دیالوگ انجام می‌شود. **برای انتشار در Google Play همیشه از AAB ساخته‌شده با Gradle استفاده کنید.**
+- از آنجا که این روش `app-update` (Play Core) و Google Mobile Ads (AdMob) را بسته‌بندی نمی‌کند، `PlayUpdate` بی‌صدا به `version.json` برمی‌گردد و فایل `Ads.java` با یک استاب خالی جایگزین می‌شود (نسخه جایگزین بدون تبلیغ است). **برای انتشار در Google Play همیشه از AAB ساخته‌شده با Gradle استفاده کنید.**
 
 ## عیب‌یابی
 | مشکل | راه‌حل |

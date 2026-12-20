@@ -1472,7 +1472,9 @@ public class DebtFormActivity extends Activity {
             Ui.toast(this, T.t("بدهی با موفقیت ثبت شد"));
         }
         Reminders.rescheduleAll(this);
-        setResult(RESULT_OK);
+        android.content.Intent savedResult = new android.content.Intent();
+        savedResult.putExtra("debtsaved", true);
+        setResult(RESULT_OK, savedResult);
         finish();
     }
 

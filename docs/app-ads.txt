@@ -1,0 +1,3 @@
+# جایگزین کردن pub-XXXXXXXXXXXXXXXX با شناسه ناشر AdMob خودتان (در AdMob → Apps → app-ads.txt)
+# این فایل را در ریشه دامنه‌ای که در صفحه برنامه در Google Play ثبت می‌کنید قرار دهید (مثلاً https://jaliltoosi.github.io/app-ads.txt یا دامنه اختصاصی).
+google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

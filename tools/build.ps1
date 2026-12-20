@@ -51,8 +51,26 @@ if ($LASTEXITCODE -ne 0) { throw "aapt R.java generation failed" }
 Write-Output "[2/8] javac: compiling Java sources"
 $srcList = Join-Path $build 'sources.txt'
 $sources = @()
-$sources += Get-ChildItem (Join-Path $main 'java') -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+# Ads.java به کتابخانه Google Mobile Ads نیاز دارد؛ در بیلد جایگزین بدون Gradle با استاب خالی جایگزین می‌شود
+$sources += Get-ChildItem (Join-Path $main 'java') -Recurse -Filter *.java | Where-Object { $_.Name -ne 'Ads.java' } | ForEach-Object { $_.FullName }
 $sources += Get-ChildItem (Join-Path $build 'gen') -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+$stubDir = Join-Path $build 'stub\com\debtmanager\app'
+New-Item -ItemType Directory -Force $stubDir | Out-Null
+$stubAds = @'
+package com.debtmanager.app;
+import android.app.Activity;
+import android.view.ViewGroup;
+public final class Ads {
+    private Ads() {}
+    public static void init(Activity a) {}
+    public static void attachBanner(Activity a, ViewGroup container) {}
+    public static void onDebtSaved(Activity a) {}
+    public static void showPrivacyOptions(Activity a) {}
+}
+'@
+$stubPath = Join-Path $stubDir 'Ads.java'
+[IO.File]::WriteAllText($stubPath, $stubAds, (New-Object System.Text.UTF8Encoding($false)))
+$sources += $stubPath
 # هر مسیر باید در argfile داخل گیومه باشد چون مسیر پروژه ممکن است فاصله داشته باشد
 $quoted = $sources | ForEach-Object { '"' + ($_ -replace '\\', '/') + '"' }
 Set-Content -Path $srcList -Value ($quoted -join "`n") -Encoding ASCII

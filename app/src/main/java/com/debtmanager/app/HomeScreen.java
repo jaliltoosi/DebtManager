@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -24,6 +25,7 @@ public class HomeScreen {
     private static final String PREF_LEGACY_MODE = "home_inst_mode";
     private static final String PREF_OVERDUE = "home_show_overdue";
     private static final String PREF_UPCOMING = "home_show_upcoming";
+    private static final String PREF_PAID = "home_show_paid";
     private static final String PREF_DAYS = "home_inst_days";
     private static final long DAY = 86400000L;
 
@@ -78,6 +80,15 @@ public class HomeScreen {
     public static void setShowUpcoming(Context c, boolean on) {
         migrate(c);
         Reminders.prefs(c).edit().putBoolean(PREF_UPCOMING, on).apply();
+    }
+
+    /** نمایش اقساط پرداخت‌شده در بازه «اقساط روزهای پیش رو» (پیش‌فرض: روشن) */
+    public static boolean showPaid(Context c) {
+        return Reminders.prefs(c).getBoolean(PREF_PAID, true);
+    }
+
+    public static void setShowPaid(Context c, boolean on) {
+        Reminders.prefs(c).edit().putBoolean(PREF_PAID, on).apply();
     }
 
     /** تعداد روزهای پیش رو (۱ تا ۳۶۵، پیش‌فرض ۳۰) */
@@ -185,12 +196,14 @@ public class HomeScreen {
         // دو حالت قابل انتخاب هم‌زمان: اقساط موعد گذشته و/یا اقساط روزهای پیش رو (N روز آینده)
         final boolean showOverdue = showOverdue(a);
         final boolean showUpcoming = showUpcoming(a);
+        final boolean showPaid = showPaid(a);
         final int days = days(a);
         List<Inst> items = new ArrayList<>();
         if (showOverdue) items.addAll(db.overdueInsts(today));
         if (showUpcoming) {
             long to = today + (long) days * DAY;
-            items.addAll(db.unpaidRange(today, to));
+            if (showPaid) items.addAll(db.range(today, to, 0));
+            else items.addAll(db.unpaidRange(today, to));
         }
         // عنوان حالت‌های فعال زیر سرتیتر بخش (مثلاً «اقساط موعد گذشته + اقساط روزهای پیش رو • ۳۰ روز آینده • ۲ قسط»)
         LinearLayout modeRow = Ui.row(a);
@@ -258,6 +271,13 @@ public class HomeScreen {
                 page.addView(instRow(inst, today));
             }
         }
+        // جایگاه تبلیغ بنر AdMob در پایین صفحه اصلی (تا بارگذاری موفق مخفی می‌ماند)
+        FrameLayout adBox = new FrameLayout(a);
+        adBox.setVisibility(View.GONE);
+        LinearLayout.LayoutParams adLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        adLp.topMargin = Ui.dp(a, 4);
+        page.addView(adBox, adLp);
+        Ads.attachBanner(a, adBox);
         return Ui.scroll(a, page);
     }
 
@@ -283,7 +303,7 @@ public class HomeScreen {
     private View instRow(final Inst inst, long today) {
         // ردیف افقی درون کارت (Ui.card عمودی است و برای چیدمان افقی آیکون/متن/مبلغ مناسب نیست)
         LinearLayout card = Ui.row(a);
-        card.setBackground(Ui.round(a, Col.CARD, 16));
+        card.setBackground(Ui.round(a, inst.paid ? 0xFFF0FBF5 : Col.CARD, 16));
         card.setElevation(Ui.dp(a, 1));
         Ui.pad(card, 12, 11, 12, 11);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -292,18 +312,19 @@ public class HomeScreen {
 
         // آیکون تاریخ
         LinearLayout icBox = Ui.col(a);
-        icBox.setBackground(Ui.round(a, Ui.alpha(inst.color, 0.12f), 12));
+        int rowColor = inst.paid ? Col.GREEN : inst.color;
+        icBox.setBackground(Ui.round(a, Ui.alpha(rowColor, 0.12f), 12));
         icBox.setGravity(Gravity.CENTER);
         icBox.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 42), Ui.dp(a, 42)));
-        icBox.addView(Ui.icon(a, R.drawable.ic_calendar, inst.color, 21));
+        icBox.addView(Ui.icon(a, R.drawable.ic_calendar, rowColor, 21));
         card.addView(icBox);
 
         LinearLayout mid = Ui.col(a);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         mlp.setMarginStart(Ui.dp(a, 11));
         mid.setLayoutParams(mlp);
-        mid.addView(Ui.text(a, inst.title, 13.5f, Col.TEXT, true));
-        TextView sub = Ui.text(a, inst.categoryName + " • " + Jalali.formatShort(inst.dueAt), 11, Col.MUTED, false);
+        mid.addView(Ui.text(a, inst.title, 13.5f, inst.paid ? Col.MUTED : Col.TEXT, true));
+        TextView sub = Ui.text(a, inst.categoryName + " • " + Jalali.formatShort(inst.dueAt) + (inst.paid ? " • " + T.t("پرداخت‌شده") : ""), 11, Col.MUTED, false);
         Ui.pad(sub, 0, 4, 0, 0);
         mid.addView(sub);
         card.addView(mid);
@@ -311,11 +332,16 @@ public class HomeScreen {
         LinearLayout end = Ui.col(a);
         end.setGravity(Gravity.END);
         end.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView amt = Ui.text(a, Fmt.money(inst.amount), 12.5f, Col.TEXT, true);
+        TextView amt = Ui.text(a, Fmt.money(inst.amount), 12.5f, inst.paid ? Col.MUTED : Col.TEXT, true);
         end.addView(amt, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        int days = Jalali.daysUntil(inst.dueAt);
-        int chipColor = days < 0 ? Col.RED : days == 0 ? Col.ORANGE : days <= 3 ? Col.ORANGE : Col.PRIMARY;
-        TextView chip = Ui.pill(a, Jalali.relative(days), chipColor);
+        TextView chip;
+        if (inst.paid) {
+            chip = Ui.pill(a, T.t("پرداخت‌شده"), Col.GREEN);
+        } else {
+            int days = Jalali.daysUntil(inst.dueAt);
+            int chipColor = days < 0 ? Col.RED : days == 0 ? Col.ORANGE : days <= 3 ? Col.ORANGE : Col.PRIMARY;
+            chip = Ui.pill(a, Jalali.relative(days), chipColor);
+        }
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.topMargin = Ui.dp(a, 5);
         end.addView(chip, clp);

@@ -2,7 +2,7 @@
 
 **آخرین به‌روزرسانی:** ۱۹ دسامبر ۲۰۲۶ — Last updated: December 19, 2026
 
-Qistly (بسته `com.debtmanager.app`) یک برنامه مدیریت بدهی و اقساط است که همه داده‌های شما را فقط روی دستگاه خودتان نگه می‌دارد. این برنامه حساب کاربری ندارد، اطلاعات شخصی جمع‌آوری یا به سرور ارسال نمی‌کند و تبلیغات یا ابزار ردیابی ندارد.
+Qistly (بسته `com.debtmanager.app`) یک برنامه مدیریت بدهی و اقساط است که همه داده‌های شما را فقط روی دستگاه خودتان نگه می‌دارد. برنامه حساب کاربری ندارد و خودش اطلاعات بدهی‌ها یا حساب‌های شما را جمع‌آوری یا به سرور ارسال نمی‌کند. Qistly رایگان است و هزینه‌های آن از طریق نمایش تبلیغات Google AdMob تأمین می‌شود؛ اطلاعات دستگاه/تبلیغات صرفاً توسط SDK تبلیغات گوگل برای نمایش تبلیغات پردازش می‌شود (جزئیات در بخش ۲-۱).
 
 ---
 
@@ -22,6 +22,14 @@ Qistly (بسته `com.debtmanager.app`) یک برنامه مدیریت بدهی 
 این درخواست شامل اطلاعات بدهی‌ها یا هویت شما نیست؛ فقط مانند هر درخواست وب، آدرس IP و شناسه معمول اتصال (User-Agent: `Qistly-Android`) در سرور دریافت می‌شود. با غیرفعال کردن گزینه «اعلان نسخه جدید» در تنظیمات، برنامه این بررسی خودکار را انجام نمی‌دهد.
 
 هنگام به‌روزرسانی از Google Play یا باز کردن پیوند فروشگاه/مرورگر، ارتباط با Google Play یا مرورگر طبق سیاست‌های حفظ حریم خصوصی خودشان انجام می‌شود. کتابخانه Google Play In-App Updates (Play Core) بخشی از سرویس‌های Google Play است و برای بررسی و نصب به‌روزرسانی‌ها استفاده می‌شود.
+
+### ۲-۱) تبلیغات Google AdMob (Google Mobile Ads SDK)
+Qistly رایگان است و برای تأمین هزینه‌های آن، تبلیغات از طریق Google AdMob نمایش داده می‌شود (بنر در پایین صفحه اصلی و تبلیغ میان‌برنامه‌ای پس از ذخیره بدهی با محدودیت تعداد و زمان):
+- SDK تبلیغات Google ممکن است شناسه تبلیغاتی دستگاه (Advertising ID)، نشانی IP، موقعیت تقریبی (برگرفته از IP)، تعاملات با برنامه و تبلیغات (مانند نمایش، لمس و کلیک) و اطلاعات تشخیصی/عملکردی دستگاه را برای نمایش، شخصی‌سازی و اندازه‌گیری تبلیغات و جلوگیری از تقلب پردازش کند و این اطلاعات را با Google به‌اشتراک بگذارد.
+- در مناطقی که قانون نیاز به رضایت دارد (اتحادیه اروپا، بریتانیا و برخی ایالت‌های آمریکا)، رضایت شما با فرم SDK پیام‌رسانی کاربر Google (UMP) پرسیده می‌شود و می‌توانید هر زمان از «تنظیمات ← تبلیغات و حریم خصوصی ← تنظیمات حریم خصوصی» آن را تغییر دهید.
+- اطلاعات بدهی‌ها، اقساط و شماره‌های شما در اختیار SDK تبلیغات قرار نمی‌گیرد و تبلیغات با داده‌های مالی شما شخصی‌سازی نمی‌شود.
+- اطلاعات بیشتر: `https://policies.google.com/technologies/partner-sites` و `https://policies.google.com/privacy`
+- می‌توانید شناسه تبلیغاتی خود را از تنظیمات اندروید (Google → Ads) بازنشانی یا حذف کنید و در صورت نیاز تبلیغات شخصی‌سازی‌شده را غیرفعال نمایید.
 
 ### ۳) پیامک، اعلان‌ها و اثر انگشت
 - **پیامک یادآوری:** فقط زمانی که خودتان گزینه «ارسال پیامک یادآوری» را روشن کنید و شماره‌ای وارد کنید، در زمان تعیین‌شده پیامک از طریق سیم‌کارت گوشی شما به همان شماره ارسال می‌شود. هیچ سروری در میان نیست.
@@ -64,6 +72,14 @@ This request contains no debt or identity information; like any web request, the
 
 Updates from Google Play or opening the store/browser link are handled by Google Play or your browser under their own privacy policies. The Google Play In-App Updates library (Play Core) is part of Google Play services and is used to check for and install updates.
 
+### 2.1. Google AdMob advertising (Google Mobile Ads SDK)
+Qistly is free and is funded by ads served through Google AdMob (an anchored banner at the bottom of the Home page and an interstitial after saving a debt, with count and time limits):
+- The Google advertising SDK may process the device advertising ID, IP address, approximate location (derived from IP), app and ad interactions (such as impressions, taps and clicks) and device diagnostic/performance information to serve, personalize and measure ads and prevent fraud, and may share this information with Google.
+- In regions where the law requires consent (EEA, UK and some US states), your consent is collected with Google's User Messaging Platform (UMP) form and you can change it any time in "Settings → Ads and privacy → Privacy settings".
+- Your debt and installment data and phone numbers are not provided to the advertising SDK and ads are not personalized using your financial data.
+- More information: `https://policies.google.com/technologies/partner-sites` and `https://policies.google.com/privacy`
+- You can reset or delete your advertising ID in Android settings (Google → Ads) and turn off personalized ads if you wish.
+
 ### 3. SMS, notifications and fingerprint
 - **Reminder SMS:** only if you enable "Send reminder SMS" and enter a number, an SMS is sent from your own SIM to that number at the chosen time. No server is involved.
 - **Notifications and alarms:** local notifications and the device alarm service are used for due-date reminders.
@@ -104,6 +120,14 @@ For any privacy question or request: `sarbazvatan1396@gmail.com`
 لا يحتوي هذا الطلب على بيانات الديون أو الهوية؛ ومثل أي طلب ويب يتلقى الخادم عنوان IP ومعرّف المتصفح القياسي (`Qistly-Android`). عند إيقاف «إشعار الإصدار الجديد» من الإعدادات لا يتم هذا التحقق التلقائي.
 
 التحديثات عبر Google Play أو فتح رابط المتجر/المتصفح تتم وفق سياسات الخصوصية الخاصة بـ Google Play أو المتصفح. مكتبة Google Play In-App Updates (Play Core) جزء من خدمات Google Play وتُستخدم للتحقق من التحديثات وتثبيتها.
+
+### ٢-١) إعلانات Google AdMob (Google Mobile Ads SDK)
+Qistly مجاني وتُغطى تكاليفه بإعلانات Google AdMob (بانر أسفل الصفحة الرئيسية وإعلان بيني بعد حفظ الدين بحدود للعدد والوقت):
+- قد يعالج SDK الإعلانات من Google معرّف الإعلانات للجهاز وعنوان IP والموقع التقريبي (المشتق من IP) وتفاعلات التطبيق والإعلانات (مثل الظهور واللمس والنقر) ومعلومات تشخيص/أداء الجهاز لعرض الإعلانات وتخصيصها وقياسها ومنع الاحتيال، وقد يشارك هذه المعلومات مع Google.
+- في المناطق التي يتطلب فيها القانون الموافقة (المنطقة الاقتصادية الأوروبية وبريطانيا وبعض الولايات الأمريكية) تُجمع موافقتك عبر نموذج منصة رسائل المستخدم من Google (UMP) ويمكنك تغييرها في أي وقت من «الإعدادات ← الإعلانات والخصوصية ← إعدادات الخصوصية».
+- لا تُقدَّم بيانات ديونك وأقساطك وأرقام هاتفك إلى SDK الإعلانات ولا تُخصَّص الإعلانات بناءً على بياناتك المالية.
+- مزيد من المعلومات: `https://policies.google.com/technologies/partner-sites` و `https://policies.google.com/privacy`
+- يمكنك إعادة تعيين معرّف الإعلانات أو حذفه من إعدادات أندرويد (Google → Ads) وإيقاف الإعلانات المخصصة إن أردت.
 
 ### ٣) الرسائل النصية والإشعارات والبصمة
 - **رسالة التذكير:** فقط عند تفعيل «إرسال رسالة تذكير» وإدخال رقم، تُرسل رسالة نصية من شريحة هاتفك إلى ذلك الرقم في الوقت المحدد. لا يوجد خادم وسيط.

@@ -455,6 +455,25 @@ public class SettingsScreen {
         hr3.addView(daysBtn);
         homeInst.addView(hr3);
 
+        homeInst.addView(Ui.space(a, 12));
+        homeInst.addView(Ui.divider(a));
+        homeInst.addView(Ui.space(a, 12));
+
+        // نمایش اقساط پرداخت‌شده در بخش «اقساط پیش رو»
+        LinearLayout hr4 = Ui.row(a);
+        hr4.addView(iconBox(R.drawable.ic_check, Col.GREEN));
+        LinearLayout hc4 = Ui.col(a);
+        LinearLayout.LayoutParams hc4lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        hc4lp.setMarginStart(Ui.dp(a, 11));
+        hc4.setLayoutParams(hc4lp);
+        hc4.addView(Ui.text(a, T.t("نمایش اقساط پرداخت‌شده"), 13.5f, Col.TEXT, true));
+        hc4.addView(sub(T.t("نمایش اقساط پرداخت‌شده در بخش اقساط پیش رو")));
+        hr4.addView(hc4);
+        final Switch swPaid = new Switch(a);
+        swPaid.setChecked(HomeScreen.showPaid(a));
+        hr4.addView(swPaid);
+        homeInst.addView(hr4);
+
         // امکان انتخاب هر دو حالت هم‌زمان؛ حداقل یکی باید فعال بماند
         final boolean[] guard = {false};
         swOverdue.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
@@ -483,6 +502,12 @@ public class SettingsScreen {
                     return;
                 }
                 HomeScreen.setShowUpcoming(a, isChecked);
+            }
+        });
+        swPaid.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                HomeScreen.setShowPaid(a, isChecked);
             }
         });
         page.addView(homeInst);
@@ -564,6 +589,31 @@ public class SettingsScreen {
         ur3.addView(swMail);
         upd.addView(ur3);
         page.addView(upd);
+
+        // ---------- تبلیغات و حریم خصوصی ----------
+        page.addView(sectionTitle(T.t("تبلیغات و حریم خصوصی"), Help.SETTINGS_ADS));
+        LinearLayout adsCard = Ui.card(a);
+        LinearLayout ar = Ui.row(a);
+        ar.addView(iconBox(R.drawable.ic_shield, Col.TEAL));
+        LinearLayout ac = Ui.col(a);
+        LinearLayout.LayoutParams aclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        aclp.setMarginStart(Ui.dp(a, 11));
+        ac.setLayoutParams(aclp);
+        ac.addView(Ui.text(a, T.t("مدیریت رضایت تبلیغات شخصی‌سازی‌شده"), 13.5f, Col.TEXT, true));
+        ac.addView(sub(T.t("برای تغییر رضایت تبلیغات شخصی‌سازی‌شده، تنظیمات حریم خصوصی را باز کنید")));
+        ar.addView(ac);
+        adsCard.addView(ar);
+        TextView privacyBtn = Ui.outlineButton(a, T.t("تنظیمات حریم خصوصی"), Col.TEAL);
+        LinearLayout.LayoutParams pblp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pblp.topMargin = Ui.dp(a, 12);
+        Ui.click(privacyBtn, new Runnable() {
+            @Override
+            public void run() {
+                Ads.showPrivacyOptions(a);
+            }
+        });
+        adsCard.addView(privacyBtn, pblp);
+        page.addView(adsCard);
 
         // ---------- سرفصل‌ها ----------
         page.addView(sectionTitle(T.t("سرفصل‌های بدهی"), Help.SETTINGS_CATEGORIES));

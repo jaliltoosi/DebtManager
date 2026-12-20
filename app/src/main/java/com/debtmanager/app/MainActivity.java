@@ -85,6 +85,7 @@ public class MainActivity extends Activity {
     private void startupTasks() {
         Updater.maybeAutoCheck(this);
         InstallReport.onLaunch(this);
+        Ads.init(this);
     }
 
     /** نمایش تور معرفی بخش‌ها در اولین اجرای برنامه */
@@ -291,6 +292,9 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_FORM) {
             Reminders.rescheduleAll(this);
             refresh();
+            if (resultCode == RESULT_OK && data != null && data.getBooleanExtra("debtsaved", false)) {
+                Ads.onDebtSaved(this);
+            }
         } else if (requestCode == REQ_IMPORT) {
             if (resultCode == RESULT_OK && data != null) handleImport(data);
         } else if (requestCode == PlayUpdate.REQ_PLAY_UPDATE) {
@@ -727,14 +731,24 @@ public class MainActivity extends Activity {
                     mid.addView(l2);
                     r.addView(mid);
 
+                    LinearLayout endCol = Ui.col(MainActivity.this);
+                    endCol.setGravity(Gravity.END);
+                    endCol.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                     TextView amt = Ui.text(MainActivity.this, Fmt.money(inst.amount), 12.5f, inst.paid ? Col.MUTED : Col.TEXT, true);
-                    r.addView(amt);
+                    endCol.addView(amt, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    // برچسب راهنمای اقدام: ثبت پرداخت / برگشت به پرداخت‌نشده (کل ردیف قابل لمس است)
+                    TextView act = Ui.pill(MainActivity.this, inst.paid ? T.t("برگشت به پرداخت‌نشده") : T.t("ثبت پرداخت"), inst.paid ? Col.ORANGE : Col.GREEN);
+                    LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    actLp.topMargin = Ui.dp(MainActivity.this, 5);
+                    endCol.addView(act, actLp);
+                    r.addView(endCol);
 
                     Ui.click(r, new Runnable() {
                         @Override
                         public void run() {
                             // ثبت پرداخت یا برگرداندن به پرداخت‌نشده؛ دیالوگ باز می‌ماند و محتوا در جا به‌روز می‌شود
-                            db.setPaid(inst.id, !inst.paid);
+                            boolean newPaid = !inst.paid;
+                            db.setPaid(inst.id, newPaid);
                             Reminders.rescheduleAll(MainActivity.this);
                             refresh();
                             renderRef[0].run();
@@ -744,6 +758,9 @@ public class MainActivity extends Activity {
                                     scroll.scrollTo(0, keepScroll);
                                 }
                             });
+                            Ui.toast(MainActivity.this, newPaid
+                                    ? T.t("پرداخت ثبت شد؛ برای لغو دوباره روی قسط بزنید")
+                                    : T.t("قسط به حالت پرداخت‌نشده برگشت"));
                         }
                     });
                     box.addView(r);
