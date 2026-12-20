@@ -222,6 +222,29 @@ public class HomeScreen {
         Ui.pad(modeRow, 2, 0, 2, 10);
         page.addView(modeRow);
 
+        // مبلغ مورد نیاز برای اقساط پرداخت‌نشده موجود در فهرست نمایش‌داده‌شده
+        long needTotal = 0;
+        int needCount = 0;
+        for (Inst inst : items) {
+            if (!inst.paid) {
+                needTotal += inst.amount;
+                needCount++;
+            }
+        }
+        if (needCount > 0) {
+            LinearLayout needBox = Ui.row(a);
+            needBox.setBackground(Ui.round(a, Ui.alpha(Col.PRIMARY, 0.08f), 14));
+            Ui.pad(needBox, 14, 11, 14, 11);
+            LinearLayout needCol = Ui.col(a);
+            needCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            needCol.addView(Ui.text(a, T.t("مبلغ مورد نیاز برای پرداخت") + " (" + Jalali.faNum(needCount) + T.t(" قسط") + ")", 12.5f, Col.TEXT, true));
+            needBox.addView(needCol);
+            needBox.addView(Ui.text(a, Fmt.money(needTotal), 15, Col.PRIMARY, true));
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nlp.bottomMargin = Ui.dp(a, 10);
+            page.addView(needBox, nlp);
+        }
+
         boolean hasAnyDebt = !db.debts("", 0).isEmpty();
         if (!hasAnyDebt) {
             LinearLayout empty = Ui.card(a);
