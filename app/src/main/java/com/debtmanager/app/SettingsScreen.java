@@ -671,13 +671,13 @@ public class SettingsScreen {
         // ---------- داده‌ها ----------
         page.addView(sectionTitle(T.t("داده‌ها"), Help.SETTINGS_DATA));
 
-        // خروجی گرفتن، اشتراک‌گذاری و بارگذاری
+        // کارت خروجی فایل، بارگذاری از فایل و اشتراک‌گذاری متنی بدهی‌ها
         LinearLayout backupCard = Ui.card(a);
-        backupCard.addView(cardHeader(T.t("خروجی، اشتراک‌گذاری و بارگذاری بدهی‌ها"),
-                T.t("راهنمای خروجی و بارگذاری"), Help.SETTINGS_DATA));
-        backupCard.addView(sub(T.t("ذخیره یا اشتراک‌گذاری بدهی‌ها و سرفصل‌ها و بارگذاری مجدد فایل خروجی در همین یا هر گوشی دیگر")));
+        backupCard.addView(cardHeader(T.t("خروجی، بارگذاری و اشتراک‌گذاری بدهی‌ها"),
+                T.t("فایل پشتیبان کامل، بارگذاری از فایل و اشتراک‌گذاری متنی"), Help.SETTINGS_DATA));
+        backupCard.addView(sub(T.t("خروجی کامل بدهی‌ها به‌صورت فایل در گوشی، بارگذاری از فایل و اشتراک‌گذاری کل بدهی‌ها به‌صورت متن")));
 
-        TextView expJson = Ui.button(a, T.t("خروجی کامل همه بدهی‌ها و سرفصل‌ها (JSON)"), Col.PRIMARY, Color.WHITE);
+        TextView expJson = Ui.button(a, T.t("خروجی کامل همه بدهی‌ها (فایل JSON)"), Col.PRIMARY, Color.WHITE);
         LinearLayout.LayoutParams ejlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ejlp.topMargin = Ui.dp(a, 12);
         Ui.click(expJson, new Runnable() {
@@ -688,27 +688,16 @@ public class SettingsScreen {
         });
         backupCard.addView(expJson, ejlp);
 
-        TextView expOne = Ui.outlineButton(a, T.t("خروجی یک بدهی (JSON)"), Col.PRIMARY);
-        LinearLayout.LayoutParams eolp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        eolp.topMargin = Ui.dp(a, 8);
-        Ui.click(expOne, new Runnable() {
+        TextView impJson = Ui.outlineButton(a, T.t("بارگذاری بدهی‌ها از فایل (JSON)"), Col.ORANGE);
+        LinearLayout.LayoutParams ijlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ijlp.topMargin = Ui.dp(a, 8);
+        Ui.click(impJson, new Runnable() {
             @Override
             public void run() {
-                pickDebtForExport();
+                a.startImportBackup();
             }
         });
-        backupCard.addView(expOne, eolp);
-
-        TextView expCsv = Ui.outlineButton(a, T.t("خروجی CSV همه اقساط"), Col.TEAL);
-        LinearLayout.LayoutParams eclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        eclp.topMargin = Ui.dp(a, 8);
-        Ui.click(expCsv, new Runnable() {
-            @Override
-            public void run() {
-                Export.exportCsv(a, a.db);
-            }
-        });
-        backupCard.addView(expCsv, eclp);
+        backupCard.addView(impJson, ijlp);
 
         TextView shareAll = Ui.outlineButton(a, T.t("اشتراک‌گذاری کل بدهی‌ها (متن)"), Col.PRIMARY);
         LinearLayout.LayoutParams salp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -725,28 +714,6 @@ public class SettingsScreen {
             }
         });
         backupCard.addView(shareAll, salp);
-
-        TextView shareCat = Ui.outlineButton(a, T.t("اشتراک‌گذاری بدهی‌های سرفصل‌های خاص (متن)"), Col.VIOLET);
-        LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sclp.topMargin = Ui.dp(a, 8);
-        Ui.click(shareCat, new Runnable() {
-            @Override
-            public void run() {
-                pickCategoryForShare();
-            }
-        });
-        backupCard.addView(shareCat, sclp);
-
-        TextView impJson = Ui.outlineButton(a, T.t("بارگذاری بدهی از فایل خروجی (JSON)"), Col.ORANGE);
-        LinearLayout.LayoutParams ijlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ijlp.topMargin = Ui.dp(a, 8);
-        Ui.click(impJson, new Runnable() {
-            @Override
-            public void run() {
-                a.startImportBackup();
-            }
-        });
-        backupCard.addView(impJson, ijlp);
         page.addView(backupCard);
 
         page.addView(Ui.space(a, 12));

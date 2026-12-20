@@ -467,7 +467,6 @@ public final class Export {
                 os.flush();
                 os.close();
                 Ui.toast(a, what + T.t(" ذخیره شد: Download/DebtManager/") + name);
-                shareFile(a, uri, name, "application/json");
             } else {
                 File dir = a.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
                 if (dir == null) dir = a.getFilesDir();
@@ -478,7 +477,6 @@ public final class Export {
                 fos.flush();
                 fos.close();
                 Ui.toast(a, what + T.t(" ذخیره شد: ") + f.getAbsolutePath());
-                shareFile(a, Uri.fromFile(f), name, "application/json");
             }
         } catch (Throwable t) {
             Ui.toast(a, T.t("خطا در ذخیره خروجی: ") + t.getMessage());
