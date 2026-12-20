@@ -70,6 +70,7 @@ public class DebtFormActivity extends Activity {
     private LinearLayout boxAmount, boxCount, boxBank, boxVary, varyBox, dueBoxOuter, dayBoxOuter;
     private LinearLayout reminderBox, phoneBox;
     private Switch swRemind, swSms;
+    private View headerView;
 
     private int selCat = 0, selInterval = 0, type = 0;
     private boolean smsOn = false;
@@ -106,7 +107,9 @@ public class DebtFormActivity extends Activity {
             type = cats.isEmpty() ? 0 : cats.get(0).debtType;
         }
 
-        setContentView(buildUi());
+        View rootView = buildUi();
+        setContentView(rootView);
+        Ui.applyEdgeToEdge(this, rootView, headerView, null, true);
         if (editing != null) fill();
         attachListeners();
         syncUi();
@@ -119,8 +122,9 @@ public class DebtFormActivity extends Activity {
 
         // نوار بالا
         FrameLayout header = new FrameLayout(this);
+        headerView = header;
         header.setBackground(Ui.headerBg(this));
-        header.setPadding(Ui.dp(this, 14), Ui.statusBar(this) + Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 16));
+        header.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 16));
         LinearLayout hrow = Ui.row(this);
         FrameLayout back = new FrameLayout(this);
         back.setBackground(Ui.round(this, 0x33FFFFFF, 20));

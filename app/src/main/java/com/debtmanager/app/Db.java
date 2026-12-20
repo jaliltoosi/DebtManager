@@ -242,7 +242,8 @@ public class Db extends SQLiteOpenHelper {
                     "(SELECT IFNULL(MIN(due_at),0) FROM installments i WHERE i.debt_id=d._id AND i.paid=0) AS next_due, " +
                     "(SELECT COUNT(*) FROM installments i WHERE i.debt_id=d._id) AS cnt, " +
                     "(SELECT COUNT(*) FROM installments i WHERE i.debt_id=d._id AND i.paid=1) AS pcnt, " +
-                    "d.debt_type, IFNULL(d.reminder_text,''), IFNULL(d.reminder_phone,'') ";
+                    "d.debt_type, IFNULL(d.reminder_text,''), IFNULL(d.reminder_phone,''), " +
+                    "(SELECT IFNULL(i.amount,0) FROM installments i WHERE i.debt_id=d._id AND i.paid=0 ORDER BY i.due_at ASC, i._id ASC LIMIT 1) AS next_amt ";
 
     private Debt readDebt(Cursor c) {
         Debt d = new Debt();
@@ -268,6 +269,7 @@ public class Db extends SQLiteOpenHelper {
             d.reminderPhone = c.getString(18);
             if (d.debtType <= 0 && d.kind == 1) d.debtType = 1;
         }
+        if (c.getColumnCount() > 19) d.nextDueAmount = c.getLong(19);
         if (d.reminderText == null) d.reminderText = "";
         if (d.reminderPhone == null) d.reminderPhone = "";
         return d;
@@ -579,6 +581,18 @@ public class Db extends SQLiteOpenHelper {
                 "WHERE d.archived=0 AND i.paid=0 AND i.due_at>=? ORDER BY i.due_at ASC, i._id ASC LIMIT " + limit;
         List<Inst> out = new ArrayList<>();
         Cursor c = getReadableDatabase().rawQuery(sql, new String[]{String.valueOf(from)});
+        while (c.moveToNext()) out.add(readInst(c));
+        c.close();
+        return out;
+    }
+
+    /** همه اقساط پرداخت‌نشده با سررسید در بازه [from, to) — برای بخش «اقساط پیش رو» صفحه اصلی */
+    public List<Inst> unpaidRange(long from, long to) {
+        String sql = "SELECT " + RANGE_COLS +
+                "FROM installments i JOIN debts d ON d._id=i.debt_id LEFT JOIN categories cat ON cat._id=d.category_id " +
+                "WHERE d.archived=0 AND i.paid=0 AND i.due_at>=? AND i.due_at<? ORDER BY i.due_at ASC, i._id ASC";
+        List<Inst> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery(sql, new String[]{String.valueOf(from), String.valueOf(to)});
         while (c.moveToNext()) out.add(readInst(c));
         c.close();
         return out;

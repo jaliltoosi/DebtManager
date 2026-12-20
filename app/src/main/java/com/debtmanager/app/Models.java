@@ -41,6 +41,7 @@ public final class Models {
         public long total;
         public long paid;
         public long nextDue;
+        public long nextDueAmount;
         public long firstDue;
         public String notes = "";
         public int kind; // 0 = یکجا ، 1 = اقساط

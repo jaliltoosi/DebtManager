@@ -182,6 +182,22 @@ public class DebtsScreen {
         meta.addView(due);
         card.addView(meta);
 
+        // مبلغ قسط سررسید بعدی
+        if (d.nextDue > 0 && d.nextDueAmount > 0) {
+            LinearLayout nextBox = Ui.row(a);
+            nextBox.setBackground(Ui.round(a, Ui.alpha(Col.PRIMARY, 0.07f), 10));
+            Ui.pad(nextBox, 10, 7, 10, 7);
+            nextBox.setGravity(Gravity.CENTER_VERTICAL);
+            TextView nl = Ui.text(a, T.t("مبلغ سررسید بعدی"), 11.5f, Col.MUTED, false);
+            nl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            nextBox.addView(nl);
+            TextView na = Ui.text(a, Fmt.money(d.nextDueAmount), 12.5f, Col.PRIMARY, true);
+            nextBox.addView(na);
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nlp.topMargin = Ui.dp(a, 10);
+            card.addView(nextBox, nlp);
+        }
+
         LinearLayout amounts = Ui.row(a);
         Ui.pad(amounts, 0, 14, 0, 0);
         LinearLayout c1 = Ui.col(a);

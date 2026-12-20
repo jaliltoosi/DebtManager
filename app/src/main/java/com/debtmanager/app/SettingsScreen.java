@@ -366,6 +366,90 @@ public class SettingsScreen {
         rem.addView(rr3);
         page.addView(rem);
 
+        // ---------- اقساط صفحه اصلی ----------
+        page.addView(sectionTitle(T.t("اقساط صفحه اصلی"), Help.SETTINGS_HOME_INST));
+        LinearLayout homeInst = Ui.card(a);
+        final String curMode = HomeScreen.mode(a);
+        final int curDays = HomeScreen.days(a);
+
+        LinearLayout hr1 = Ui.row(a);
+        hr1.addView(iconBox(R.drawable.ic_list, Col.PRIMARY));
+        LinearLayout hc1 = Ui.col(a);
+        LinearLayout.LayoutParams hc1lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        hc1lp.setMarginStart(Ui.dp(a, 11));
+        hc1.setLayoutParams(hc1lp);
+        hc1.addView(Ui.text(a, T.t("نمایش اقساط پیش رو"), 13.5f, Col.TEXT, true));
+        hc1.addView(sub(HomeScreen.modeLabel(curMode, curDays)));
+        hr1.addView(hc1);
+        TextView modeBtn = Ui.outlineButton(a, T.t("تغییر"), Col.PRIMARY);
+        Ui.click(modeBtn, new Runnable() {
+            @Override
+            public void run() {
+                int cur = 0;
+                for (int i = 0; i < HomeScreen.MODES.length; i++) if (HomeScreen.MODES[i].equals(HomeScreen.mode(a))) cur = i;
+                Dialogs.list(a, R.drawable.ic_list, Col.PRIMARY, T.t("نمایش اقساط پیش رو"),
+                        T.t("نوع اقساط نمایش‌داده‌شده در صفحه اصلی را انتخاب کنید"),
+                        HomeScreen.modeOptions(HomeScreen.days(a)), cur, new Dialogs.OnPick() {
+                            @Override
+                            public void onPick(int index) {
+                                HomeScreen.setMode(a, HomeScreen.MODES[index]);
+                                a.recreate();
+                            }
+                        });
+            }
+        });
+        hr1.addView(modeBtn);
+        homeInst.addView(hr1);
+
+        homeInst.addView(Ui.space(a, 12));
+        homeInst.addView(Ui.divider(a));
+        homeInst.addView(Ui.space(a, 12));
+
+        LinearLayout hr2 = Ui.row(a);
+        hr2.addView(iconBox(R.drawable.ic_clock, Col.ORANGE));
+        LinearLayout hc2 = Ui.col(a);
+        LinearLayout.LayoutParams hc2lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        hc2lp.setMarginStart(Ui.dp(a, 11));
+        hc2.setLayoutParams(hc2lp);
+        hc2.addView(Ui.text(a, T.t("تعداد روز اقساط جاری"), 13.5f, Col.TEXT, true));
+        hc2.addView(sub(Jalali.faNum(curDays) + T.t(" روز آینده")));
+        hr2.addView(hc2);
+        TextView daysBtn = Ui.outlineButton(a, T.t("تغییر"), Col.ORANGE);
+        Ui.click(daysBtn, new Runnable() {
+            @Override
+            public void run() {
+                LinearLayout box = Ui.col(a);
+                final android.widget.EditText et = Ui.numberInput(a, "");
+                et.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});
+                et.setGravity(Gravity.CENTER);
+                et.setTypeface(Ui.BOLD);
+                et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
+                et.setText(Jalali.faNum(HomeScreen.days(a)));
+                et.setSelectAllOnFocus(true);
+                box.addView(et);
+                Dialogs.form(a, R.drawable.ic_clock, Col.ORANGE, T.t("تعداد روز اقساط جاری"),
+                        T.t("عدد بین ۱ تا ۳۶۵ روز را وارد کنید"), box, 0.5f, T.t("ذخیره"), Col.PRIMARY,
+                        new Dialogs.OnOk() {
+                            @Override
+                            public boolean run() {
+                                int d = (int) Fmt.parse(et.getText().toString());
+                                if (d < HomeScreen.MIN_DAYS || d > HomeScreen.MAX_DAYS) {
+                                    String err = T.t("تعداد روز باید بین ۱ تا ۳۶۵ باشد");
+                                    et.setError(err);
+                                    Ui.toast(a, err);
+                                    return false;
+                                }
+                                HomeScreen.setDays(a, d);
+                                a.recreate();
+                                return true;
+                            }
+                        }, T.t("انصراف"));
+            }
+        });
+        hr2.addView(daysBtn);
+        homeInst.addView(hr2);
+        page.addView(homeInst);
+
         // ---------- به‌روزرسانی و اطلاع‌رسانی ----------
         page.addView(sectionTitle(T.t("به‌روزرسانی و اطلاع‌رسانی"), Help.SETTINGS_UPDATE));
         LinearLayout upd = Ui.card(a);

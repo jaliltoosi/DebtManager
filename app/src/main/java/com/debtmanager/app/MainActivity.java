@@ -2,6 +2,7 @@ package com.debtmanager.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -153,7 +154,7 @@ public class MainActivity extends Activity {
 
         FrameLayout header = new FrameLayout(this);
         header.setBackground(Ui.headerBg(this));
-        header.setPadding(Ui.dp(this, 18), Ui.statusBar(this) + Ui.dp(this, 10), Ui.dp(this, 18), Ui.dp(this, 16));
+        header.setPadding(Ui.dp(this, 18), Ui.dp(this, 10), Ui.dp(this, 18), Ui.dp(this, 16));
 
         LinearLayout hrow = Ui.row(this);
         LinearLayout hcol = Ui.col(this);
@@ -232,6 +233,7 @@ public class MainActivity extends Activity {
         mainRoot.addView(nav, navLp);
 
         root.addView(mainRoot);
+        Ui.applyEdgeToEdge(this, root, header, nav, false);
     }
 
     public void selectTab(int i) {
@@ -575,196 +577,240 @@ public class MainActivity extends Activity {
 
     // ---------------- جزئیات بدهی ----------------
 
-    public void openDebt(long id) {
-        final Debt d = db.debt(id);
-        if (d == null) return;
-        final List<Inst> insts = db.installments(id);
+    public void openDebt(final long id) {
+        final Debt d0 = db.debt(id);
+        if (d0 == null) return;
+        if (detailDialog != null) {
+            try {
+                detailDialog.dismiss();
+            } catch (Throwable ignored) {
+            }
+            detailDialog = null;
+        }
 
-        LinearLayout box = Ui.col(this);
+        final LinearLayout box = Ui.col(this);
         box.setBackground(Ui.round(this, Color.WHITE, 20));
         Ui.pad(box, 18, 18, 18, 14);
-
-        LinearLayout top = Ui.row(this);
-        TextView title = Ui.text(this, d.title, 18, Col.TEXT, true);
-        title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        top.addView(title);
-        top.addView(Ui.pill(this, d.categoryName, d.color));
-        box.addView(top);
-
-        TextView created = Ui.text(this, T.t("نوع: ") + d.typeName() + T.t(" • ثبت شده در ") + Jalali.formatShort(d.createdAt) + " • " + Jalali.faNum(insts.size()) + T.t(" قسط"), 11, Col.MUTED, false);
-        Ui.pad(created, 0, 6, 0, 0);
-        box.addView(created);
-        box.addView(Ui.space(this, 14));
-
-        LinearLayout sum = Ui.col(this);
-        sum.setBackground(Ui.round(this, Col.SOFT, 14));
-        Ui.pad(sum, 14, 12, 14, 12);
-        LinearLayout sumRow = Ui.row(this);
-        LinearLayout c1 = Ui.col(this);
-        c1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        c1.addView(Ui.label(this, T.t("مبلغ کل")));
-        TextView tvTotal = Ui.text(this, Fmt.money(d.total), 14, Col.TEXT, true);
-        Ui.pad(tvTotal, 0, 4, 0, 0);
-        c1.addView(tvTotal);
-        sumRow.addView(c1);
-        LinearLayout c2 = Ui.col(this);
-        c2.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        c2.addView(Ui.label(this, T.t("باقی‌مانده")));
-        TextView tvRem = Ui.text(this, Fmt.money(d.remaining()), 14, d.settled() ? Col.GREEN : Col.RED, true);
-        Ui.pad(tvRem, 0, 4, 0, 0);
-        c2.addView(tvRem);
-        sumRow.addView(c2);
-        sum.addView(sumRow);
-        sum.addView(Ui.space(this, 10));
-        sum.addView(Ui.progress(this, d.progress(), d.settled() ? Col.GREEN : d.color));
-        TextView paidTxt = Ui.text(this, T.t("پرداخت‌شده: ") + Fmt.money(d.paid) + " (" + Jalali.faNum(d.progress()) + T.t("٪)"), 11, Col.MUTED, false);
-        Ui.pad(paidTxt, 0, 8, 0, 0);
-        sum.addView(paidTxt);
-        TextView wordsTxt = Ui.text(this, T.t("به حروف: ") + Words.toman(d.total), 11.5f, Col.MUTED, false);
-        wordsTxt.setGravity(Gravity.START);
-        wordsTxt.setTextDirection(T.textDir());
-        Ui.pad(wordsTxt, 0, 5, 0, 0);
-        sum.addView(wordsTxt);
-        box.addView(sum);
-
-        if (d.notes != null && d.notes.trim().length() > 0) {
-            box.addView(Ui.space(this, 12));
-            box.addView(Ui.label(this, T.t("توضیحات")));
-            TextView n = Ui.text(this, d.notes, 13, Col.TEXT, false);
-            Ui.pad(n, 0, 5, 0, 0);
-            box.addView(n);
-        }
-        if (d.reminderAt > 0) {
-            box.addView(Ui.space(this, 12));
-            LinearLayout rr = Ui.row(this);
-            rr.addView(Ui.icon(this, R.drawable.ic_bell, Col.ORANGE, 16));
-            String rtText = T.t("  یادآوری: ") + Jalali.formatDateTime(d.reminderAt);
-            if (d.reminderText != null && d.reminderText.trim().length() > 0) {
-                rtText += T.t("\n  متن: ") + d.reminderText.trim();
-            }
-            if (d.reminderPhone != null && d.reminderPhone.trim().length() > 0) {
-                rtText += T.t("\n  پیامک به: ") + d.reminderPhone.trim();
-            }
-            TextView rt = Ui.text(this, rtText, 12, Col.TEXT, false);
-            rr.addView(rt);
-            box.addView(rr);
-        }
-
-        box.addView(Ui.space(this, 12));
-        LinearLayout instHead = Ui.row(this);
-        TextView instTitle = Ui.text(this, T.t("اقساط"), 14, Col.TEXT, true);
-        instTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        instHead.addView(instTitle);
-        instHead.addView(Help.iconButton(this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, T.t("راهنمای اقساط"), Help.DETAIL_INSTALLMENTS));
-        box.addView(instHead);
-        box.addView(Ui.space(this, 8));
-
-        long today = Jalali.startOfDay(System.currentTimeMillis());
-        for (final Inst inst : insts) {
-            LinearLayout r = Ui.row(this);
-            GradientDrawable bg = Ui.round(this, inst.paid ? 0xFFF0FBF5 : Col.SOFT, 12);
-            r.setBackground(bg);
-            Ui.pad(r, 10, 10, 10, 10);
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.bottomMargin = Ui.dp(this, 8);
-            r.setLayoutParams(rlp);
-
-            // دایره وضعیت
-            FrameLayout circle = new FrameLayout(this);
-            GradientDrawable cb = inst.paid ? Ui.round(this, Col.GREEN, 13) : Ui.roundStroke(this, Color.WHITE, 0xFFCBD3E1, 1.6f, 13);
-            circle.setBackground(cb);
-            circle.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26)));
-            if (inst.paid) {
-                ImageView ck = Ui.icon(this, R.drawable.ic_check, Color.WHITE, 16);
-                circle.addView(ck, new FrameLayout.LayoutParams(Ui.dp(this, 16), Ui.dp(this, 16), Gravity.CENTER));
-            }
-            r.addView(circle);
-
-            LinearLayout mid = Ui.col(this);
-            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            mlp.setMarginStart(Ui.dp(this, 10));
-            mid.setLayoutParams(mlp);
-            TextView l1 = Ui.text(this, T.t("قسط ") + Jalali.faNum(inst.seq) + (inst.paid ? T.t(" • پرداخت‌شده") : ""), 13, inst.paid ? Col.MUTED : Col.TEXT, true);
-            mid.addView(l1);
-            int days = Jalali.daysUntil(inst.dueAt);
-            int dc = Col.MUTED;
-            if (!inst.paid) {
-                if (inst.dueAt < today) dc = Col.RED;
-                else if (days <= 3) dc = Col.ORANGE;
-            }
-            TextView l2 = Ui.text(this, Jalali.format(inst.dueAt) + (inst.paid ? "" : " • " + Jalali.relative(days)), 11, dc, false);
-            Ui.pad(l2, 0, 4, 0, 0);
-            mid.addView(l2);
-            r.addView(mid);
-
-            TextView amt = Ui.text(this, Fmt.money(inst.amount), 12.5f, inst.paid ? Col.MUTED : Col.TEXT, true);
-            r.addView(amt);
-
-            Ui.click(r, new Runnable() {
-                @Override
-                public void run() {
-                    db.setPaid(inst.id, !inst.paid);
-                    Reminders.rescheduleAll(MainActivity.this);
-                    refresh();
-                    if (detailDialog != null) detailDialog.dismiss();
-                    openDebt(d.id);
-                }
-            });
-            box.addView(r);
-        }
-        TextView hint = Ui.text(this, T.t("برای ثبت پرداخت یا لغو آن، روی هر قسط بزنید."), 11, Col.MUTED, false);
-        hint.setGravity(Gravity.CENTER);
-        Ui.pad(hint, 0, 2, 0, 8);
-        box.addView(hint);
-
-        TextView shareBtn = Ui.outlineButton(this, T.t("اشتراک‌گذاری این بدهی"), Col.PRIMARY);
-        LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        shlp.bottomMargin = Ui.dp(this, 10);
-        box.addView(shareBtn, shlp);
-        Ui.click(shareBtn, new Runnable() {
-            @Override
-            public void run() {
-                Export.shareText(MainActivity.this, T.t("اشتراک‌گذاری بدهی"), Export.debtText(MainActivity.this, d, insts));
-            }
-        });
-
-        LinearLayout actions = Ui.row(this);
-        TextView edit = Ui.outlineButton(this, T.t("ویرایش"), Col.PRIMARY);
-        edit.setLayoutParams(weightLp(1f, 0));
-        TextView del = Ui.outlineButton(this, T.t("حذف"), Col.RED);
-        LinearLayout.LayoutParams dlp = weightLp(1f, 8);
-        del.setLayoutParams(dlp);
-        TextView close = Ui.outlineButton(this, T.t("بستن"), Col.GRAY);
-        close.setLayoutParams(weightLp(1f, 8));
-        actions.addView(edit);
-        actions.addView(del);
-        actions.addView(close);
-        box.addView(actions);
-
-        Ui.click(close, new Runnable() {
-            @Override
-            public void run() {
-                if (detailDialog != null) detailDialog.dismiss();
-            }
-        });
-        Ui.click(edit, new Runnable() {
-            @Override
-            public void run() {
-                if (detailDialog != null) detailDialog.dismiss();
-                editDebt(d.id);
-            }
-        });
-        Ui.click(del, new Runnable() {
-            @Override
-            public void run() {
-                if (detailDialog != null) detailDialog.dismiss();
-                confirmDelete(d.id, d.title);
-            }
-        });
-
         final ScrollView scroll = Ui.scroll(this, box);
+
+        final AlertDialog[] dlgRef = new AlertDialog[1];
+        final Runnable[] renderRef = new Runnable[1];
+
+        // ساخت/به‌روزرسانی محتوای دیالوگ بدون بستن و باز کردن مجدد آن
+        renderRef[0] = new Runnable() {
+            @Override
+            public void run() {
+                final Debt d = db.debt(id);
+                if (d == null) {
+                    if (dlgRef[0] != null) {
+                        try {
+                            dlgRef[0].dismiss();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    return;
+                }
+                final List<Inst> insts = db.installments(id);
+                final int keepScroll = scroll.getScrollY();
+                box.removeAllViews();
+
+                LinearLayout top = Ui.row(MainActivity.this);
+                TextView title = Ui.text(MainActivity.this, d.title, 18, Col.TEXT, true);
+                title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                top.addView(title);
+                top.addView(Ui.pill(MainActivity.this, d.categoryName, d.color));
+                box.addView(top);
+
+                TextView created = Ui.text(MainActivity.this, T.t("نوع: ") + d.typeName() + T.t(" • ثبت شده در ") + Jalali.formatShort(d.createdAt) + " • " + Jalali.faNum(insts.size()) + T.t(" قسط"), 11, Col.MUTED, false);
+                Ui.pad(created, 0, 6, 0, 0);
+                box.addView(created);
+                box.addView(Ui.space(MainActivity.this, 14));
+
+                LinearLayout sum = Ui.col(MainActivity.this);
+                sum.setBackground(Ui.round(MainActivity.this, Col.SOFT, 14));
+                Ui.pad(sum, 14, 12, 14, 12);
+                LinearLayout sumRow = Ui.row(MainActivity.this);
+                LinearLayout c1 = Ui.col(MainActivity.this);
+                c1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                c1.addView(Ui.label(MainActivity.this, T.t("مبلغ کل")));
+                TextView tvTotal = Ui.text(MainActivity.this, Fmt.money(d.total), 14, Col.TEXT, true);
+                Ui.pad(tvTotal, 0, 4, 0, 0);
+                c1.addView(tvTotal);
+                sumRow.addView(c1);
+                LinearLayout c2 = Ui.col(MainActivity.this);
+                c2.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                c2.addView(Ui.label(MainActivity.this, T.t("باقی‌مانده")));
+                TextView tvRem = Ui.text(MainActivity.this, Fmt.money(d.remaining()), 14, d.settled() ? Col.GREEN : Col.RED, true);
+                Ui.pad(tvRem, 0, 4, 0, 0);
+                c2.addView(tvRem);
+                sumRow.addView(c2);
+                sum.addView(sumRow);
+                sum.addView(Ui.space(MainActivity.this, 10));
+                sum.addView(Ui.progress(MainActivity.this, d.progress(), d.settled() ? Col.GREEN : d.color));
+                TextView paidTxt = Ui.text(MainActivity.this, T.t("پرداخت‌شده: ") + Fmt.money(d.paid) + " (" + Jalali.faNum(d.progress()) + T.t("٪)"), 11, Col.MUTED, false);
+                Ui.pad(paidTxt, 0, 8, 0, 0);
+                sum.addView(paidTxt);
+                TextView wordsTxt = Ui.text(MainActivity.this, T.t("به حروف: ") + Words.toman(d.total), 11.5f, Col.MUTED, false);
+                wordsTxt.setGravity(Gravity.START);
+                wordsTxt.setTextDirection(T.textDir());
+                Ui.pad(wordsTxt, 0, 5, 0, 0);
+                sum.addView(wordsTxt);
+                box.addView(sum);
+
+                if (d.notes != null && d.notes.trim().length() > 0) {
+                    box.addView(Ui.space(MainActivity.this, 12));
+                    box.addView(Ui.label(MainActivity.this, T.t("توضیحات")));
+                    TextView n = Ui.text(MainActivity.this, d.notes, 13, Col.TEXT, false);
+                    Ui.pad(n, 0, 5, 0, 0);
+                    box.addView(n);
+                }
+                if (d.reminderAt > 0) {
+                    box.addView(Ui.space(MainActivity.this, 12));
+                    LinearLayout rr = Ui.row(MainActivity.this);
+                    rr.addView(Ui.icon(MainActivity.this, R.drawable.ic_bell, Col.ORANGE, 16));
+                    String rtText = T.t("  یادآوری: ") + Jalali.formatDateTime(d.reminderAt);
+                    if (d.reminderText != null && d.reminderText.trim().length() > 0) {
+                        rtText += T.t("\n  متن: ") + d.reminderText.trim();
+                    }
+                    if (d.reminderPhone != null && d.reminderPhone.trim().length() > 0) {
+                        rtText += T.t("\n  پیامک به: ") + d.reminderPhone.trim();
+                    }
+                    TextView rt = Ui.text(MainActivity.this, rtText, 12, Col.TEXT, false);
+                    rr.addView(rt);
+                    box.addView(rr);
+                }
+
+                box.addView(Ui.space(MainActivity.this, 12));
+                LinearLayout instHead = Ui.row(MainActivity.this);
+                TextView instTitle = Ui.text(MainActivity.this, T.t("اقساط"), 14, Col.TEXT, true);
+                instTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                instHead.addView(instTitle);
+                instHead.addView(Help.iconButton(MainActivity.this, Col.PRIMARY, Ui.alpha(Col.PRIMARY, 0.08f), 30, T.t("راهنمای اقساط"), Help.DETAIL_INSTALLMENTS));
+                box.addView(instHead);
+                box.addView(Ui.space(MainActivity.this, 8));
+
+                long today = Jalali.startOfDay(System.currentTimeMillis());
+                for (final Inst inst : insts) {
+                    LinearLayout r = Ui.row(MainActivity.this);
+                    GradientDrawable bg = Ui.round(MainActivity.this, inst.paid ? 0xFFF0FBF5 : Col.SOFT, 12);
+                    r.setBackground(bg);
+                    Ui.pad(r, 10, 10, 10, 10);
+                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    rlp.bottomMargin = Ui.dp(MainActivity.this, 8);
+                    r.setLayoutParams(rlp);
+
+                    // دایره وضعیت
+                    FrameLayout circle = new FrameLayout(MainActivity.this);
+                    GradientDrawable cb = inst.paid ? Ui.round(MainActivity.this, Col.GREEN, 13) : Ui.roundStroke(MainActivity.this, Color.WHITE, 0xFFCBD3E1, 1.6f, 13);
+                    circle.setBackground(cb);
+                    circle.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(MainActivity.this, 26), Ui.dp(MainActivity.this, 26)));
+                    if (inst.paid) {
+                        ImageView ck = Ui.icon(MainActivity.this, R.drawable.ic_check, Color.WHITE, 16);
+                        circle.addView(ck, new FrameLayout.LayoutParams(Ui.dp(MainActivity.this, 16), Ui.dp(MainActivity.this, 16), Gravity.CENTER));
+                    }
+                    r.addView(circle);
+
+                    LinearLayout mid = Ui.col(MainActivity.this);
+                    LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    mlp.setMarginStart(Ui.dp(MainActivity.this, 10));
+                    mid.setLayoutParams(mlp);
+                    TextView l1 = Ui.text(MainActivity.this, T.t("قسط ") + Jalali.faNum(inst.seq) + (inst.paid ? T.t(" • پرداخت‌شده") : ""), 13, inst.paid ? Col.MUTED : Col.TEXT, true);
+                    mid.addView(l1);
+                    int days = Jalali.daysUntil(inst.dueAt);
+                    int dc = Col.MUTED;
+                    if (!inst.paid) {
+                        if (inst.dueAt < today) dc = Col.RED;
+                        else if (days <= 3) dc = Col.ORANGE;
+                    }
+                    TextView l2 = Ui.text(MainActivity.this, Jalali.format(inst.dueAt) + (inst.paid ? "" : " • " + Jalali.relative(days)), 11, dc, false);
+                    Ui.pad(l2, 0, 4, 0, 0);
+                    mid.addView(l2);
+                    r.addView(mid);
+
+                    TextView amt = Ui.text(MainActivity.this, Fmt.money(inst.amount), 12.5f, inst.paid ? Col.MUTED : Col.TEXT, true);
+                    r.addView(amt);
+
+                    Ui.click(r, new Runnable() {
+                        @Override
+                        public void run() {
+                            // ثبت پرداخت یا برگرداندن به پرداخت‌نشده؛ دیالوگ باز می‌ماند و محتوا در جا به‌روز می‌شود
+                            db.setPaid(inst.id, !inst.paid);
+                            Reminders.rescheduleAll(MainActivity.this);
+                            refresh();
+                            renderRef[0].run();
+                            scroll.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    scroll.scrollTo(0, keepScroll);
+                                }
+                            });
+                        }
+                    });
+                    box.addView(r);
+                }
+                TextView hint = Ui.text(MainActivity.this, T.t("برای ثبت پرداخت یا لغو آن، روی هر قسط بزنید."), 11, Col.MUTED, false);
+                hint.setGravity(Gravity.CENTER);
+                Ui.pad(hint, 0, 2, 0, 8);
+                box.addView(hint);
+
+                TextView shareBtn = Ui.outlineButton(MainActivity.this, T.t("اشتراک‌گذاری این بدهی"), Col.PRIMARY);
+                LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                shlp.bottomMargin = Ui.dp(MainActivity.this, 10);
+                box.addView(shareBtn, shlp);
+                Ui.click(shareBtn, new Runnable() {
+                    @Override
+                    public void run() {
+                        Export.shareText(MainActivity.this, T.t("اشتراک‌گذاری بدهی"), Export.debtText(MainActivity.this, d, insts));
+                    }
+                });
+
+                LinearLayout actions = Ui.row(MainActivity.this);
+                TextView edit = Ui.outlineButton(MainActivity.this, T.t("ویرایش"), Col.PRIMARY);
+                edit.setLayoutParams(weightLp(1f, 0));
+                TextView del = Ui.outlineButton(MainActivity.this, T.t("حذف"), Col.RED);
+                LinearLayout.LayoutParams dlp = weightLp(1f, 8);
+                del.setLayoutParams(dlp);
+                TextView close = Ui.outlineButton(MainActivity.this, T.t("بستن"), Col.GRAY);
+                close.setLayoutParams(weightLp(1f, 8));
+                actions.addView(edit);
+                actions.addView(del);
+                actions.addView(close);
+                box.addView(actions);
+
+                Ui.click(close, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (dlgRef[0] != null) dlgRef[0].dismiss();
+                    }
+                });
+                Ui.click(edit, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (dlgRef[0] != null) dlgRef[0].dismiss();
+                        editDebt(d.id);
+                    }
+                });
+                Ui.click(del, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (dlgRef[0] != null) dlgRef[0].dismiss();
+                        confirmDelete(d.id, d.title);
+                    }
+                });
+            }
+        };
+
+        // ساخت دیالوگ یک‌بار و به‌روزرسانی محتوای همان دیالوگ هنگام ثبت/لغو پرداخت
+        renderRef[0].run();
         final AlertDialog dlg = new AlertDialog.Builder(this).setView(scroll).create();
+        dlgRef[0] = dlg;
         detailDialog = dlg;
+        dlg.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dialog) {
+                if (detailDialog == dlg) detailDialog = null;
+            }
+        });
         dlg.show();
         Window w = dlg.getWindow();
         if (w != null) {

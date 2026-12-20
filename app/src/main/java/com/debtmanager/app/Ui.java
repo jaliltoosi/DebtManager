@@ -1,15 +1,20 @@
 package com.debtmanager.app;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -48,6 +53,70 @@ public final class Ui {
     public static int statusBar(Context c) {
         int id = c.getResources().getIdentifier("status_bar_height", "dimen", "android");
         return id > 0 ? c.getResources().getDimensionPixelSize(id) : dp(c, 24);
+    }
+
+    /**
+     * سازگاری با Edge-to-Edge اجباری اندروید ۱۵+ (targetSdk 35/36):
+     *  - بالای هدر با ارتفاع واقعی نوار وضعیت/بریدگی پد می‌شود (پس‌زمینه گرادیان تا پشت نوار وضعیت ادامه دارد)
+     *  - نوار پایین (در صورت وجود) به اندازه نوار ناوبری سیستم بلندتر می‌شود تا دکمه‌های کنترلی سیستم روی آن نیفتند
+     *  - یا کل ریشه از پایین (نوار ناوبری + کیبورد) پد می‌شود تا محتوا زیر دکمه‌های سیستم/کیبورد نرود
+     */
+    public static void applyEdgeToEdge(final Activity a, final View root, final View header, final View bottomNav, final boolean padRootBottom) {
+        try {
+            final Window w = a.getWindow();
+            if (Build.VERSION.SDK_INT >= 30) {
+                w.setDecorFitsSystemWindows(false);
+            } else {
+                w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            }
+            final int hL = header != null ? header.getPaddingLeft() : 0;
+            final int hR = header != null ? header.getPaddingRight() : 0;
+            final int hB = header != null ? header.getPaddingBottom() : 0;
+            final int hBaseTop = dp(a, 10);
+            final int navBaseH = bottomNav != null && bottomNav.getLayoutParams() != null ? bottomNav.getLayoutParams().height : 0;
+            final int navL = bottomNav != null ? bottomNav.getPaddingLeft() : 0;
+            final int navT = bottomNav != null ? bottomNav.getPaddingTop() : 0;
+            final int navR = bottomNav != null ? bottomNav.getPaddingRight() : 0;
+            final int navB = bottomNav != null ? bottomNav.getPaddingBottom() : 0;
+            root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override
+                public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    int l, t, r, b, ime = 0;
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                        l = bars.left;
+                        t = bars.top;
+                        r = bars.right;
+                        b = bars.bottom;
+                        if (padRootBottom) ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                    } else {
+                        l = insets.getSystemWindowInsetLeft();
+                        t = insets.getSystemWindowInsetTop();
+                        r = insets.getSystemWindowInsetRight();
+                        b = insets.getSystemWindowInsetBottom();
+                    }
+                    if (header != null) header.setPadding(hL, hBaseTop + t, hR, hB);
+                    if (bottomNav != null) {
+                        bottomNav.setPadding(navL, navT, navR, navB + b);
+                        ViewGroup.LayoutParams lp = bottomNav.getLayoutParams();
+                        if (lp != null && navBaseH > 0) {
+                            lp.height = navBaseH + b;
+                            bottomNav.setLayoutParams(lp);
+                        }
+                    }
+                    root.setPadding(l, 0, r, padRootBottom ? Math.max(b, ime) : 0);
+                    return insets;
+                }
+            });
+            root.post(new Runnable() {
+                @Override
+                public void run() {
+                    root.requestApplyInsets();
+                }
+            });
+        } catch (Throwable ignored) {
+        }
     }
 
     public static TextView text(Context c, CharSequence s, float sp, int color, boolean bold) {

@@ -1,5 +1,6 @@
 package com.debtmanager.app;
 
+import android.content.Context;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
@@ -17,10 +18,65 @@ import java.util.List;
 /** صفحه اصلی */
 public class HomeScreen {
 
+    /** حالت‌های نمایش بخش «اقساط پیش رو» در صفحه اصلی */
+    public static final String MODE_CURRENT = "current";
+    public static final String MODE_OVERDUE = "overdue";
+    public static final String MODE_TEN_MONTHS = "ten_months";
+    public static final String[] MODES = {MODE_CURRENT, MODE_OVERDUE, MODE_TEN_MONTHS};
+    public static final int DEFAULT_DAYS = 30, MIN_DAYS = 1, MAX_DAYS = 365;
+
+    private static final String PREF_MODE = "home_inst_mode";
+    private static final String PREF_DAYS = "home_inst_days";
+    private static final long DAY = 86400000L;
+
     private final MainActivity a;
 
     public HomeScreen(MainActivity a) {
         this.a = a;
+    }
+
+    // ---------------- تنظیمات بخش اقساط پیش رو (در تنظیمات قابل تغییر است) ----------------
+
+    public static String mode(Context c) {
+        String m = Reminders.prefs(c).getString(PREF_MODE, MODE_CURRENT);
+        for (String x : MODES) if (x.equals(m)) return m;
+        return MODE_CURRENT;
+    }
+
+    public static void setMode(Context c, String m) {
+        for (String x : MODES) {
+            if (x.equals(m)) {
+                Reminders.prefs(c).edit().putString(PREF_MODE, m).apply();
+                return;
+            }
+        }
+    }
+
+    /** تعداد روز بازه «اقساط جاری» (۱ تا ۳۶۵، پیش‌فرض ۳۰) */
+    public static int days(Context c) {
+        int d = Reminders.prefs(c).getInt(PREF_DAYS, DEFAULT_DAYS);
+        return Math.max(MIN_DAYS, Math.min(MAX_DAYS, d));
+    }
+
+    public static void setDays(Context c, int d) {
+        d = Math.max(MIN_DAYS, Math.min(MAX_DAYS, d));
+        Reminders.prefs(c).edit().putInt(PREF_DAYS, d).apply();
+    }
+
+    /** عنوان کوتاه حالت فعال به‌همراه تعداد روز (برای نمایش در تنظیمات و صفحه اصلی) */
+    public static String modeLabel(String mode, int days) {
+        if (MODE_OVERDUE.equals(mode)) return T.t("موعد گذشته");
+        if (MODE_TEN_MONTHS.equals(mode)) return T.t("۱۰ ماه آینده");
+        return T.t("اقساط جاری") + " • " + Jalali.faNum(days) + T.t(" روز آینده");
+    }
+
+    /** گزینه‌های دیالوگ انتخاب حالت نمایش (خط اول عنوان، خط دوم توضیح) */
+    public static String[] modeOptions(int days) {
+        return new String[]{
+                T.t("اقساط جاری") + "\n" + T.t("اقساط پرداخت‌نشده از امروز تا ") + Jalali.faNum(days) + T.t(" روز آینده"),
+                T.t("موعد گذشته") + "\n" + T.t("اقساط پرداخت‌نشده با تاریخ سررسید گذشته"),
+                T.t("۱۰ ماه آینده") + "\n" + T.t("اقساط پرداخت‌نشده از امروز تا ۱۰ ماه آینده")
+        };
     }
 
     public View build() {
@@ -100,12 +156,38 @@ public class HomeScreen {
         sec.addView(more);
         page.addView(sec);
 
+        // انتخاب حالت نمایش «اقساط پیش رو»: اقساط جاری (N روز آینده) / موعد گذشته / ۱۰ ماه آینده
+        String mode = mode(a);
+        int days = days(a);
         List<Inst> items = new ArrayList<>();
-        List<Inst> over = db.overdueInsts(today);
-        for (int i = 0; i < Math.min(3, over.size()); i++) items.add(over.get(i));
-        items.addAll(db.upcoming(today, 6));
+        if (MODE_OVERDUE.equals(mode)) {
+            items.addAll(db.overdueInsts(today));
+        } else if (MODE_TEN_MONTHS.equals(mode)) {
+            long to = Jalali.plusMonths(today, 10);
+            items.addAll(db.unpaidRange(today, to));
+        } else {
+            long to = today + (long) days * DAY;
+            items.addAll(db.unpaidRange(today, to));
+        }
+        // عنوان حالت فعال زیر سرتیتر بخش (مثلاً «اقساط جاری • ۳۰ روز آینده» + تعداد اقلام)
+        LinearLayout modeRow = Ui.row(a);
+        modeRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView modeTv = Ui.text(a, modeLabel(mode, days) + T.t(" • ") + Jalali.faNum(items.size()) + T.t(" قسط"), 11.5f, Col.PRIMARY, true);
+        modeTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        modeRow.addView(modeTv);
+        TextView modeEdit = Ui.text(a, T.t("تغییر"), 11.5f, Col.PRIMARY, true);
+        modeRow.addView(modeEdit);
+        Ui.click(modeEdit, new Runnable() {
+            @Override
+            public void run() {
+                a.selectTab(MainActivity.TAB_SETTINGS);
+            }
+        });
+        Ui.pad(modeRow, 2, 0, 2, 10);
+        page.addView(modeRow);
 
-        if (items.isEmpty() && activeDebts == 0) {
+        boolean hasAnyDebt = !db.debts("", 0).isEmpty();
+        if (!hasAnyDebt) {
             LinearLayout empty = Ui.card(a);
             empty.setGravity(Gravity.CENTER);
             Ui.pad(empty, 16, 26, 16, 26);
@@ -129,7 +211,22 @@ public class HomeScreen {
             page.addView(empty);
         } else if (items.isEmpty()) {
             LinearLayout c = Ui.card(a);
-            TextView t = Ui.text(a, T.t("هیچ قسط باقی‌مانده‌ای ندارید؛ همه بدهی‌ها تسویه شده‌اند. 🎉"), 13, Col.GREEN, true);
+            String msg;
+            int msgColor;
+            if (unpaid == 0) {
+                msg = T.t("هیچ قسط باقی‌مانده‌ای ندارید؛ همه بدهی‌ها تسویه شده‌اند. 🎉");
+                msgColor = Col.GREEN;
+            } else if (MODE_OVERDUE.equals(mode)) {
+                msg = T.t("هیچ قسط معوقی ندارید. 🎉");
+                msgColor = Col.GREEN;
+            } else if (MODE_TEN_MONTHS.equals(mode)) {
+                msg = T.t("در ۱۰ ماه آینده قسطی ندارید.");
+                msgColor = Col.MUTED;
+            } else {
+                msg = T.t("در این بازه قسطی برای نمایش وجود ندارد.");
+                msgColor = Col.MUTED;
+            }
+            TextView t = Ui.text(a, msg, 13, msgColor, true);
             t.setGravity(Gravity.CENTER);
             c.addView(t);
             page.addView(c);
@@ -161,7 +258,10 @@ public class HomeScreen {
     }
 
     private View instRow(final Inst inst, long today) {
-        LinearLayout card = Ui.card(a);
+        // ردیف افقی درون کارت (Ui.card عمودی است و برای چیدمان افقی آیکون/متن/مبلغ مناسب نیست)
+        LinearLayout card = Ui.row(a);
+        card.setBackground(Ui.round(a, Col.CARD, 16));
+        card.setElevation(Ui.dp(a, 1));
         Ui.pad(card, 12, 11, 12, 11);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Ui.dp(a, 9);

@@ -67,4 +67,7 @@ layout.buildDirectory = rootProject.file("build-gradle/app")
 
 dependencies {
     implementation "com.google.android.play:app-update:2.1.0"
+    // Google AdMob (Google Mobile Ads SDK) + User Messaging Platform برای رضایت تبلیغات
+    implementation "com.google.android.gms:play-services-ads:25.6.0"
+    implementation "com.google.android.ump:user-messaging-platform:3.2.0"
 }

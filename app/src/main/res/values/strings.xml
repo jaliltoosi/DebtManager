@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Qistly</string>
+
+    <!--
+      شناسه‌های AdMob (Google Mobile Ads).
+      مقادیر فعلی، شناسه‌های آزمایشی رسمی گوگل هستند تا در تست‌ها تبلیغ واقعی نمایش داده نشود.
+      پیش از انتشار نهایی، پس از ساخت حساب AdMob و ثبت برنامه، شناسه‌های واقعی خود را جایگزین کنید:
+      - admob_app_id: فرمت ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
+      - admob_banner_home: واحد تبلیغ بنر (Adaptive Banner) صفحه اصلی
+      - admob_interstitial_save: واحد تبلیغ میان‌برنامه‌ای (Interstitial) پس از ذخیره بدهی
+      راهنما: docs/admob-setup.md
+    -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="admob_banner_home" translatable="false">ca-app-pub-3940256099942544/9214589741</string>
+    <string name="admob_interstitial_save" translatable="false">ca-app-pub-3940256099942544/1033173712</string>
 </resources>
