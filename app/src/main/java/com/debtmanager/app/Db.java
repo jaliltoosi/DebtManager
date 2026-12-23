@@ -674,10 +674,46 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
+    /** اقساط پرداخت‌نشده با شناسه، بدهی و سررسید برای زمان‌بندی یکجای یادآوری‌ها (بدون پرس‌وجوی جداگانه برای هر قسط) */
+    public List<Inst> unpaidReminderInsts() {
+        List<Inst> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT i._id, i.debt_id, i.due_at FROM installments i JOIN debts d ON d._id=i.debt_id " +
+                        "WHERE d.archived=0 AND i.paid=0", null);
+        while (c.moveToNext()) {
+            Inst i = new Inst();
+            i.id = c.getLong(0);
+            i.debtId = c.getLong(1);
+            i.dueAt = c.getLong(2);
+            out.add(i);
+        }
+        c.close();
+        return out;
+    }
+
     public List<Long> debtsWithReminder() {
         List<Long> out = new ArrayList<>();
         Cursor c = getReadableDatabase().rawQuery("SELECT _id FROM debts WHERE archived=0 AND reminder_at>0", null);
         while (c.moveToNext()) out.add(c.getLong(0));
+        c.close();
+        return out;
+    }
+
+    /** بدهی‌های دارای یادآوری همراه با مبلغ کل و پرداخت‌شده (برای بررسی تسویه بدون پرس‌وجوی جداگانه) */
+    public List<Debt> debtsReminderInfo() {
+        List<Debt> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT d._id, d.total, d.reminder_at, " +
+                        "(SELECT IFNULL(SUM(i.amount),0) FROM installments i WHERE i.debt_id=d._id AND i.paid=1) " +
+                        "FROM debts d WHERE d.archived=0 AND d.reminder_at>0", null);
+        while (c.moveToNext()) {
+            Debt d = new Debt();
+            d.id = c.getLong(0);
+            d.total = c.getLong(1);
+            d.reminderAt = c.getLong(2);
+            d.paid = c.getLong(3);
+            out.add(d);
+        }
         c.close();
         return out;
     }

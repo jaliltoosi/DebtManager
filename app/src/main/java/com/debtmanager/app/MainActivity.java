@@ -290,7 +290,8 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_FORM) {
-            Reminders.rescheduleAll(this);
+            needRefresh = false;
+            if (resultCode == RESULT_OK) Reminders.rescheduleAllAsync(this);
             refresh();
             if (resultCode == RESULT_OK && data != null && data.getBooleanExtra("debtsaved", false)) {
                 Ads.onDebtSaved(this);
@@ -392,7 +393,8 @@ public class MainActivity extends Activity {
     private void applyImport(Export.Backup backup, boolean replace) {
         try {
             String summary = Export.applyBackup(db, backup, replace);
-            Reminders.rescheduleAll(this);
+            Reminders.rescheduleAllAsync(this);
+            needRefresh = false;
             refresh();
             Dialogs.message(this, R.drawable.ic_check, Col.GREEN, T.t("نتیجه بارگذاری"), summary);
         } catch (Throwable t) {
@@ -554,7 +556,7 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         LockManager.wipeAll(MainActivity.this);
-                        Reminders.rescheduleAll(MainActivity.this);
+                        Reminders.rescheduleAllAsync(MainActivity.this);
                         recreate();
                     }
                 }, T.t("انصراف"));
@@ -599,6 +601,8 @@ public class MainActivity extends Activity {
 
         final AlertDialog[] dlgRef = new AlertDialog[1];
         final Runnable[] renderRef = new Runnable[1];
+        /** آیا وضعیت پرداختی اقساط در این باز شدن دیالوگ تغییر کرده (برای تازه‌سازی تب پشت دیالوگ هنگام بستن) */
+        final boolean[] dirty = {false};
 
         // ساخت/به‌روزرسانی محتوای دیالوگ بدون بستن و باز کردن مجدد آن
         renderRef[0] = new Runnable() {
@@ -615,7 +619,6 @@ public class MainActivity extends Activity {
                     return;
                 }
                 final List<Inst> insts = db.installments(id);
-                final int keepScroll = scroll.getScrollY();
                 box.removeAllViews();
 
                 LinearLayout top = Ui.row(MainActivity.this);
@@ -644,14 +647,15 @@ public class MainActivity extends Activity {
                 LinearLayout c2 = Ui.col(MainActivity.this);
                 c2.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 c2.addView(Ui.label(MainActivity.this, T.t("باقی‌مانده")));
-                TextView tvRem = Ui.text(MainActivity.this, Fmt.money(d.remaining()), 14, d.settled() ? Col.GREEN : Col.RED, true);
+                final TextView tvRem = Ui.text(MainActivity.this, Fmt.money(d.remaining()), 14, d.settled() ? Col.GREEN : Col.RED, true);
                 Ui.pad(tvRem, 0, 4, 0, 0);
                 c2.addView(tvRem);
                 sumRow.addView(c2);
                 sum.addView(sumRow);
                 sum.addView(Ui.space(MainActivity.this, 10));
-                sum.addView(Ui.progress(MainActivity.this, d.progress(), d.settled() ? Col.GREEN : d.color));
-                TextView paidTxt = Ui.text(MainActivity.this, T.t("پرداخت‌شده: ") + Fmt.money(d.paid) + " (" + Jalali.faNum(d.progress()) + T.t("٪)"), 11, Col.MUTED, false);
+                final LinearLayout prog = (LinearLayout) Ui.progress(MainActivity.this, d.progress(), d.settled() ? Col.GREEN : d.color);
+                sum.addView(prog);
+                final TextView paidTxt = Ui.text(MainActivity.this, T.t("پرداخت‌شده: ") + Fmt.money(d.paid) + " (" + Jalali.faNum(d.progress()) + T.t("٪)"), 11, Col.MUTED, false);
                 Ui.pad(paidTxt, 0, 8, 0, 0);
                 sum.addView(paidTxt);
                 TextView wordsTxt = Ui.text(MainActivity.this, T.t("به حروف: ") + Words.toman(d.total), 11.5f, Col.MUTED, false);
@@ -746,18 +750,72 @@ public class MainActivity extends Activity {
                     Ui.click(r, new Runnable() {
                         @Override
                         public void run() {
-                            // ثبت پرداخت یا برگرداندن به پرداخت‌نشده؛ دیالوگ باز می‌ماند و محتوا در جا به‌روز می‌شود
+                            // ثبت پرداخت یا برگرداندن به پرداخت‌نشده؛ فقط همان ردیف و خلاصه به‌صورت درجا به‌روز می‌شوند
                             boolean newPaid = !inst.paid;
                             db.setPaid(inst.id, newPaid);
-                            Reminders.rescheduleAll(MainActivity.this);
-                            refresh();
-                            renderRef[0].run();
-                            scroll.post(new Runnable() {
-                                @Override
-                                public void run() {
-                                    scroll.scrollTo(0, keepScroll);
+                            inst.paid = newPaid;
+                            // فقط یادآوری همین قسط (و یادآوری بدهی صاحبش) به‌روز می‌شود؛ نه کل اقساط برنامه
+                            Reminders.syncInstPaid(MainActivity.this, inst, newPaid);
+                            dirty[0] = true;
+
+                            r.setBackground(Ui.round(MainActivity.this, newPaid ? 0xFFF0FBF5 : Col.SOFT, 12));
+
+                            circle.setBackground(newPaid
+                                    ? Ui.round(MainActivity.this, Col.GREEN, 13)
+                                    : Ui.roundStroke(MainActivity.this, Color.WHITE, 0xFFCBD3E1, 1.6f, 13));
+                            circle.removeAllViews();
+                            if (newPaid) {
+                                ImageView ck = Ui.icon(MainActivity.this, R.drawable.ic_check, Color.WHITE, 16);
+                                circle.addView(ck, new FrameLayout.LayoutParams(Ui.dp(MainActivity.this, 16), Ui.dp(MainActivity.this, 16), Gravity.CENTER));
+                            }
+
+                            l1.setText(T.t("قسط ") + Jalali.faNum(inst.seq) + (newPaid ? T.t(" • پرداخت‌شده") : ""));
+                            l1.setTextColor(newPaid ? Col.MUTED : Col.TEXT);
+
+                            int days2 = Jalali.daysUntil(inst.dueAt);
+                            int dc2 = Col.MUTED;
+                            if (!newPaid) {
+                                if (inst.dueAt < today) dc2 = Col.RED;
+                                else if (days2 <= 3) dc2 = Col.ORANGE;
+                            }
+                            l2.setText(Jalali.format(inst.dueAt) + (newPaid ? "" : " • " + Jalali.relative(days2)));
+                            l2.setTextColor(dc2);
+
+                            amt.setTextColor(newPaid ? Col.MUTED : Col.TEXT);
+
+                            int pillColor = newPaid ? Col.ORANGE : Col.GREEN;
+                            act.setText(newPaid ? T.t("برگشت به پرداخت‌نشده") : T.t("ثبت پرداخت"));
+                            act.setTextColor(pillColor);
+                            act.setBackground(Ui.round(MainActivity.this, Ui.alpha(pillColor, 0.12f), 8));
+
+                            // به‌روزرسانی خلاصه مبلغ باقی‌مانده و نوار پیشرفت
+                            Debt fresh = db.debt(id);
+                            if (fresh != null) {
+                                d.paid = fresh.paid;
+                                d.paidCount = fresh.paidCount;
+                                d.nextDue = fresh.nextDue;
+                                d.nextDueAmount = fresh.nextDueAmount;
+                                d.count = fresh.count;
+                                d.total = fresh.total;
+                                tvRem.setText(Fmt.money(fresh.remaining()));
+                                tvRem.setTextColor(fresh.settled() ? Col.GREEN : Col.RED);
+                                int pct = fresh.progress();
+                                int pc = fresh.settled() ? Col.GREEN : fresh.color;
+                                float w2 = Math.max(0.001f, Math.min(100, pct));
+                                View fill = prog.getChildAt(0);
+                                View rest = prog.getChildAt(1);
+                                if (fill != null && rest != null) {
+                                    LinearLayout.LayoutParams flp = (LinearLayout.LayoutParams) fill.getLayoutParams();
+                                    flp.weight = w2;
+                                    fill.setLayoutParams(flp);
+                                    fill.setBackground(Ui.round(MainActivity.this, pc, 6));
+                                    LinearLayout.LayoutParams rlp2 = (LinearLayout.LayoutParams) rest.getLayoutParams();
+                                    rlp2.weight = 100 - w2 + 0.001f;
+                                    rest.setLayoutParams(rlp2);
                                 }
-                            });
+                                paidTxt.setText(T.t("پرداخت‌شده: ") + Fmt.money(fresh.paid) + " (" + Jalali.faNum(pct) + T.t("٪)"));
+                            }
+
                             Ui.toast(MainActivity.this, newPaid
                                     ? T.t("پرداخت ثبت شد؛ برای لغو دوباره روی قسط بزنید")
                                     : T.t("قسط به حالت پرداخت‌نشده برگشت"));
@@ -826,6 +884,11 @@ public class MainActivity extends Activity {
             @Override
             public void onDismiss(DialogInterface dialog) {
                 if (detailDialog == dlg) detailDialog = null;
+                // تازه‌سازی تب پشت دیالوگ فقط یک‌بار و هنگام بستن (نه هنگام هر لمس قسط)
+                if (dirty[0]) {
+                    dirty[0] = false;
+                    refresh();
+                }
             }
         });
         dlg.show();
@@ -861,7 +924,7 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         db.deleteDebt(id);
-                        Reminders.rescheduleAll(MainActivity.this);
+                        Reminders.rescheduleAllAsync(MainActivity.this);
                         refresh();
                         Ui.toast(MainActivity.this, T.t("بدهی حذف شد"));
                     }

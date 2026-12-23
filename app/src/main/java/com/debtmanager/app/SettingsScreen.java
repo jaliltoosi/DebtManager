@@ -78,7 +78,7 @@ public class SettingsScreen {
                                 if (code.equals(T.lang())) return;
                                 T.setLanguage(a, code);
                                 T.localizeDefaultCategories(a.db, code);
-                                Reminders.rescheduleAll(a);
+                                Reminders.rescheduleAllAsync(a);
                                 a.recreate();
                             }
                         });
@@ -111,7 +111,7 @@ public class SettingsScreen {
                             @Override
                             public void onPick(int index) {
                                 T.setCalendar(a, index == 0 ? "jalali" : "gregorian");
-                                Reminders.rescheduleAll(a);
+                                Reminders.rescheduleAllAsync(a);
                                 a.recreate();
                             }
                         });
@@ -290,7 +290,7 @@ public class SettingsScreen {
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 if (suppress) return;
                 Reminders.setDefaultDays(a, daysOpt[position]);
-                Reminders.rescheduleAll(a);
+                Reminders.rescheduleAllAsync(a);
             }
 
             @Override
@@ -328,7 +328,7 @@ public class SettingsScreen {
                     @Override
                     public void onTimeSet(TimePicker view, int hourOfDay, int minute) {
                         Reminders.setDefaultTime(a, hourOfDay, minute);
-                        Reminders.rescheduleAll(a);
+                        Reminders.rescheduleAllAsync(a);
                         a.refresh();
                     }
                 }, Reminders.defaultHour(a), Reminders.defaultMinute(a), true).show();
@@ -735,7 +735,7 @@ public class SettingsScreen {
                             @Override
                             public void run() {
                                 LockManager.wipeAll(a);
-                                Reminders.rescheduleAll(a);
+                                Reminders.rescheduleAllAsync(a);
                                 a.recreate();
                             }
                         }, T.t("انصراف"));

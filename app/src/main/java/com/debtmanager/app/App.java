@@ -24,6 +24,6 @@ public class App extends Application {
         T.init(this);
         Ui.init(this);
         Reminders.ensureChannel(this);
-        Reminders.rescheduleAll(this);
+        Reminders.rescheduleAllAsync(this);
     }
 }

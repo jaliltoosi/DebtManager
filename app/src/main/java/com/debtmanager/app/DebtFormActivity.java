@@ -1039,14 +1039,22 @@ public class DebtFormActivity extends Activity {
     private void syncVaryRows(int n) {
         int target = Math.max(0, Math.min(n, 120));
         long base = dueAt > 0 ? dueAt : Jalali.startOfDay(System.currentTimeMillis());
-        while (varyRows.size() > target) varyRows.remove(varyRows.size() - 1);
+        varySyncing = true;
+        // فقط ردیف‌های انتهایی اضافه/حذف می‌شوند تا با هر تغییر تعداد، همه نمایش‌ها از نو ساخته نشوند
+        while (varyRows.size() > target) {
+            varyRows.remove(varyRows.size() - 1);
+            if (varyBox != null && varyBox.getChildCount() > varyRows.size()) {
+                varyBox.removeViewAt(varyBox.getChildCount() - 1);
+            }
+        }
         while (varyRows.size() < target) {
             int idx = varyRows.size();
             VaryRow r = new VaryRow();
             r.dueAt = idx == 0 ? base : Jalali.plusMonths(base, idx);
             varyRows.add(r);
+            if (varyBox != null) addVaryRowView(idx, r);
         }
-        rebuildVaryViews();
+        varySyncing = false;
     }
 
     private void rebuildVaryViews() {
@@ -1054,64 +1062,66 @@ public class DebtFormActivity extends Activity {
         varySyncing = true;
         varyBox.removeAllViews();
         for (int i = 0; i < varyRows.size(); i++) {
-            final int idx = i;
-            final VaryRow r = varyRows.get(i);
-            LinearLayout row = Ui.row(this);
-            row.setLayoutDirection(T.dir());
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.bottomMargin = Ui.dp(this, 8);
-            row.setLayoutParams(rlp);
-            TextView num = Ui.text(this, T.t("قسط ") + Jalali.faNum(i + 1), 11.5f, Col.MUTED, true);
-            num.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 50), ViewGroup.LayoutParams.WRAP_CONTENT));
-            row.addView(num);
-            final EditText amt = Ui.numberInput(this, T.t("مبلغ"));
-            amt.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f);
-            amt.setFilters(new InputFilter[]{new InputFilter.LengthFilter(16)});
-            amt.addTextChangedListener(new TextWatcher() {
-                @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                }
-
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {
-                }
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                    r.amountText = s.toString();
-                    if (!varySyncing) updateSummary();
-                }
-            });
-            if (r.amountText.length() > 0) amt.setText(r.amountText);
-            r.amount = amt;
-            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            row.addView(amt, alp);
-
-            final LinearLayout chip = Ui.row(this);
-            chip.setLayoutDirection(T.dir());
-            chip.setGravity(Gravity.CENTER);
-            chip.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.07f), Ui.alpha(Col.PRIMARY, 0.22f), 1.2f, 11));
-            Ui.pad(chip, 8, 9, 8, 9);
-            chip.addView(Ui.icon(this, R.drawable.ic_calendar, Col.PRIMARY, 14));
-            final TextView dt = Ui.text(this, Jalali.formatShort(r.dueAt), 12, Col.PRIMARY, true);
-            dt.setGravity(Gravity.CENTER);
-            dt.setTextDirection(T.textDir());
-            LinearLayout.LayoutParams dtlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dtlp.setMarginStart(Ui.dp(this, 5));
-            chip.addView(dt, dtlp);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dlp.setMarginStart(Ui.dp(this, 8));
-            row.addView(chip, dlp);
-            r.dueTv = dt;
-            Ui.click(chip, new Runnable() {
-                @Override
-                public void run() {
-                    pickVaryDate(idx);
-                }
-            });
-            varyBox.addView(row);
+            addVaryRowView(i, varyRows.get(i));
         }
         varySyncing = false;
+    }
+
+    private void addVaryRowView(final int idx, final VaryRow r) {
+        LinearLayout row = Ui.row(this);
+        row.setLayoutDirection(T.dir());
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.bottomMargin = Ui.dp(this, 8);
+        row.setLayoutParams(rlp);
+        TextView num = Ui.text(this, T.t("قسط ") + Jalali.faNum(idx + 1), 11.5f, Col.MUTED, true);
+        num.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 50), ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(num);
+        final EditText amt = Ui.numberInput(this, T.t("مبلغ"));
+        amt.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        amt.setFilters(new InputFilter[]{new InputFilter.LengthFilter(16)});
+        amt.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                r.amountText = s.toString();
+                if (!varySyncing) updateSummary();
+            }
+        });
+        if (r.amountText.length() > 0) amt.setText(r.amountText);
+        r.amount = amt;
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        row.addView(amt, alp);
+
+        final LinearLayout chip = Ui.row(this);
+        chip.setLayoutDirection(T.dir());
+        chip.setGravity(Gravity.CENTER);
+        chip.setBackground(Ui.roundStroke(this, Ui.alpha(Col.PRIMARY, 0.07f), Ui.alpha(Col.PRIMARY, 0.22f), 1.2f, 11));
+        Ui.pad(chip, 8, 9, 8, 9);
+        chip.addView(Ui.icon(this, R.drawable.ic_calendar, Col.PRIMARY, 14));
+        final TextView dt = Ui.text(this, Jalali.formatShort(r.dueAt), 12, Col.PRIMARY, true);
+        dt.setGravity(Gravity.CENTER);
+        dt.setTextDirection(T.textDir());
+        LinearLayout.LayoutParams dtlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dtlp.setMarginStart(Ui.dp(this, 5));
+        chip.addView(dt, dtlp);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.setMarginStart(Ui.dp(this, 8));
+        row.addView(chip, dlp);
+        r.dueTv = dt;
+        Ui.click(chip, new Runnable() {
+            @Override
+            public void run() {
+                pickVaryDate(idx);
+            }
+        });
+        varyBox.addView(row);
     }
 
     private void pickVaryDate(final int idx) {
@@ -1471,7 +1481,7 @@ public class DebtFormActivity extends Activity {
             db.importDebt(d, insts);
             Ui.toast(this, T.t("بدهی با موفقیت ثبت شد"));
         }
-        Reminders.rescheduleAll(this);
+        // زمان‌بندی یادآوری‌ها پس از بازگشت به صفحه اصلی و در پس‌زمینه انجام می‌شود
         android.content.Intent savedResult = new android.content.Intent();
         savedResult.putExtra("debtsaved", true);
         setResult(RESULT_OK, savedResult);
@@ -1485,7 +1495,6 @@ public class DebtFormActivity extends Activity {
                     @Override
                     public void run() {
                         db.deleteDebt(editId);
-                        Reminders.rescheduleAll(DebtFormActivity.this);
                         Ui.toast(DebtFormActivity.this, T.t("بدهی حذف شد"));
                         setResult(RESULT_OK);
                         finish();
